@@ -1,0 +1,72 @@
+import { useEffect, useRef, useState } from "react";
+import { createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
+import { fetchKlines, klineStream, fmt, type Interval } from "@/lib/market";
+
+function cssVar(name: string) {
+  const el = document.createElement("div");
+  el.style.color = `var(${name})`;
+  document.body.appendChild(el);
+  const c = getComputedStyle(el).color;
+  el.remove();
+  return c;
+}
+
+export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string; interval: Interval; height?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [last, setLast] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!ref.current) return;
+    const bull = cssVar("--bull"), bear = cssVar("--bear"), fg = cssVar("--muted-foreground"), border = cssVar("--border");
+    const chart: IChartApi = createChart(ref.current, {
+      height,
+      autoSize: true,
+      layout: { background: { color: "transparent" }, textColor: fg, fontFamily: "JetBrains Mono" },
+      grid: { vertLines: { color: border }, horzLines: { color: border } },
+      timeScale: { timeVisible: true, borderColor: border },
+      rightPriceScale: { borderColor: border },
+    });
+    const candles: ISeriesApi<"Candlestick"> = chart.addCandlestickSeries({
+      upColor: bull, downColor: bear, borderUpColor: bull, borderDownColor: bear, wickUpColor: bull, wickDownColor: bear,
+    });
+    const vol = chart.addHistogramSeries({ priceScaleId: "", priceFormat: { type: "volume" } });
+    vol.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+
+    let ws: WebSocket | null = null;
+    let cancelled = false;
+    fetchKlines(symbol, interval)
+      .then((data) => {
+        if (cancelled) return;
+        candles.setData(data.map((c) => ({ ...c, time: c.time as UTCTimestamp })));
+        vol.setData(data.map((c) => ({ time: c.time as UTCTimestamp, value: c.volume, color: c.close >= c.open ? bull + "" : bear })));
+        setLast(data[data.length - 1]?.close ?? null);
+        ws = new WebSocket(klineStream(symbol, interval));
+        ws.onmessage = (m) => {
+          const k = JSON.parse(m.data).k;
+          const t = Math.floor(k.t / 1000) as UTCTimestamp;
+          candles.update({ time: t, open: +k.o, high: +k.h, low: +k.l, close: +k.c });
+          vol.update({ time: t, value: +k.v, color: +k.c >= +k.o ? bull : bear });
+          setLast(+k.c);
+        };
+      })
+      .catch((e) => setError(e.message));
+
+    return () => {
+      cancelled = true;
+      ws?.close();
+      chart.remove();
+    };
+  }, [symbol, interval, height]);
+
+  return (
+    <div className="relative">
+      <div className="absolute left-3 top-2 z-10 font-mono text-sm">
+        <span className="text-muted-foreground">{symbol}</span> <span className="text-foreground">{last ? fmt(last) : "…"}</span>
+        <span className="ml-2 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-bull" />
+      </div>
+      {error && <p className="p-4 text-sm text-destructive">{error}</p>}
+      <div ref={ref} style={{ height }} />
+    </div>
+  );
+}
