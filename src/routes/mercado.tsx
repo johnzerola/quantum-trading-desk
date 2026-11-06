@@ -1,0 +1,44 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { CryptoChart } from "@/components/CryptoChart";
+import { SYMBOLS, type Interval } from "@/lib/market";
+
+export const Route = createFileRoute("/mercado")({
+  head: () => ({
+    meta: [
+      { title: "Mercado ao vivo — Trade Office" },
+      { name: "description", content: "Gráficos de criptomoedas em tempo real com dados públicos da Binance." },
+      { property: "og:title", content: "Mercado ao vivo — Trade Office" },
+      { property: "og:description", content: "Candles cripto em tempo real." },
+    ],
+  }),
+  component: Mercado,
+});
+
+function Mercado() {
+  const [symbol, setSymbol] = useState<string>("BTCUSDT");
+  const [interval, setInterval_] = useState<Interval>("15m");
+  return (
+    <main className="space-y-4 p-4">
+      <div className="flex flex-wrap gap-2 font-mono text-xs">
+        {SYMBOLS.map((s) => (
+          <button key={s} onClick={() => setSymbol(s)} className={`rounded border px-3 py-1.5 ${s === symbol ? "border-primary text-primary" : "text-muted-foreground"}`}>
+            {s.replace("USDT", "")}
+          </button>
+        ))}
+        <span className="mx-2 w-px bg-border" />
+        {(["1m", "15m", "1h", "4h", "1d"] as Interval[]).map((i) => (
+          <button key={i} onClick={() => setInterval_(i)} className={`rounded border px-3 py-1.5 ${i === interval ? "border-primary text-primary" : "text-muted-foreground"}`}>
+            {i}
+          </button>
+        ))}
+      </div>
+      <div className="panel p-2"><CryptoChart symbol={symbol} interval={interval} height={520} /></div>
+      <div className="grid gap-4 md:grid-cols-3">
+        {SYMBOLS.filter((s) => s !== symbol).slice(0, 3).map((s) => (
+          <div key={s} className="panel p-2"><CryptoChart symbol={s} interval="1h" height={220} /></div>
+        ))}
+      </div>
+    </main>
+  );
+}
