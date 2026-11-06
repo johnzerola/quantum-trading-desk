@@ -1,0 +1,67 @@
+export type RoomId = "research" | "trading" | "risk" | "meeting" | "corridor";
+export type AgentStatus = "idle" | "researching" | "analyzing" | "simulating" | "trading" | "meeting";
+
+export const ROOMS: Record<RoomId, { label: string; x: [number, number]; y: [number, number] }> = {
+  research: { label: "Pesquisa & Notícias", x: [12, 38], y: [14, 40] },
+  trading: { label: "Mesa de Trade", x: [62, 88], y: [14, 40] },
+  risk: { label: "Laboratório de Risco", x: [12, 38], y: [58, 86] },
+  meeting: { label: "Sala de Decisão", x: [64, 86], y: [62, 86] },
+  corridor: { label: "Corredor", x: [46, 54], y: [20, 80] },
+};
+
+export const STATUS_ROOM: Record<AgentStatus, RoomId> = {
+  idle: "corridor",
+  researching: "research",
+  analyzing: "risk",
+  simulating: "risk",
+  trading: "trading",
+  meeting: "meeting",
+};
+
+export const STATUS_LABEL: Record<AgentStatus, string> = {
+  idle: "Ocioso",
+  researching: "Pesquisando",
+  analyzing: "Analisando",
+  simulating: "Monte Carlo",
+  trading: "Operando",
+  meeting: "Em reunião",
+};
+
+export interface Agent {
+  id: string;
+  name: string;
+  role: string;
+  parentId?: string;
+  emoji: string;
+  status: AgentStatus;
+  task: string;
+  hits: number;
+  misses: number;
+  pos: { x: number; y: number };
+}
+
+export interface AgentEvent {
+  id: string;
+  ts: number;
+  agentId: string;
+  kind: "info" | "signal" | "trade" | "hit" | "miss";
+  message: string;
+}
+
+export const INITIAL_AGENTS: Omit<Agent, "pos">[] = [
+  { id: "ceo", name: "Orquestrador", role: "Agente líder / decide entradas", emoji: "🧠", status: "meeting", task: "Aguardando consenso", hits: 0, misses: 0 },
+  { id: "news", name: "Repórter", role: "Coleta notícias e sentimento", emoji: "📰", status: "researching", task: "Lendo manchetes", hits: 0, misses: 0 },
+  { id: "web", name: "Pesquisador", parentId: "news", role: "Sub-agente: busca na web", emoji: "🔎", status: "researching", task: "Vasculhando fontes", hits: 0, misses: 0 },
+  { id: "tech", name: "Técnico", role: "Análise técnica / indicadores", emoji: "📈", status: "analyzing", task: "RSI, MACD, volume", hits: 0, misses: 0 },
+  { id: "quant", name: "Quant", role: "Simulações Monte Carlo", emoji: "🎲", status: "simulating", task: "10k caminhos", hits: 0, misses: 0 },
+  { id: "risk", name: "Gestor de Risco", parentId: "quant", role: "Sub-agente: sizing e stop", emoji: "🛡️", status: "analyzing", task: "Calculando VaR", hits: 0, misses: 0 },
+  { id: "exec", name: "Executor", role: "Envia ordens", emoji: "⚡", status: "trading", task: "Monitorando book", hits: 0, misses: 0 },
+];
+
+export function randomPosIn(room: RoomId) {
+  const r = ROOMS[room];
+  return {
+    x: r.x[0] + Math.random() * (r.x[1] - r.x[0]),
+    y: r.y[0] + Math.random() * (r.y[1] - r.y[0]),
+  };
+}
