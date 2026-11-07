@@ -1,4 +1,5 @@
 import PF from 'pathfinding';
+import { canAdvance } from './office-animation';
 import type { Agent } from './agents';
 import { OFFICE_STATIONS, OFFICE_PARTITIONS, OFFICE_PORTALS, OFFICE_FURNITURE } from './office-layout';
 export type Point = Agent['pos'];
@@ -68,7 +69,7 @@ export function yieldPoint(current:Point,next:Point,others:Point[],obstacles=OFF
   for(const back of [0,-2,-4,-6,-10,-14]){for(const d of [4,-4,6,-6,8,-8,3,-3,0]){const q={x:current.x+px*d+dx/len*back,y:current.y+py*d+dy/len*back};
    if(approachingDoor(q)>=0)continue;
    const outsidePassage=passage.every((p,i)=>{const prev=passage[i-1]??p,dx=p.x-prev.x,dy=(p.y-prev.y)*5/6,ox=q.x-prev.x,oy=(q.y-prev.y)*5/6,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,(ox*dx+oy*dy)/l)):0;return Math.hypot(ox-dx*t,oy-dy*t)>=3.5;});
-   if(outsidePassage&&clearSegment(current,q,obstacles)&&others.every(o=>Math.hypot(q.x-o.x,(q.y-o.y)*5/6)>=3.2))return q;}}
+   if(outsidePassage&&clearSegment(current,q,obstacles)&&canAdvance(current,q,others)&&others.every(o=>Math.hypot(q.x-o.x,(q.y-o.y)*5/6)>=3.2))return q;}}
  return null;
 }
 /** A tight doorway may require backing around a corner before stepping aside. */
@@ -81,7 +82,10 @@ export function yieldRoute(current:Point,next:Point,others:Point[],passage:Point
   // Point must itself be outside the entire reserved passage.
   const margin=passage.every((p,i)=>{const prev=passage[i-1]??p,dx=p.x-prev.x,dy=(p.y-prev.y)*5/6,ox=q.x-prev.x,oy=(q.y-prev.y)*5/6,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,(ox*dx+oy*dy)/l)):0;return Math.hypot(ox-dx*t,oy-dy*t)>=3.5;});
   if(!margin)continue;
-  const route=officeRoute(current,q,others);if(route.length)return route;
+  const blockers=others.map(o=>({x:o.x,y:o.y,w:3.1,h:3.72}));
+  const route=officeRoute(current,q,others);let prev=current;
+  const safe=route.every(p=>{const ok=clearSegment(prev,p,[...OFFICE_OBSTACLES,...blockers])&&canAdvance(prev,p,others);prev=p;return ok;});
+  if(route.length&&safe)return route;
  }
  return [];
 }
