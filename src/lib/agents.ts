@@ -60,6 +60,8 @@ export interface Operation {
   quantity: number;
   agentId: string;
   simulated: boolean;
+  openedAt?: number;
+  closedAt?: number;
 }
 
 export function operationPnl(op: Operation, mark: number) {

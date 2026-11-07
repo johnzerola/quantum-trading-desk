@@ -19,6 +19,8 @@ import {
   type RoomId,
   type Operation,
 } from "./agents";
+import { createStore, STORE_KEYS } from "./persistence";
+import { DEFAULT_LIMITS, type RiskLimits } from "./trading";
 
 export const WS_URL = import.meta.env['VITE_AGENTS_WS_URL'] as string | undefined;
 export const API_URL = import.meta.env['VITE_AGENTS_API_URL'] as string | undefined;
@@ -86,7 +88,24 @@ export function useAgents() {
     pushEvent({ agentId: from, toAgentId: to, kind: "info", message: `Delegou: ${task}${API_URL ? "" : " · demonstração"}` });
     setStatus(to, "researching", task);
   };
-  const recordOperation = (operation: Omit<Operation, "id">) => setOperations(prev => [{ ...operation, id: uid() }, ...prev]);
+  const recordOperation = (operation: Omit<Operation, "id">) => setOperations(prev => [{ openedAt: Date.now(), ...operation, id: uid() }, ...prev]);
+  /** Close a paper (simulated) position at a real market price. Backend positions are closed by the backend. */
+  const closeOperation = (id: string, exit: number) =>
+    setOperations(prev => prev.map(o => o.id === id && o.simulated && o.status === "open" ? { ...o, status: "closed", exit, closedAt: Date.now() } : o));
+  const resetPaper = () => setOperations(prev => prev.filter(o => !o.simulated));
+
+  // Paper positions and risk limits persist locally (swap createStore for a DB later).
+  const [limits, setLimitsState] = useState<RiskLimits>(DEFAULT_LIMITS);
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    const ops = createStore<Operation[]>(STORE_KEYS.paperOps).load();
+    if (ops?.length) setOperations(prev => [...prev.filter(o => !o.simulated), ...ops]);
+    const l = createStore<RiskLimits>(STORE_KEYS.riskLimits).load();
+    if (l) setLimitsState({ ...DEFAULT_LIMITS, ...l });
+    setHydrated(true);
+  }, []);
+  useEffect(() => { if (hydrated) createStore<Operation[]>(STORE_KEYS.paperOps).save(operations.filter(o => o.simulated)); }, [operations, hydrated]);
+  const setLimits = (l: RiskLimits) => { setLimitsState(l); createStore<RiskLimits>(STORE_KEYS.riskLimits).save(l); };
 
   // live backend
   useEffect(() => {
@@ -131,5 +150,5 @@ export function useAgents() {
     return () => clearInterval(t);
   }, [connected]);
 
-  return { agents, events, operations, connected, pushEvent, setStatus, moveAgent, delegate, recordOperation };
+  return { agents, events, operations, connected, pushEvent, setStatus, moveAgent, delegate, recordOperation, closeOperation, resetPaper, limits, setLimits };
 }
