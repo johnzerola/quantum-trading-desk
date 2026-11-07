@@ -153,7 +153,7 @@ export default function OfficeScene(props: Props) {
           x=Math.max(w/2+4,Math.min(width-w/2-4,x));y=Math.max(h+4,Math.min(height-4,y));
           const operating=label.dataset['operating']==='true';
           const overlapsAt=(yy:number)=>occupied.some(r=>x-w/2<r.x+r.w+4&&x+w/2+4>r.x&&yy-h<r.y+r.h+4&&yy+4>r.y);
-          if(operating){for(let i=0;i<6&&overlapsAt(y);i++)y=Math.max(h+4,y-h-6);}
+          if(operating||selected){const anchorX=x,anchorY=y;let found=false;for(const yy of [anchorY,...occupied.flatMap(r=>[r.y-6,r.y+r.h+h+6]),h+4,height-4]){for(const xx of [anchorX,w/2+4,width-w/2-4]){x=Math.max(w/2+4,Math.min(width-w/2-4,xx));const candidate=Math.max(h+4,Math.min(height-4,yy));if(!overlapsAt(candidate)){y=candidate;found=true;break;}}if(found)break;}}
           const overlaps=overlapsAt(y);
           if(!overlaps||selected||operating)occupied.push({x:x-w/2,y:y-h,w,h});
           return {label,transform:`translate(-50%,-100%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`,visibility:overlaps&&!selected&&!operating?'hidden':'visible'};});
