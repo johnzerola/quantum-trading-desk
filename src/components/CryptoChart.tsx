@@ -48,7 +48,7 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
       autoSize: true,
       layout: { background: { color: "transparent" }, textColor: fg, fontFamily: "JetBrains Mono" },
       grid: { vertLines: { color: border }, horzLines: { color: border } },
-      timeScale: { timeVisible: true, borderColor: border },
+      timeScale: { timeVisible: true, borderColor: border, rightOffset: 8 },
       rightPriceScale: { borderColor: border },
     });
     const candles: ISeriesApi<"Candlestick"> = chart.addCandlestickSeries({
@@ -64,6 +64,7 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
       .then((data) => {
         if (cancelled) return;
         candles.setData(data.map((c) => ({ ...c, time: c.time as UTCTimestamp })));
+        chart.timeScale().applyOptions({ rightOffset: 8 }); chart.timeScale().scrollToRealTime();
         seriesRef.current = candles; setReady((n) => n + 1);
         vol.setData(data.map((c) => ({ time: c.time as UTCTimestamp, value: c.volume, color: c.close >= c.open ? bull + "" : bear })));
         setLast(data[data.length - 1]?.close ?? null);
@@ -134,7 +135,9 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
     for (const o of mine.filter((x) => x.status === "open")) {
       lines.push(series.createPriceLine({ price: o.entry, color: cssVar(o.side === "LONG" ? "--bull" : "--bear"), lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: `Entrada ${o.side}${o.simulated ? " (sim.)" : ""}` }));
     }
-    const sec = (ms?: number) => (ms ? Math.floor(ms / 1000) : 0);
+    // Snap to the candle bucket so markers sit on the exact bar where the fill happened.
+    const step = ({ "1m": 60, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400 } as const)[interval];
+    const sec = (ms?: number) => (ms ? Math.floor(ms / 1000 / step) * step : 0);
     const markers: SeriesMarker<Time>[] = [];
     for (const o of mine) {
       if (o.openedAt) markers.push({ time: sec(o.openedAt) as UTCTimestamp, position: o.side === "LONG" ? "belowBar" : "aboveBar", shape: o.side === "LONG" ? "arrowUp" : "arrowDown", color: cssVar(o.side === "LONG" ? "--bull" : "--bear"), text: `${o.side === "LONG" ? "Compra" : "Venda"} ${fmt(o.entry)}` });
@@ -143,7 +146,7 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
     markers.sort((a, b) => (a.time as number) - (b.time as number));
     try { series.setMarkers(markers); } catch { /* marker outside loaded range */ }
     return () => { if (seriesRef.current === series) { lines.forEach((l) => series.removePriceLine(l)); series.setMarkers([]); } };
-  }, [operations, symbol, ready]);
+  }, [operations, symbol, interval, ready]);
 
   const age = updatedAt ? Math.max(0, Math.round((now - updatedAt) / 1000)) : null;
   // Stale while reconnecting or silent for 15s; cleared only by a fresh market frame.
