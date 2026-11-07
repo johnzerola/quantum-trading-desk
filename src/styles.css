@@ -89,6 +89,6 @@
 @utility pixelated { image-rendering: pixelated; }
 
 @keyframes scan { 0% { transform: translateY(-100%); } 100% { transform: translateY(100%); } }
-@keyframes bob { 0%,100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, -62%); } }
+@keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 @utility animate-scan { animation: scan 2.2s linear infinite; }
 @utility animate-bob { animation: bob 1.4s ease-in-out infinite; }
