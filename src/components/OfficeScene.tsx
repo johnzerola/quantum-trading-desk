@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { STATUS_LABEL, type Agent, type Operation, type AgentEvent } from '@/lib/agents';
 
 import { agentTradeSummary, reserveSeat, type OfficeSeat } from '@/lib/office-state';
@@ -59,6 +60,9 @@ export default function OfficeScene(props: Props) {
       box(.06,.95,1.6,-1.9,1.8,-7,'scene-glass');box(.06,.95,1.6,1.9,1.8,-7,'scene-glass');
     }
     for(const x of [4,8])for(let i=0;i<6;i++)box(.09,.07+(i%3)*.1,.018,x-.35+i*.13,1.6,-6.17,i%2?'bull':'bear');
+    const staticGroups=new Map<THREE.Material,THREE.Mesh[]>();
+    for(const object of scene.children){if(object instanceof THREE.Mesh&&object!==floor&&object!==coffeeLight&&!Array.isArray(object.material)){const list=staticGroups.get(object.material)??[];list.push(object);staticGroups.set(object.material,list);}}
+    for(const [mat,meshes]of staticGroups){if(meshes.length<2)continue;const copies=meshes.map(mesh=>{mesh.updateMatrix();return mesh.geometry.clone().applyMatrix4(mesh.matrix);});const merged=mergeGeometries(copies);copies.forEach(g=>g.dispose());if(merged){geometries.push(merged);scene.add(new THREE.Mesh(merged,mat));meshes.forEach(m=>scene.remove(m));}}
     type Figure = {group:THREE.Group; head:THREE.Mesh; cup:THREE.Mesh; legs:THREE.Mesh[]; arms:THREE.Mesh[]; body:THREE.Group; label:HTMLDivElement; bubble:HTMLDivElement; notices:{text:string;kind:string}[]; noticeUntil:number; seen:Set<string>; animation:AnimationMind; route:THREE.Vector3[]; target:string; accent:THREE.Mesh; summary:ReturnType<typeof agentTradeSummary>; destination:Agent['pos']; walking:boolean; mind:Mind; wander:Agent['pos']|null; seat:OfficeSeat|null; taskKey:string; coffeeDone:boolean};
     const occupiedSeats=new Map<string,string>();
     const figures = new Map<string,Figure>(); let previous=performance.now(),frame=0,oldZoom=latest.current.zoom,lastLabels=0,lastThink=0;
@@ -92,17 +96,19 @@ export default function OfficeScene(props: Props) {
         if(!room)for(const [id,owner]of occupiedSeats)if(owner===a.id)occupiedSeats.delete(id);
         f.destination=f.seat?.approachPoint??(activity==='coffee'&&!f.coffeeDone?{x:65,y:99}:p.autonomous&&f.wander?f.wander:nearestWalkable(a.pos));const destination=f.destination;
         const key=`${destination.x},${destination.y}`;
+        const previousSeat=f.group.userData['seatedAt'] as OfficeSeat|undefined;
+        if(key!==f.target&&f.animation.seated>0&&previousSeat)f.group.position.copy(world(previousSeat.exitPoint).lerp(world(previousSeat.seatPoint),f.animation.seated));
         if(key!==f.target&&f.animation.seated<.01){const from={x:f.group.position.x*5+50,y:f.group.position.z*6+50};f.route=officeRoute(from,destination).map(world);f.target=key;}
         const target=f.route[0];let walking=false;
         const wantsMove=key!==f.target||f.route.length>0;
         if(!p.paused)f.animation=stepAnimation(f.animation,dt,wantsMove,!!f.seat&&!wantsMove,activity==='meeting'?'meeting':activity==='rest'||activity==='coffee'&&f.coffeeDone?'break':activity==='coffee'?'coffee':'work');
         if(target&&!p.paused&&f.animation.seated===0){movement.copy(target).sub(f.group.position);const distance=movement.length();const direction=Math.atan2(movement.x,movement.z);const angle=Math.atan2(Math.sin(direction-f.group.rotation.y),Math.cos(direction-f.group.rotation.y));f.group.rotation.y=turnToward(f.group.rotation.y,direction,dt);
           const current={x:f.group.position.x*5+50,y:f.group.position.z*6+50};const door=approachingDoor(current);const doorReady=door<0||doors[door]?.group.rotation.y>1.2;
-          const next=f.group.position.clone().add(movement.normalize().multiplyScalar(Math.min(dt*movementSpeed(distance,angle),distance)));
+          const next=f.group.position.clone().add(movement.normalize().multiplyScalar(Math.min(dt*movementSpeed(f.route.length>2?1:distance,angle),distance)));
           const nextPoint={x:next.x*5+50,y:next.z*6+50};const others=[...figures.values()].filter(o=>o!==f&&o.animation.seated===0).map(o=>({x:o.group.position.x*5+50,y:o.group.position.z*6+50}));
           if(distance<.03){f.group.position.copy(target);f.route.shift();}else if(doorReady&&canAdvance(current,nextPoint,others)){walking=true;f.group.position.copy(next);}}
         f.walking=walking;const seated=f.animation.seated>.99;
-        if(f.seat&&!wantsMove){const at=world(f.seat.approachPoint).lerp(world(f.seat.seatPoint),f.animation.seated);f.group.position.copy(at);if(!p.paused)f.group.rotation.y=turnToward(f.group.rotation.y,f.seat.facing,dt);}
+        if(f.seat&&!wantsMove){f.group.userData['seatedAt']=f.seat;const at=world(f.seat.approachPoint).lerp(world(f.seat.seatPoint),f.animation.seated);f.group.position.copy(at);if(!p.paused)f.group.rotation.y=turnToward(f.group.rotation.y,f.seat.facing,dt);}
         if(!p.paused&&activity==='coffee'&&!f.coffeeDone&&!wantsMove&&f.animation.elapsed>2){f.coffeeDone=true;f.cup.visible=true;}
         f.body.position.y=-.32*f.animation.seated;
         f.head.rotation.y=reduced||p.paused?0:Math.sin(now*.001)*.08;
