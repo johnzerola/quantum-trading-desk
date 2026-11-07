@@ -114,13 +114,13 @@ export default function OfficeScene(props: Props) {
       }
       controls.update();
       if(now-lastLabels>=q.labelMs){lastLabels=now;const width=host.clientWidth,height=host.clientHeight;
-        const ordered=p.agents.slice().sort((a,b)=>Number(b.id===p.selected)-Number(a.id===p.selected)||Number(figures.get(b.id)?.summary.operating)-Number(figures.get(a.id)?.summary.operating));
+        const ordered=p.agents.slice().sort((a,b)=>Number(Boolean(figures.get(b.id)?.summary.operating&&figures.get(b.id)?.summary.symbol&&!figures.get(b.id)?.summary.closed))-Number(Boolean(figures.get(a.id)?.summary.operating&&figures.get(a.id)?.summary.symbol&&!figures.get(a.id)?.summary.closed))||Number(b.id===p.selected)-Number(a.id===p.selected));
         const placements:{label:HTMLDivElement;x:number;y:number;selected:boolean}[]=[];
         // Write changed text first, then measure all labels, avoiding interleaved layout flushes.
         for(const a of ordered){const f=figures.get(a.id);if(!f)continue;const summary=f.summary;
           const result=officeResult(summary,p.hideValues);
           f.label.dataset['operating']=String(summary.operating&&Boolean(summary.symbol)&&!summary.closed);
-          const text=`${a.name} · ${f.walking?'Caminhando':summary.operating?'💻 Operando':p.autonomous?ACTIVITY_LABEL[f.mind.activity]:STATUS_LABEL[a.status]}${summary.symbol?'\n'+summary.symbol+' · '+(summary.closed?'Última operação · ':'')+result.text+(summary.simulated?' · SIMULADO':' · BACKEND'):a.id===p.selected?'\nSem operação recebida':''}`;
+          const text=`${a.name} · ${f.walking?'Caminhando':summary.operating?'💻 Operando':p.autonomous?ACTIVITY_LABEL[f.mind.activity]:STATUS_LABEL[a.status]}${summary.symbol?'\n'+summary.symbol+' · '+(summary.simulated?'SIMULADO':'BACKEND')+'\n'+(summary.closed?'Última operação · ':'')+result.text:a.id===p.selected?'\nSem operação recebida':''}`;
           if(f.label.textContent!==text)f.label.textContent=text;
           const pnl=result.kind,selected=String(a.id===p.selected);
           if(f.label.dataset['pnl']!==pnl)f.label.dataset['pnl']=pnl;
@@ -130,10 +130,14 @@ export default function OfficeScene(props: Props) {
           placements.push({label:f.label,x:(projected.x*.5+.5)*width,y:(-projected.y*.5+.5)*height,selected:a.id===p.selected});
         }
         const occupied:{x:number;y:number;w:number;h:number}[]=[];
-        const updates=placements.map(({label,x,y,selected})=>{const w=label.offsetWidth,h=label.offsetHeight;const rect={x:x-w/2,y:y-h,w,h};
-          const overlaps=occupied.some(r=>rect.x<r.x+r.w+4&&rect.x+rect.w+4>r.x&&rect.y<r.y+r.h+4&&rect.y+rect.h+4>r.y);
-          if(!overlaps||selected)occupied.push(rect);
-          return {label,transform:`translate(-50%,-100%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`,visibility:overlaps&&!selected?'hidden':'visible'};});
+        const updates=placements.map(({label,x,y,selected})=>{const w=label.offsetWidth,h=label.offsetHeight;
+          x=Math.max(w/2+4,Math.min(width-w/2-4,x));y=Math.max(h+4,Math.min(height-4,y));
+          const operating=label.dataset['operating']==='true';
+          const overlapsAt=(yy:number)=>occupied.some(r=>x-w/2<r.x+r.w+4&&x+w/2+4>r.x&&yy-h<r.y+r.h+4&&yy+4>r.y);
+          if(operating){for(let i=0;i<6&&overlapsAt(y);i++)y=Math.max(h+4,y-h-6);}
+          const overlaps=overlapsAt(y);
+          if(!overlaps||selected||operating)occupied.push({x:x-w/2,y:y-h,w,h});
+          return {label,transform:`translate(-50%,-100%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`,visibility:overlaps&&!selected&&!operating?'hidden':'visible'};});
         for(const u of updates){if(u.label.style.transform!==u.transform)u.label.style.transform=u.transform;if(u.label.style.visibility!==u.visibility)u.label.style.visibility=u.visibility;}
       }
       for(const d of doors){const near=[...figures.values()].some(f=>Math.abs(f.group.position.x-d.x)<1.5&&Math.abs(f.group.position.z-d.z)<2.4&&f.route.length>0);d.group.rotation.y=THREE.MathUtils.lerp(d.group.rotation.y,near?Math.PI/2:0,dt*9);}
