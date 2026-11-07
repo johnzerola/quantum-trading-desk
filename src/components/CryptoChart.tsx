@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { IChartApi, ISeriesApi, UTCTimestamp } from "lightweight-charts";
 import { useInViewOnce } from "@/hooks/use-in-view";
 import { fetchKlines, klineStream, fmt, type Interval } from "@/lib/market";
+import { useAgentsCtx } from "./AgentsProvider";
+import type { IPriceLine, SeriesMarker, Time } from "lightweight-charts";
 
 function cssVar(name: string) {
   const el = document.createElement("div");
@@ -27,6 +29,9 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [wrapRef, visible] = useInViewOnce<HTMLDivElement>();
+  const seriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
+  const [ready, setReady] = useState(0);
+  const { operations } = useAgentsCtx();
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
 
@@ -59,6 +64,7 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
       .then((data) => {
         if (cancelled) return;
         candles.setData(data.map((c) => ({ ...c, time: c.time as UTCTimestamp })));
+        seriesRef.current = candles; setReady((n) => n + 1);
         vol.setData(data.map((c) => ({ time: c.time as UTCTimestamp, value: c.volume, color: c.close >= c.open ? bull + "" : bear })));
         setLast(data[data.length - 1]?.close ?? null);
         setUpdatedAt(Date.now());
@@ -110,6 +116,7 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
 
     cleanup = () => {
       cancelled = true;
+      seriesRef.current = null;
       stopExtra();
       ws?.close();
       chart.remove();
@@ -118,12 +125,33 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
     return () => { dead = true; cleanup(); };
   }, [symbol, interval, height, visible]);
 
+  // Entry/exit levels of your operations on this symbol (like TradingView position lines).
+  useEffect(() => {
+    const series = seriesRef.current;
+    if (!series) return;
+    const mine = operations.filter((o) => o.symbol === symbol);
+    const lines: IPriceLine[] = [];
+    for (const o of mine.filter((x) => x.status === "open")) {
+      lines.push(series.createPriceLine({ price: o.entry, color: cssVar(o.side === "LONG" ? "--bull" : "--bear"), lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: `Entrada ${o.side}${o.simulated ? " (sim.)" : ""}` }));
+    }
+    const sec = (ms?: number) => (ms ? Math.floor(ms / 1000) : 0);
+    const markers: SeriesMarker<Time>[] = [];
+    for (const o of mine) {
+      if (o.openedAt) markers.push({ time: sec(o.openedAt) as UTCTimestamp, position: o.side === "LONG" ? "belowBar" : "aboveBar", shape: o.side === "LONG" ? "arrowUp" : "arrowDown", color: cssVar(o.side === "LONG" ? "--bull" : "--bear"), text: `${o.side === "LONG" ? "Compra" : "Venda"} ${fmt(o.entry)}` });
+      if (o.status === "closed" && o.closedAt && o.exit) markers.push({ time: sec(o.closedAt) as UTCTimestamp, position: "aboveBar", shape: "circle", color: cssVar("--primary"), text: `Saída ${fmt(o.exit)}` });
+    }
+    markers.sort((a, b) => (a.time as number) - (b.time as number));
+    try { series.setMarkers(markers); } catch { /* marker outside loaded range */ }
+    return () => { if (seriesRef.current === series) { lines.forEach((l) => series.removePriceLine(l)); series.setMarkers([]); } };
+  }, [operations, symbol, ready]);
+
   const age = updatedAt ? Math.max(0, Math.round((now - updatedAt) / 1000)) : null;
   // Stale while reconnecting or silent for 15s; cleared only by a fresh market frame.
   const stale = updatedAt !== null && age !== null && (!live || age >= 15);
   const status = !updatedAt ? "Conectando…" : !live ? "Reconectando… último preço desatualizado" : stale ? "Preço desatualizado" : "Ao vivo";
   const dot = stale ? "bg-destructive" : live ? "animate-pulse bg-bull" : "bg-muted-foreground";
-  const time = updatedAt ? new Date(updatedAt).toLocaleTimeString("pt-BR") : "—";
+  // Smooth clock: while live, show the current second; when stale, freeze at the last update.
+  const time = updatedAt ? new Date(live && !stale ? now : updatedAt).toLocaleTimeString("pt-BR") : "—";
 
   return (
     <div ref={wrapRef} className="relative">
