@@ -5,6 +5,7 @@ import { EventFeed } from "@/components/EventFeed";
 import { CryptoChart } from "@/components/CryptoChart";
 import { useAgentsCtx } from "@/components/AgentsProvider";
 import { AgentDetail } from "@/components/AgentDetail";
+import { OfficeSummary } from "@/components/OfficeSummary";
 import { OperationsPanel } from "@/components/OperationsPanel";
 import { Button } from "@/components/ui/button";
 import { ArrowUpRight, MessagesSquare, Shuffle } from "lucide-react";
@@ -48,9 +49,10 @@ function Index() {
         </div>
 
         <p className="text-xs text-muted-foreground">{connected==='live'?'AGENTES CONECTADOS':'AGENTES / MENSAGENS DE DEMONSTRAÇÃO'}</p>
+        <OfficeSummary />
         {agent && <AgentDetail key={agent.id} agent={agent} />}
 
-        <Button asChild className="w-full" size="lg"><Link to="/simulacao"><Shuffle />Analisar com Monte Carlo<ArrowUpRight /></Link></Button>
+        <Button asChild className="w-full rounded-xl" size="lg"><Link to="/simulacao"><Shuffle />Analisar com Monte Carlo<ArrowUpRight /></Link></Button>
 
         <div className="min-w-0">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold"><MessagesSquare className="size-4 text-info"/>Comunicação dos agentes</h2>
