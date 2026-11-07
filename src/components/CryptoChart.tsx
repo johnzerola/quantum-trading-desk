@@ -72,13 +72,14 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
           candles.update(cur);
           setLast(cur.close);
           setUpdatedAt(Date.now());
+          setLive(true);
         };
         const schedule = () => { if (!frame) frame = requestAnimationFrame(flush); };
         let retry = 0;
         const connect = () => {
           if (cancelled) return;
           ws = new WebSocket(klineStream(symbol, interval));
-          ws.onopen = () => { retry = 0; if (!cancelled) setLive(true); };
+          ws.onopen = () => { retry = 0; };
           ws.onerror = () => ws?.close();
           ws.onclose = () => {
             if (cancelled) return;
@@ -118,15 +119,16 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
   }, [symbol, interval, height, visible]);
 
   const age = updatedAt ? Math.max(0, Math.round((now - updatedAt) / 1000)) : null;
-  const stale = updatedAt !== null && age !== null && age >= 15;
-  const status = !updatedAt ? "Conectando…" : stale ? "Preço desatualizado" : live ? "Ao vivo" : "Reconectando…";
+  // Stale while reconnecting or silent for 15s; cleared only by a fresh market frame.
+  const stale = updatedAt !== null && age !== null && (!live || age >= 15);
+  const status = !updatedAt ? "Conectando…" : !live ? "Reconectando… último preço desatualizado" : stale ? "Preço desatualizado" : "Ao vivo";
   const dot = stale ? "bg-destructive" : live ? "animate-pulse bg-bull" : "bg-muted-foreground";
   const time = updatedAt ? new Date(updatedAt).toLocaleTimeString("pt-BR") : "—";
 
   return (
     <div ref={wrapRef} className="relative">
       <div className="absolute left-3 top-2 z-10 flex flex-wrap items-center gap-2 font-mono text-sm">
-        <span><span className="text-muted-foreground">{symbol}</span> <span data-price className="text-foreground">{last ? fmt(last) : "…"}</span></span>
+        <span><span className="text-muted-foreground">{symbol}</span> <span data-price className={stale ? "text-muted-foreground line-through decoration-destructive/60" : "text-foreground"}>{last ? fmt(last) : "…"}</span></span>
         <span role="status" aria-live="polite" data-stale={stale} className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-sans text-[11px] ${stale ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-border bg-card/80 text-muted-foreground"}`}>
           <span className={`inline-block h-1.5 w-1.5 rounded-full ${dot}`} />
           {status} · {time}{stale && age !== null ? ` (há ${age}s)` : ""}
