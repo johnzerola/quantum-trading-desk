@@ -43,4 +43,13 @@ export function officeRoute(from:Point,to:Point,others:Point[]=[]):Point[] {
   return route;
 }
 export const OFFICE_DOORS = OFFICE_PORTALS.map(p=>({x:p.x*5+50,y:p.z*6+50}));
-export function approachingDoor(p:Point){return OFFICE_DOORS.findIndex(d=>Math.abs(d.x-p.x)<7&&Math.abs(d.y-p.y)<8);}
+export function approachingDoor(p:Point){return OFFICE_DOORS.findIndex(d=>Math.abs(d.x-p.x)<7&&Math.abs(d.y-p.y)<8);}/** Side step for a blocked walker: perpendicular, free of furniture and other bodies, so head-on pairs in doors/corridors un-jam. */
+export function yieldPoint(current:Point,next:Point,others:Point[],obstacles=OFFICE_OBSTACLES):Point|null{
+ const dx=next.x-current.x,dy=next.y-current.y,len=Math.hypot(dx,dy)||1;const px=-dy/len,py=dx/len;
+ for(const d of [4,-4,6,-6,8,-8,3,-3]){for(const back of [0,-2,-4]){const q={x:current.x+px*d+dx/len*back,y:current.y+py*d+dy/len*back};
+  if(approachingDoor(q)>=0&&back===0)continue;
+  if(clearSegment(current,q,obstacles)&&others.every(o=>Math.hypot(q.x-o.x,(q.y-o.y)*5/6)>=3.2))return q;}}
+ return null;
+}
+/** Right of way: only the lower-priority agent of a jammed pair yields, so they never both step aside forever. */
+export function shouldYield(id:string,blockerIds:string[]){return blockerIds.some(b=>b<id);}
