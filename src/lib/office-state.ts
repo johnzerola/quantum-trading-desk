@@ -1,4 +1,4 @@
-import { operationPnl, type Agent, type Operation } from './agents';
+import { type Agent, type Operation } from './agents';
 import { netPnlOf } from './trading';
 import type { Point } from './office-navigation';
 export const TRADING_SEATS = [{x:70,y:20.6},{x:90,y:20.6}];
