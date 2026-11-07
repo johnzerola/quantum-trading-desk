@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { API_URL, WS_URL } from "@/lib/backend";
+import { RESEARCH_ENGINES } from "@/lib/research-catalog";
 
 export const Route = createFileRoute("/integracao")({
   head: () => ({
@@ -29,15 +30,7 @@ const MCPS = [
   ["CoinGecko MCP", "Dados de mercado direto para seus agentes"],
   ["Brave Search MCP", "Busca web com plano gratuito"],
 ];
-const REPOS = [
-  ["freqtrade/freqtrade", "Bot cripto com backtest e otimização (56k ⭐)"],
-  ["HKUDS/Vibe-Trading", "Agente pessoal de trade (38k ⭐)"],
-  ["Fincept-Corporation/FinceptTerminal", "Terminal de análise de mercado (34k ⭐)"],
-  ["OpenByteInc/QuantDinger", "Sistema de trade com agentes, MCP, paper/live e risco (14k ⭐)"],
-  ["polakowo/vectorbt", "Milhares de backtests rápidos — ótimo par para Monte Carlo (10k ⭐)"],
-  ["atilaahmettaner/tradingview-mcp", "MCP de análise técnica e screeners (5k ⭐)"],
-  ["paperswithbacktest/awesome-systematic-trading", "Lista curada de estratégias e bibliotecas (15k ⭐)"],
-];
+const REPOS = RESEARCH_ENGINES.map(e => [e.repo, `${e.focus}. ${e.license}. ${e.limits}`]);
 const CLIS = [
   ["Codex CLI / Claude Code / Hermes", "Leem AGENTS.md e docs/ai/ (banco de contexto). Ao terminar, gravam um handoff que aparece abaixo."],
   ["Economia de tokens", "Contexto curto em docs/ai/CONTEXT.md, regras em funções testadas e handoffs de 5 linhas em vez de reler o chat."],
@@ -48,7 +41,7 @@ interface Handoff { agent: string; date: string; title: string; status: string; 
 const HANDOFFS: Handoff[] = Object.entries(import.meta.glob("/docs/ai/handoffs/*.md", { query: "?raw", import: "default", eager: true }) as Record<string, string>)
   .map(([, raw]) => {
     const m = raw.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
-    const meta = Object.fromEntries((m?.[1] ?? "").split("\n").map((l) => { const [k, ...v] = l.split(":"); return [k!.trim(), v.join(":").replace(/#.*$/, "").trim()]; }));
+    const meta = Object.fromEntries((m?.[1] ?? "").split("\n").map((l) => { const [k, ...v] = l.split(":"); return [(k ?? '').trim(), v.join(":").replace(/#.*$/, "").trim()]; }));
     return { agent: meta["agent"] ?? "?", date: meta["date"] ?? "", title: meta["title"] ?? "Sem título", status: meta["status"] ?? "done", body: (m?.[2] ?? raw).trim() };
   })
   .sort((a, b) => b.date.localeCompare(a.date));
@@ -89,7 +82,7 @@ function Integracao() {
           ))}
         </ol>
       </section>
-      <List title="Repositórios úteis (consultados no GitHub)" items={REPOS} />
+      <List title="Motores de pesquisa · referências, não conectados" items={REPOS} />
     </main>
   );
 }
@@ -100,7 +93,7 @@ function List({ title, items }: { title: string; items: string[][] }) {
       <p className="panel-title mb-3">{title}</p>
       <ul className="divide-y">
         {items.map(([n, d]) => (
-          <li key={n} className="py-3 text-sm first:pt-0 last:pb-0"><p className="font-semibold">{n}</p><p className="mt-0.5 text-muted-foreground">{d}</p></li>
+          <li key={n} className="py-3 text-sm first:pt-0 last:pb-0"><p className="font-semibold">{title.startsWith('Motores') ? <a className="text-primary underline" href={`https://github.com/${n}`} target="_blank" rel="noreferrer">{n}</a> : n}</p><p className="mt-0.5 text-muted-foreground">{d}</p></li>
         ))}
       </ul>
     </section>

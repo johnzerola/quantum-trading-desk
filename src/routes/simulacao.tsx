@@ -14,7 +14,7 @@ export const Route = createFileRoute("/simulacao")({
   }),
   component: () => (
     <main className="mx-auto max-w-[1600px] p-4 md:p-6">
-      <div className="mb-6"><h1 className="text-2xl font-bold tracking-tight md:text-3xl">Monte Carlo</h1><p className="mt-1 text-sm text-muted-foreground">5.000 cenários · volatilidade histórica · dados Binance</p></div>
+      <div className="mb-6"><h1 className="text-2xl font-bold tracking-tight md:text-3xl">Monte Carlo</h1><p className="mt-1 text-sm text-muted-foreground">10.000 cenários · GBM ou bootstrap · dados Binance</p></div>
       <MonteCarloRunner />
     </main>
   ),

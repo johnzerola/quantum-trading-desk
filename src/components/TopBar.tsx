@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
-import { Building2, CandlestickChart, Eye, EyeOff, Newspaper, Plug, Shuffle, Zap, Wallet } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Building2, CandlestickChart, Eye, EyeOff, Newspaper, Plug, Shuffle, Zap, Wallet, Radio } from "lucide-react";
+import { Button } from "./ui/button";
 import { PriceTape, NewsTape } from "./Tapes";
 import { QUALITY_LABEL } from "@/lib/performance";
 import { useAgentsCtx } from "./AgentsProvider";
@@ -23,7 +24,8 @@ function useShortcuts() {
       const t = e.target as HTMLElement;
       if (e.metaKey || e.ctrlKey || e.altKey || t.closest("input,textarea,select,[contenteditable]")) return;
       const i = Number(e.key) - 1;
-      if (i >= 0 && i < NAV.length) navigate({ to: NAV[i]!.to });
+      const item = NAV[i];
+      if (item) navigate({ to: item.to });
       if (e.key.toLowerCase() === "e") setQuality(quality === "eco" ? "balanced" : "eco");
     };
     addEventListener("keydown", onKey);
@@ -35,6 +37,18 @@ export function TopBar() {
   const { connected } = useAgentsCtx();
   const { hideValues, setHideValues, quality, setQuality } = usePrefs();
   useShortcuts();
+  const [scrolled, setScrolled] = useState(false);
+  const [headlines, setHeadlines] = useState(true);
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 48);
+    update(); window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+  useEffect(() => {
+    if (!headlines) return;
+    const timer = setTimeout(() => setHeadlines(false), 20_000);
+    return () => clearTimeout(timer);
+  }, [headlines]);
 
   return (
     <header className="glass sticky top-0 z-40 border-b">
@@ -51,6 +65,7 @@ export function TopBar() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2 text-xs">
+          <Button size="icon" variant="ghost" onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); setHeadlines(v => !v); }} aria-label={headlines ? "Recolher manchetes" : "Mostrar manchetes"} title={headlines ? "Recolher manchetes" : "Mostrar manchetes"} aria-pressed={headlines}><Radio /></Button>
           <button onClick={() => setQuality(quality === "eco" ? "balanced" : "eco")} className={`hidden rounded-full px-3 py-1.5 font-semibold sm:inline-flex ${quality === "eco" ? "bg-bull/15 text-bull" : "bg-muted text-muted-foreground"}`} title="Alternar modo econômico (tecla E)">
             {quality === "eco" ? "🌿 Econômico" : QUALITY_LABEL[quality]}
           </button>
@@ -63,8 +78,8 @@ export function TopBar() {
           </span>
         </div>
       </div>
-      <PriceTape />
-      <NewsTape />
+      <div className="tape-reveal" data-open={!scrolled}><div className="min-h-0 overflow-hidden"><PriceTape /></div></div>
+      <div className="tape-reveal" data-open={!scrolled && headlines}><div className="min-h-0 overflow-hidden"><NewsTape /></div></div>
     </header>
   );
 }

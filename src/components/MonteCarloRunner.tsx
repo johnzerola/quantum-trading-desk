@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { fetchKlines, fmt, SYMBOLS, type Interval } from "@/lib/market";
-import { estimateParams, simulateBatch, summarize } from "@/lib/montecarlo";
+import { estimateParams, simulateBatch, bootstrapBatch, summarize, MONTE_CARLO_PATHS, type SimulationModel } from "@/lib/montecarlo";
 import { submitEntry } from "@/lib/backend";
 import { useAgentsCtx } from "./AgentsProvider";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { useMarks } from "@/hooks/use-marks";
 import { fetchTickers } from "@/lib/market";
 import { BacktestPanel } from "./BacktestPanel";
 import { Link } from "@tanstack/react-router";
+import { usePrefs } from "./PrefsProvider";
 
 type Phase = "idle" | "running" | "done" | "sent" | "submitting";
 const STEPS = [
@@ -29,7 +30,8 @@ export function MonteCarloRunner() {
   const [blocked, setBlocked] = useState<RiskCheck | null>(null);
   const { marks } = useMarks(true);
   const [error, setError] = useState("");
-  const [symbol, setSymbol] = useState<string>("BTCUSDT");
+  const { symbol, setSymbol } = usePrefs();
+  const [model, setModel] = useState<SimulationModel>("gbm");
   const [interval, setInterval_] = useState<Interval>("1h");
   const [horizon, setHorizon] = useState(24);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -45,31 +47,26 @@ export function MonteCarloRunner() {
     try {
     setPhase("running"); setStep(0); setProgress(0); setPaths([]); setStats(null); finals.current = [];
     setStatus("quant", "analyzing", `Histórico ${symbol}`);
-    await new Promise((r) => setTimeout(r, 700));
     setStep(1); setStatus("tech", "analyzing", `Indicadores ${symbol}`);
     const candles = await fetchKlines(symbol, interval, 500);
-    await new Promise((r) => setTimeout(r, 600));
     setStep(2);
-    const { mu, sigma, last } = estimateParams(candles);
-    await new Promise((r) => setTimeout(r, 500));
+    const { mu, sigma, last, returns } = estimateParams(candles);
     setStep(3); setStatus("quant", "simulating", `MC ${symbol} ${horizon} passos`);
-    const total = 5000, batch = 250;
+    const total = MONTE_CARLO_PATHS, batch = 250;
     const drawn: number[][] = [];
     for (let i = 0; i < total; i += batch) {
-      const b = simulateBatch(last, mu, sigma, horizon, batch);
+      const b = model === "bootstrap" ? bootstrapBatch(last, returns, horizon, batch) : simulateBatch(last, mu, sigma, horizon, batch);
       b.forEach((p) => finals.current.push(p[p.length - 1]));
       if (drawn.length < 80) drawn.push(...b.slice(0, 4));
       setPaths([...drawn]);
       setProgress((i + batch) / total);
-      await new Promise((r) => setTimeout(r, 40));
+      await new Promise((r) => setTimeout(r, 0));
     }
     setStep(4); setStatus("risk", "analyzing", "VaR 95%");
-    await new Promise((r) => setTimeout(r, 600));
     setStep(5); setStatus("ceo", "meeting", "Aguardando sua decisão");
-    await new Promise((r) => setTimeout(r, 700));
     const s = summarize(finals.current, last);
     setStats({ ...s, last });
-    pushEvent({ agentId: "quant", kind: "signal", message: `MC ${symbol}: P(alta)=${(s.probUp * 100).toFixed(1)}% · VaR95=${(s.var95 * 100).toFixed(2)}%` });
+    pushEvent({ agentId: "quant", kind: "signal", message: `Simulação ${model} · 10.000 caminhos ${symbol}: P(alta)=${(s.probUp * 100).toFixed(1)}% · VaR95=${(s.var95 * 100).toFixed(2)}%` });
     setPhase("done");
     } catch (e) { setError(e instanceof Error ? e.message : "Falha na análise"); setPhase("idle"); setPaths([]); setProgress(0); }
   };
@@ -112,6 +109,7 @@ export function MonteCarloRunner() {
     <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
       <div className="panel space-y-4 p-5">
         <p className="panel-title">Parâmetros</p>
+        <label className="block space-y-1 text-sm"><span className="text-muted-foreground">Modelo de risco</span><select aria-label="Modelo de risco" disabled={phase === "running" || phase === "submitting"} value={model} onChange={e => { setModel(e.target.value as SimulationModel); reset(); }} className="h-10 w-full rounded-xl border bg-background px-3"><option value="gbm">GBM · retornos log-normais</option><option value="bootstrap">Bootstrap · retornos históricos</option></select></label>
         <label className="block space-y-1 text-sm">
           <span className="text-muted-foreground">Ativo</span>
           <select disabled={phase === "running" || phase === "submitting"} value={symbol} onChange={(e) => { setSymbol(e.target.value); reset(); }} className="h-10 w-full rounded-xl border bg-background px-3">
@@ -135,7 +133,7 @@ export function MonteCarloRunner() {
         >
           <Play />{phase === "running" ? "Processando…" : "Analisar entrada"}
         </Button>
-        <p className="text-xs text-muted-foreground">Modelo estatístico · não é consenso de IA</p>
+        <p className="text-xs text-muted-foreground">10.000 cenários estatísticos, não 10.000 análises de IA. {model === "gbm" ? "GBM assume volatilidade constante e retornos log-normais." : "Bootstrap reamostra retornos sem preservar sua sequência."} Não inclui notícias nem custos de ordens; não prevê entradas lucrativas.</p>
         {error && <p role="alert" className="text-sm text-bear">{error}</p>}
         <ol className="space-y-2 text-sm">
           {STEPS.map((s, i) => {
@@ -152,7 +150,7 @@ export function MonteCarloRunner() {
 
       <div className="panel relative min-w-0 overflow-hidden p-5">
         <div className="mb-2 flex items-center justify-between">
-          <p className="panel-title">Caminhos simulados · {Math.round(progress * 5000).toLocaleString("pt-BR")} / 5.000</p>
+          <p className="panel-title">Caminhos simulados · {Math.round(progress * MONTE_CARLO_PATHS).toLocaleString("pt-BR")} / 10.000</p>
           <div className="h-1.5 w-40 overflow-hidden rounded-full bg-muted">
             <div className="h-full bg-primary transition-all" style={{ width: `${progress * 100}%` }} />
           </div>
@@ -173,7 +171,7 @@ export function MonteCarloRunner() {
             <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
               {[
                 ["P(alta)", `${(stats.probUp * 100).toFixed(1)}%`, stats.probUp >= 0.5 ? "text-bull" : "text-bear"],
-                ["Preço atual", fmt(stats.last), ""],
+                ["Base do histórico", fmt(stats.last), ""],
                 ["Mediana", fmt(stats.p50), ""],
                 ["P5 / P95", `${fmt(stats.p5)} / ${fmt(stats.p95)}`, ""],
                 ["VaR 95%", `${(stats.var95 * 100).toFixed(2)}%`, "text-bear"],

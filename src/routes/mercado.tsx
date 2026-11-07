@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { CryptoChart } from "@/components/CryptoChart";
 import { SYMBOLS, type Interval } from "@/lib/market";
+import { usePrefs } from "@/components/PrefsProvider";
 
 export const Route = createFileRoute("/mercado")({
   head: () => ({
@@ -18,14 +19,14 @@ export const Route = createFileRoute("/mercado")({
 });
 
 function Mercado() {
-  const [symbol, setSymbol] = useState<string>("BTCUSDT");
+  const { symbol, setSymbol } = usePrefs();
   const [interval, setInterval_] = useState<Interval>("15m");
   return (
     <main className="mx-auto max-w-[1800px] space-y-5 p-4 md:p-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div><h1 className="text-2xl font-bold tracking-tight md:text-3xl">Mercado</h1><p className="mt-1 text-sm text-muted-foreground">Candles ao vivo · dados públicos da Binance</p></div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="segmented" role="radiogroup" aria-label="Ativo">{SYMBOLS.map((s) => <button key={s} role="radio" aria-checked={s === symbol} data-active={s === symbol} onClick={() => setSymbol(s)}>{s.replace("USDT", "")}</button>)}</div>
+          <label className="text-xs text-muted-foreground">Ativo <select aria-label="Ativo do Mercado" value={symbol} onChange={e => setSymbol(e.target.value)} className="h-9 rounded-lg border bg-background px-2 text-sm text-foreground">{SYMBOLS.map(s => <option key={s} value={s}>{s.replace('USDT','')}/USDT</option>)}</select></label>
           <div className="segmented" role="radiogroup" aria-label="Tempo gráfico">{(["1m", "15m", "1h", "4h", "1d"] as Interval[]).map((i) => <button key={i} role="radio" aria-checked={i === interval} data-active={i === interval} onClick={() => setInterval_(i)}>{i}</button>)}</div>
         </div>
       </header>
