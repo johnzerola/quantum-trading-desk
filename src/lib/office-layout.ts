@@ -21,7 +21,7 @@ export const OFFICE_PARTITIONS = [
 export const OFFICE_PORTALS = [{x:-3,z:-3.2},{x:4,z:-3.2},{x:-3,z:2.2},{x:3.2,z:2.2},{x:.7,z:4}];
 export const OFFICE_MEETING_CHAIRS = [[5.6,-6],[9,-6],[7.3,-4.1]] as const;
 export const OFFICE_PLANTS = [[-10,-8],[3,-8],[-10,1],[2.9,3],[10,-8],[-10,10],[1,10],[10,3],[-2.1,-2.8]] as const;
-export const OFFICE_SHELVES = [[-3.7,-8.5],[-4,1.8],[4.1,-2.8],[-6,3.6]] as const;
+export const OFFICE_SHELVES = [[-3.7,-8.5],[-9,2],[9.6,-2.4],[-6,3.6]] as const;
 /** All ground-level footprints, including optional decorations, stay blocked in every quality mode. */
 export const OFFICE_FURNITURE = [
  {x:7.3,z:-6,w:2.3,d:2}, {x:0,z:.3,w:2.2,d:2.2},
