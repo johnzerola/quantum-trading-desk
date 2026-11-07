@@ -59,13 +59,20 @@
   --border: oklch(0.3 0.03 300);
   --input: oklch(0.32 0.03 300);
   --ring: oklch(0.62 0.2 305);
-  --scene-floor: oklch(0.42 0.03 300);
-  --scene-wall: oklch(0.7 0.02 300);
-  --scene-wood: oklch(0.62 0.06 65);
+  --scene-floor: oklch(0.75 0.05 65);
+  --scene-wall: oklch(0.87 0.02 75);
+  --scene-wood: oklch(0.74 0.09 65);
   --scene-skin: oklch(0.8 0.065 65);
   --scene-leaf: oklch(0.58 0.13 145);
   --scene-lamp: oklch(0.9 0.12 85);
   --scene-glass: oklch(0.74 0.05 210);
+  --scene-tile: oklch(0.65 0.018 240);
+  --scene-grain: oklch(0.55 0.05 65);
+  --scene-frame: oklch(0.28 0.015 230);
+  --scene-chair: oklch(0.36 0.015 235);
+  --scene-sofa: oklch(0.8 0.14 85);
+  --scene-coral: oklch(0.69 0.13 25);
+  --scene-rug: oklch(0.6 0.045 330);
   --scene-hair: oklch(0.3 0.025 65);
   --glow-primary: 0 8px 28px -8px color-mix(in oklab, var(--primary) 70%, transparent);
   --glow-bull: 0 0 14px -2px color-mix(in oklab, var(--bull) 70%, transparent);
@@ -110,9 +117,9 @@
 @utility animate-bob { animation: bob 1.4s ease-in-out infinite; }
 
 .office-workspace { border: 1px solid var(--border); background: var(--card); border-radius: 22px; overflow: hidden; box-shadow: var(--shadow-soft); }
-.office-scene { position: relative; width: 100%; height: 510px; overflow: hidden; touch-action: none; }
+.office-scene { position: relative; width: 100%; height: 610px; overflow: hidden; touch-action: none; }
 .office-scene canvas { display: block; }
-.office-agent-label { position:absolute; top:0; left:0; pointer-events:none; font-family:var(--font-sans); font-weight:600; font-size:10px; line-height:1.35; padding:4px 8px; white-space:pre; text-align:center; color:var(--foreground); background:color-mix(in oklab,var(--card) 90%,transparent); border-radius:10px; border:1px solid var(--border); box-shadow:var(--shadow-soft); }
+.office-agent-label { position:absolute; top:0; left:0; pointer-events:none; font-family:var(--font-sans); font-weight:600; font-size:10px; line-height:1.35; padding:4px 8px; white-space:pre; text-align:center; color:var(--foreground); background:color-mix(in oklab,var(--card) 90%,transparent); border-radius:6px; border:1px solid var(--border); box-shadow:var(--shadow-soft); }
 .office-agent-label[data-pnl="profit"] { border-color:var(--bull); color:var(--bull); }
 .office-agent-label[data-pnl="loss"] { border-color:var(--bear); color:var(--bear); }
 .office-agent-label[data-selected="true"] { color:var(--primary); border-color:var(--primary); }

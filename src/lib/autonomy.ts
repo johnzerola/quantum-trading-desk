@@ -24,6 +24,9 @@ export function decide(agent: Agent, mind: Mind, now: number, operating: boolean
 }
 
 export function activityRoom(agent: Agent, activity: Activity): RoomId {
+  if(activity==='work'&&agent.id==='tech')return 'development';
+  if(activity==='work'&&agent.id==='quant')return 'quant';
+  if(activity==='work'&&agent.id==='web')return 'quality';
   return activity === "work" ? HOME[agent.status] === "lounge" ? "research" : HOME[agent.status] : ACTIVITY_ROOM[activity];
 }
 

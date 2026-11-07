@@ -8,5 +8,5 @@ describe('Agent operation display',()=>{
  it('shows SOL and profit for an actual open SOL operation',()=>expect(agentTradeSummary(agent,[op],{SOLUSDT:110})).toMatchObject({operating:true,symbol:'SOLUSDT',pnl:20}));
  it('shows loss when SOL falls',()=>expect(agentTradeSummary(agent,[op],{SOLUSDT:90}).pnl).toBe(-20));
  it('does not invent a market price',()=>expect(agentTradeSummary(agent,[op],{}).pnl).toBeNull());
- it('assigns an operating agent to a computer chair',()=>expect(tradingSeat(0)).toEqual({x:70,y:20.6}));
+ it('assigns an operating agent to the upper-left trading computer chair',()=>expect(tradingSeat(0)).toEqual({x:10,y:17.6}));
 });

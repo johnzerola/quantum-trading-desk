@@ -35,9 +35,7 @@ export function OfficeMap({ agents, selected, onSelect }: { agents: Agent[]; sel
     </div>
     <div className="relative">
       <div ref={sceneRef}>{!sceneReady ? <div className="office-scene flex items-center justify-center text-muted-foreground">Preparando escritório…</div> : <ClientOnly fallback={<div className="office-scene flex items-center justify-center text-muted-foreground">Preparando escritório…</div>}><Suspense fallback={<div className="office-scene flex items-center justify-center text-muted-foreground">Preparando escritório…</div>}><OfficeScene key={quality} quality={quality} autonomous={autonomous} hideValues={hideValues} agents={agents} operations={operations} events={events} connected={connected === 'live'} prices={prices} selected={selected} onSelect={onSelect} moving={moving} zoom={zoom} paused={paused} onMove={pos => { if(selected) { setAutonomous(false); moveAgent(selected,pos); } setMoving(false); }} /></Suspense></ClientOnly>}</div>
-      <div className="pointer-events-none absolute inset-x-4 top-3 flex justify-between font-mono text-[10px] text-info"><span>PESQUISA & NOTÍCIAS</span><span className="text-bull">SALA DE OPERAÇÃO</span></div>
-      <div className="pointer-events-none absolute inset-x-4 bottom-14 flex justify-between font-mono text-[10px] text-primary"><span>LABORATÓRIO DE RISCO</span><span>SALA DE DECISÃO</span></div>
-      <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center font-mono text-[10px] text-info">CAFÉ / DESCANSO</div>
+
     </div>
     <div className="flex flex-wrap items-center gap-2 border-t p-3">
       <span className="mr-auto font-mono text-xs text-muted-foreground">{agents.length} agentes · {agents.filter(a=>a.status==='idle').length} em descanso · contexto {symbol.replace('USDT','')}/USDT</span>
