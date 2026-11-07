@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useAgentsCtx } from "@/components/AgentsProvider";
 import { usePrefs, mask } from "@/components/PrefsProvider";
 import { useMarks } from "@/hooks/use-marks";
-import { dailyPnl, paperAccount, pnlOf, scoreAgents, PAPER_START_USD } from "@/lib/trading";
+import { dailyPnl, netPnlOf, paperAccount, pnlOf, scoreAgents, fillPrice, PAPER_START_USD } from "@/lib/trading";
 import { fmt } from "@/lib/market";
 import { Button } from "@/components/ui/button";
 import { OctagonX, ShieldCheck, Trophy, Wallet } from "lucide-react";
@@ -54,6 +54,7 @@ function Carteira() {
             <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">{i === 0 && <Wallet className="size-3.5" />}{k}</p>
             <p className={`mt-1 text-lg font-bold tabular ${v === null ? "" : i === 0 ? "" : tone(v)}`}>{i === 0 ? usd(acct.equity, h) : i === 1 ? usd(acct.cash, h) : usd(v ?? 0, h)}</p>
             {i === 0 && <p className={`text-xs tabular ${tone(acct.equity - acct.start)}`}>{mask(h, `${(((acct.equity - acct.start) / acct.start) * 100).toFixed(2)}%`)}</p>}
+            {i === 2 && <p className="text-xs text-muted-foreground tabular" data-realized-breakdown>líquido · bruto {usd(acct.realizedGross, h)} · taxas pagas {usd(acct.fees, h)}</p>}
           </div>
         ))}
       </section>
@@ -86,7 +87,14 @@ function Carteira() {
             <input type="number" min={1} value={draft.maxOrderUsd} onChange={(e) => setDraft({ ...draft, maxOrderUsd: +e.target.value })} className="h-10 w-full rounded-xl border bg-background px-3 tabular" /></label>
           <label className="block space-y-1 text-sm"><span className="text-muted-foreground">Perda máxima do dia (USDT)</span>
             <input type="number" min={1} value={draft.maxDailyLossUsd} onChange={(e) => setDraft({ ...draft, maxDailyLossUsd: +e.target.value })} className="h-10 w-full rounded-xl border bg-background px-3 tabular" /></label>
-          <Button variant="outline" className="w-full" disabled={!(draft.maxOrderUsd > 0 && draft.maxDailyLossUsd > 0)} onClick={() => setLimits({ ...draft, killSwitch: limits.killSwitch })}>Salvar limites</Button>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block space-y-1 text-sm"><span className="text-muted-foreground">Taxa por lado (%)</span>
+              <input type="number" min={0} max={5} step={0.01} value={draft.feePct} onChange={(e) => setDraft({ ...draft, feePct: +e.target.value })} className="h-10 w-full rounded-xl border bg-background px-3 tabular" /></label>
+            <label className="block space-y-1 text-sm"><span className="text-muted-foreground">Slippage por lado (%)</span>
+              <input type="number" min={0} max={5} step={0.01} value={draft.slippagePct} onChange={(e) => setDraft({ ...draft, slippagePct: +e.target.value })} className="h-10 w-full rounded-xl border bg-background px-3 tabular" /></label>
+          </div>
+          <p className="text-xs text-muted-foreground">Custos valem para novas ordens simuladas e para o teste em dados passados.</p>
+          <Button variant="outline" className="w-full" disabled={!(draft.maxOrderUsd > 0 && draft.maxDailyLossUsd > 0 && draft.feePct >= 0 && draft.feePct <= 5 && draft.slippagePct >= 0 && draft.slippagePct <= 5)} onClick={() => setLimits({ ...draft, killSwitch: limits.killSwitch })}>Salvar limites</Button>
           <div>
             <div className="flex justify-between text-xs text-muted-foreground"><span>Perda do dia usada</span><span className="tabular">{(lossUsed * 100).toFixed(0)}%</span></div>
             <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted"><div className={`h-full ${lossUsed >= 1 ? "bg-destructive" : "bg-primary"}`} style={{ width: `${lossUsed * 100}%` }} /></div>
@@ -101,12 +109,13 @@ function Carteira() {
           {operations.some((o) => o.simulated) && <Button size="sm" variant="ghost" onClick={() => { if (confirm("Zerar todas as operações simuladas e voltar ao saldo inicial?")) resetPaper(); }}>Zerar simulação</Button>}</div>
         {!open.length ? <p className="text-sm text-muted-foreground">Nenhuma posição aberta.</p> : (
           <div className="overflow-x-auto"><table className="w-full text-left text-sm">
-            <thead className="text-xs text-muted-foreground"><tr><th className="py-2">Ativo</th><th>Agente</th><th>Entrada</th><th>Preço atual</th><th className="text-right">Resultado</th><th /></tr></thead>
-            <tbody>{open.map((o) => { const m = marks[o.symbol]; const p = pnlOf(o, m); return (
+            <thead className="text-xs text-muted-foreground"><tr><th className="py-2">Ativo</th><th>Agente</th><th>Entrada</th><th>Preço atual</th><th className="text-right">Bruto</th><th className="text-right">Líquido</th><th /></tr></thead>
+            <tbody>{open.map((o) => { const m = marks[o.symbol]; const p = m === undefined ? null : pnlOf(o, fillPrice(m, o.side, "close", o.slippagePct ?? 0)); const n = netPnlOf(o, m); return (
               <tr key={o.id} className="border-t">
                 <td className="py-3"><span className="font-medium">{o.symbol}</span> <span className={o.side === "LONG" ? "text-bull" : "text-bear"}>{o.side}</span><p className="text-[10px] text-muted-foreground">{o.simulated ? "SIMULADA · saldo virtual" : "BACKEND"}{o.openedAt ? ` · aberta ${hm(o.openedAt)}` : ""}</p></td>
-                <td>{name(o.agentId)}</td><td className="tabular">{fmt(o.entry)}</td><td className="tabular">{m ? fmt(m) : "…"}</td>
-                <td className={`text-right font-semibold tabular ${p === null ? "" : tone(p)}`}>{p === null ? "…" : usd(p, h)}</td>
+                <td>{name(o.agentId)}</td><td className="tabular">{fmt(o.entry)}{o.entryMarket ? <p className="text-[10px] text-muted-foreground">mercado {fmt(o.entryMarket)}</p> : null}</td><td className="tabular">{m ? fmt(m) : "…"}</td>
+                <td className={`text-right tabular ${p === null ? "" : tone(p)}`}>{p === null ? "…" : usd(p, h)}</td>
+                <td className={`text-right font-semibold tabular ${n === null ? "" : tone(n)}`} data-net>{n === null ? "…" : usd(n, h)}</td>
                 <td className="text-right">{o.simulated && <Button size="sm" variant="outline" disabled={!m} onClick={() => m && closeOperation(o.id, m)}>Fechar</Button>}</td>
               </tr>); })}</tbody>
           </table></div>
@@ -117,13 +126,15 @@ function Carteira() {
         <section className="panel space-y-3 p-5" aria-label="Operações fechadas">
           <h2 className="font-semibold">Operações fechadas</h2>
           <div className="overflow-x-auto"><table className="w-full text-left text-sm">
-            <thead className="text-xs text-muted-foreground"><tr><th className="py-2">Ativo</th><th>Entrada</th><th>Saída</th><th>Abertura → fechamento</th><th className="text-right">Resultado</th></tr></thead>
-            <tbody>{operations.filter((o) => o.status === "closed").map((o) => { const p = pnlOf(o); return (
+            <thead className="text-xs text-muted-foreground"><tr><th className="py-2">Ativo</th><th>Entrada</th><th>Saída</th><th>Abertura → fechamento</th><th className="text-right">Bruto</th><th className="text-right">Taxas</th><th className="text-right">Líquido</th></tr></thead>
+            <tbody>{operations.filter((o) => o.status === "closed").map((o) => { const p = pnlOf(o); const n = netPnlOf(o); return (
               <tr key={o.id} className="border-t" data-closed-op>
                 <td className="py-3"><span className="font-medium">{o.symbol}</span> <span className={o.side === "LONG" ? "text-bull" : "text-bear"}>{o.side}</span><p className="text-[10px] text-muted-foreground">{o.simulated ? "SIMULADA" : "BACKEND"} · {name(o.agentId)}</p></td>
-                <td className="tabular" data-entry>{fmt(o.entry)}</td><td className="tabular" data-exit>{o.exit ? fmt(o.exit) : "—"}</td>
+                <td className="tabular" data-entry>{fmt(o.entry)}{o.entryMarket ? <p className="text-[10px] text-muted-foreground">mercado {fmt(o.entryMarket)}</p> : null}</td><td className="tabular" data-exit>{o.exit ? fmt(o.exit) : "—"}{o.exitMarket ? <p className="text-[10px] text-muted-foreground">mercado {fmt(o.exitMarket)}</p> : null}</td>
                 <td className="tabular text-xs text-muted-foreground">{o.openedAt ? hm(o.openedAt) : "—"} → {o.closedAt ? hm(o.closedAt) : "—"}</td>
-                <td className={`text-right font-semibold tabular ${p === null ? "" : tone(p)}`} data-pnl>{p === null ? "—" : usd(p, h)}</td>
+                <td className={`text-right tabular ${p === null ? "" : tone(p)}`} data-pnl>{p === null ? "—" : usd(p, h)}</td>
+                <td className="text-right tabular text-muted-foreground" data-fees>{usd((o.feeIn ?? 0) + (o.feeOut ?? 0), h)}</td>
+                <td className={`text-right font-semibold tabular ${n === null ? "" : tone(n)}`} data-net>{n === null ? "—" : usd(n, h)}</td>
               </tr>); })}</tbody>
           </table></div>
         </section>
