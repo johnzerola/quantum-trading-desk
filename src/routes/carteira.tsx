@@ -53,7 +53,7 @@ function Carteira() {
           <div key={k} className="panel p-4">
             <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">{i === 0 && <Wallet className="size-3.5" />}{k}</p>
             <p className={`mt-1 text-lg font-bold tabular ${v === null ? "" : i === 0 ? "" : tone(v)}`}>{i === 0 ? usd(acct.equity, h) : i === 1 ? usd(acct.cash, h) : usd(v ?? 0, h)}</p>
-            {i === 0 && <p className={`text-xs tabular ${tone(acct.equity - acct.start)}`}>{mask(h, `${(Math.abs(acct.equity - acct.start) < 0.005 * 100 && Math.abs((acct.equity - acct.start) / acct.start) < 0.00005 ? 0 : ((acct.equity - acct.start) / acct.start) * 100).toFixed(2)}%`)}</p>}
+            {i === 0 && <p className={`text-xs tabular ${tone(acct.equity - acct.start)}`}>{mask(h, `${((v) => (Math.abs(v) < 0.005 ? 0 : v))(((acct.equity - acct.start) / acct.start) * 100).toFixed(2)}%`)}</p>}
             {i === 2 && <p className="text-xs text-muted-foreground tabular" data-realized-breakdown>líquido · bruto {usd(acct.realizedGross, h)} · taxas pagas {usd(acct.fees, h)}</p>}
           </div>
         ))}
