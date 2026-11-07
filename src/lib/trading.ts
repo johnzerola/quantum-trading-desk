@@ -46,7 +46,7 @@ export function dailyPnl(ops: Operation[], marks: Marks, now: number): number {
 export interface RiskCheck { ok: boolean; reasons: string[] }
 
 /** Mandatory gate before any order (paper or backend). */
-export function checkOrder(input: { notionalUsd: number; dailyPnlUsd: number; limits: RiskLimits; cashUsd?: number }): RiskCheck {
+export function checkOrder(input: { notionalUsd: number; dailyPnlUsd: number; limits: RiskLimits; cashUsd?: number | undefined }): RiskCheck {
   const { notionalUsd, dailyPnlUsd, limits, cashUsd } = input;
   const reasons: string[] = [];
   if (limits.killSwitch) reasons.push("Trava de emergência ativada: nenhuma ordem pode sair.");
