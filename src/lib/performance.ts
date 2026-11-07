@@ -11,7 +11,7 @@ export const QUALITY: Record<Quality, QualitySettings> = {
 export const QUALITY_LABEL: Record<Quality, string> = { eco: "Econômico", balanced: "Equilibrado", high: "Alta qualidade" };
 
 /** Low-end devices or low battery start in economy mode. */
-export function detectQuality(info: { cores?: number; memory?: number; batteryLow?: boolean; saveData?: boolean }): Quality {
+export function detectQuality(info: { cores?: number | undefined; memory?: number | undefined; batteryLow?: boolean | undefined; saveData?: boolean | undefined }): Quality {
   if (info.batteryLow || info.saveData) return "eco";
   if ((info.cores ?? 8) <= 4 || (info.memory ?? 8) <= 4) return "eco";
   return "balanced";
