@@ -23,7 +23,7 @@ export default function OfficeScene(props: Props) {
     const color = (token: string) => { const el = document.createElement('span'); el.style.color = `var(${token})`; host.append(el); const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1; const ctx = canvas.getContext('2d'); if (!ctx) { el.remove(); return new THREE.Color(); } ctx.fillStyle = getComputedStyle(el).color; ctx.fillRect(0,0,1,1); el.remove(); const [r,g,b] = ctx.getImageData(0,0,1,1).data; return new THREE.Color(r/255,g/255,b/255).convertSRGBToLinear(); };
     const colors = Object.fromEntries(['background','card','foreground','muted','primary','bull','bear','info','secondary','scene-floor','scene-wall','scene-wood','scene-skin','scene-leaf','scene-lamp','scene-glass','scene-hair','scene-tile','scene-grain','scene-frame','scene-chair','scene-sofa','scene-coral','scene-rug'].map(t=>[t,color(`--${t}`)]));
     const scene = new THREE.Scene(); scene.background = colors['background'];
-    const camera = new THREE.PerspectiveCamera(38,1,0.1,160); camera.position.set(10,20,24);
+    const camera = new THREE.PerspectiveCamera(38,1,0.1,160); camera.position.set(12,23,28);
     const renderer = new THREE.WebGLRenderer({ antialias:q.antialias, alpha:false, powerPreference:'low-power' }); renderer.setPixelRatio(Math.min(devicePixelRatio,q.dpr)); renderer.shadowMap.enabled = false; renderer.shadowMap.type = THREE.PCFShadowMap; host.append(renderer.domElement); renderer.domElement.setAttribute('aria-label','Escritório 3D interativo');
     const controls = new OrbitControls(camera,renderer.domElement); controls.target.set(0,0,1); controls.enableDamping=true; controls.minDistance=20; controls.maxDistance=60; controls.maxPolarAngle=Math.PI/2.5; controls.minPolarAngle=0.2; controls.enablePan=true; controls.mouseButtons.LEFT = THREE.MOUSE.PAN; controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE; controls.touches.ONE = THREE.TOUCH.ROTATE; controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
     scene.add(new THREE.HemisphereLight(colors['foreground'],colors['scene-grain'],2)); const light = new THREE.DirectionalLight(colors['scene-lamp'],2); light.position.set(8,22,10); light.castShadow=false; light.shadow.mapSize.set(1024,1024); Object.assign(light.shadow.camera,{left:-18,right:18,top:18,bottom:-18}); scene.add(light);
@@ -61,7 +61,7 @@ export default function OfficeScene(props: Props) {
     const onClick=(e:PointerEvent)=>{if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(scene.children,true);for(const hit of hits){let o:THREE.Object3D|null=hit.object;while(o&&!o.userData['agentId'])o=o.parent;if(o?.userData['agentId']){latest.current.onSelect(o.userData['agentId']);return;}if(hit.object===floor&&latest.current.moving){latest.current.onMove({x:THREE.MathUtils.clamp(hit.point.x*5+50,4,96),y:THREE.MathUtils.clamp(hit.point.z*6+50,4,96)});return;}}};
     renderer.domElement.addEventListener('pointerdown',onDown);renderer.domElement.addEventListener('pointerup',onClick);
     let narrow = false;
-    const resize=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;const nextNarrow=w<500;if(nextNarrow!==narrow){camera.position.sub(controls.target).multiplyScalar(nextNarrow?1.4:1/1.4).add(controls.target);narrow=nextNarrow;}renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()});resize.observe(host);
+    const resize=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;const nextNarrow=w<500;if(nextNarrow!==narrow){camera.position.sub(controls.target).multiplyScalar(nextNarrow?1.35:1/1.35).add(controls.target);narrow=nextNarrow;}renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()});resize.observe(host);
     function animate(now:number) {
       frame=requestAnimationFrame(animate);
       if(document.hidden||!inView||now-previous<1000/q.fps)return;
@@ -78,7 +78,7 @@ export default function OfficeScene(props: Props) {
       for(const a of p.agents){const f=figures.get(a.id);if(!f)continue;const summary=f.summary;
         if(think&&p.autonomous&&!p.paused){const next=decide(a,f.mind,now,summary.operating,Math.random);if(next.activity!==f.mind.activity||!f.wander){f.wander=nearestWalkable(pointIn(activityRoom(a,next.activity),Math.random));f.coffeeDone=false;}f.mind=next;}
         const activity=p.autonomous?f.mind.activity:'chat';
-        const room=summary.operating?'trading':activity==='work'?activityRoom(a,'work'):activity==='meeting'||room==='meeting'?'meeting':activity==='rest'||activity==='coffee'&&f.coffeeDone?'lounge':null;
+        const room=summary.operating?'trading':activity==='work'?activityRoom(a,'work'):activity==='meeting'?'meeting':activity==='rest'||activity==='coffee'&&f.coffeeDone?'lounge':null;
         f.seat=room&&room!=='corridor'&&room!=='reception'?reserveSeat(a.id,room,occupiedSeats)??null:null;
         if(!room)for(const [id,owner]of occupiedSeats)if(owner===a.id)occupiedSeats.delete(id);
         f.destination=f.seat?.approachPoint??(activity==='coffee'&&!f.coffeeDone?{x:90,y:90}:p.autonomous&&f.wander?f.wander:nearestWalkable(a.pos));const destination=f.destination;
