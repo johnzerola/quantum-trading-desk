@@ -61,7 +61,7 @@ export default function OfficeScene(props: Props) {
     const onClick=(e:PointerEvent)=>{if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(scene.children,true);for(const hit of hits){let o:THREE.Object3D|null=hit.object;while(o&&!o.userData['agentId'])o=o.parent;if(o?.userData['agentId']){latest.current.onSelect(o.userData['agentId']);return;}if(hit.object===floor&&latest.current.moving){latest.current.onMove({x:THREE.MathUtils.clamp(hit.point.x*5+50,4,96),y:THREE.MathUtils.clamp(hit.point.z*6+50,4,96)});return;}}};
     renderer.domElement.addEventListener('pointerdown',onDown);renderer.domElement.addEventListener('pointerup',onClick);
     let narrow = false;
-    const resize=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;const nextNarrow=w<500;if(nextNarrow!==narrow){camera.position.sub(controls.target).multiplyScalar(nextNarrow?1.2:1/1.2).add(controls.target);narrow=nextNarrow;}renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()});resize.observe(host);
+    const resize=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;const nextNarrow=w<500;if(nextNarrow!==narrow){camera.position.sub(controls.target).multiplyScalar(nextNarrow?1.4:1/1.4).add(controls.target);narrow=nextNarrow;}renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()});resize.observe(host);
     function animate(now:number) {
       frame=requestAnimationFrame(animate);
       if(document.hidden||!inView||now-previous<1000/q.fps)return;
@@ -78,7 +78,7 @@ export default function OfficeScene(props: Props) {
       for(const a of p.agents){const f=figures.get(a.id);if(!f)continue;const summary=f.summary;
         if(think&&p.autonomous&&!p.paused){const next=decide(a,f.mind,now,summary.operating,Math.random);if(next.activity!==f.mind.activity||!f.wander){f.wander=nearestWalkable(pointIn(activityRoom(a,next.activity),Math.random));f.coffeeDone=false;}f.mind=next;}
         const activity=p.autonomous?f.mind.activity:'chat';
-        const room=summary.operating?'trading':activity==='work'?activityRoom(a,'work'):activity==='meeting'?'meeting':activity==='rest'||activity==='coffee'&&f.coffeeDone?'lounge':null;
+        const room=summary.operating?'trading':activity==='work'?activityRoom(a,'work'):activity==='meeting'||room==='meeting'?'meeting':activity==='rest'||activity==='coffee'&&f.coffeeDone?'lounge':null;
         f.seat=room&&room!=='corridor'&&room!=='reception'?reserveSeat(a.id,room,occupiedSeats)??null:null;
         if(!room)for(const [id,owner]of occupiedSeats)if(owner===a.id)occupiedSeats.delete(id);
         f.destination=f.seat?.approachPoint??(activity==='coffee'&&!f.coffeeDone?{x:90,y:90}:p.autonomous&&f.wander?f.wander:nearestWalkable(a.pos));const destination=f.destination;
@@ -88,7 +88,7 @@ export default function OfficeScene(props: Props) {
         if(key!==f.target&&f.animation.seated<.01){const from={x:f.group.position.x*5+50,y:f.group.position.z*6+50};f.route=officeRoute(from,destination).map(world);f.target=key;}
         const target=f.route[0];let walking=false;
         const wantsMove=key!==f.target||f.route.length>0;
-        if(!p.paused)f.animation=stepAnimation(f.animation,dt,wantsMove,!!f.seat&&!wantsMove,activity==='meeting'?'meeting':activity==='rest'||activity==='coffee'&&f.coffeeDone?'break':activity==='coffee'?'coffee':'work');
+        if(!p.paused)f.animation=stepAnimation(f.animation,dt,wantsMove,!!f.seat&&!wantsMove,activity==='meeting'||room==='meeting'?'meeting':activity==='rest'||activity==='coffee'&&f.coffeeDone?'break':activity==='coffee'?'coffee':'work');
         if(target&&!p.paused&&f.animation.seated===0){movement.copy(target).sub(f.group.position);const distance=movement.length();const direction=Math.atan2(movement.x,movement.z);const angle=Math.atan2(Math.sin(direction-f.group.rotation.y),Math.cos(direction-f.group.rotation.y));f.group.rotation.y=turnToward(f.group.rotation.y,direction,dt);
           const current={x:f.group.position.x*5+50,y:f.group.position.z*6+50};const door=approachingDoor(current);const doorReady=door<0||doors[door]?.group.rotation.y>1.2;
           const next=f.group.position.clone().add(movement.normalize().multiplyScalar(Math.min(dt*movementSpeed(f.route.length>2?1:distance,angle),distance)));
