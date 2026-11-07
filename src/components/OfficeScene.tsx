@@ -29,7 +29,7 @@ export default function OfficeScene(props: Props) {
     const geometryCache = new Map<string, THREE.BufferGeometry>();
     const material = (c:string) => { let m=materialCache.get(c); if(!m){m=new THREE.MeshLambertMaterial({color:colors[c]});materialCache.set(c,m);materials.push(m);}return m; };
     const geometry = (key:string, create:()=>THREE.BufferGeometry) => {let g=geometryCache.get(key);if(!g){g=create();geometryCache.set(key,g);geometries.push(g);}return g;};
-    const box = (w:number,h:number,d:number,x:number,y:number,z:number,c:string,parent:THREE.Object3D=scene) => { const g=geometry(`box:${w},${h},${d}`,()=>new THREE.BoxGeometry(w,h,d)); const m=material(c); const o=new THREE.Mesh(g,m); o.position.set(x,y,z); o.castShadow=true; o.receiveShadow=true; parent.add(o); return o; };
+    const box = (w:number,h:number,d:number,x:number,y:number,z:number,c:string,parent:THREE.Object3D=scene):THREE.Mesh => { const g=geometry(`box:${w},${h},${d}`,()=>new THREE.BoxGeometry(w,h,d)); const m=material(c); const o=new THREE.Mesh(g,m); o.position.set(x,y,z); o.castShadow=true; o.receiveShadow=true; parent.add(o); return o; };
     const sphere = (r:number,x:number,y:number,z:number,c:string,parent:THREE.Object3D) => { const g=geometry(`sphere:${r}`,()=>new THREE.SphereGeometry(r,8,6)); const m=material(c); const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o; };
     const floor = box(22,0.3,20,0,-0.22,1,'scene-floor'); floor.userData['floor']=true;
     const floorCanvas=document.createElement('canvas');floorCanvas.width=floorCanvas.height=128;const fc=floorCanvas.getContext('2d');
