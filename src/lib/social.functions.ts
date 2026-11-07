@@ -34,6 +34,8 @@ export const getSocialPosts = createServerFn({ method: "GET" }).handler(async ()
     { label: "Mastodon #crypto", run: () => mastodon("crypto") },
     { label: "r/CryptoCurrency", run: () => reddit("CryptoCurrency") },
     { label: "r/Bitcoin", run: () => reddit("Bitcoin") },
+    { label: "r/investimentos", run: () => reddit("investimentos") },
+    { label: "r/BitcoinBrasil", run: () => reddit("BitcoinBrasil") },
   ];
   const res = await Promise.allSettled(jobs.map((j) => j.run()));
   const seen = new Set<string>();

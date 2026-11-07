@@ -8,7 +8,8 @@ import { useEffect, useMemo, useState } from "react";
 
 const newsQuery = queryOptions({ queryKey: ["news"], queryFn: () => getCryptoNews(), staleTime: 60_000, refetchInterval: 90_000 });
 const socialQuery = queryOptions({ queryKey: ["social"], queryFn: () => getSocialPosts(), staleTime: 45_000, refetchInterval: 60_000 });
-const COINS = ["Todas", "BTC", "ETH", "SOL", "XRP", "BNB", "DOGE"];
+const COINS = ["Todas", "BTC", "ETH", "SOL", "XRP", "IBOV", "USD"];
+const CATS = ["Todas", "Cripto", "Mercado", "Análise"];
 
 export const Route = createFileRoute("/noticias")({
   head: () => ({
@@ -50,14 +51,16 @@ function Noticias() {
   const [source, setSource] = useState("Todas");
   const [coin, setCoin] = useState("Todas");
   const [q, setQ] = useState("");
+  const [lang, setLang] = useState<"pt" | "en" | "all">("pt");
+  const [cat, setCat] = useState("Todas");
   const hydrated = useHydrated();
   const [now, setNow] = useState(0);
   useEffect(() => { setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, [data]);
 
   const list = useMemo(() => {
     const term = q.trim().toLowerCase();
-    return data.items.filter((n) => (source === "Todas" || n.source === source) && (coin === "Todas" || n.coins.includes(coin)) && (!term || `${n.title} ${n.summary}`.toLowerCase().includes(term)));
-  }, [data, source, coin, q]);
+    return data.items.filter((n) => (lang === "all" || n.lang === lang) && (cat === "Todas" || n.category === cat) && (source === "Todas" || n.source === source) && (coin === "Todas" || n.coins.includes(coin)) && (!term || `${n.title} ${n.summary}`.toLowerCase().includes(term)));
+  }, [data, source, coin, q, lang, cat]);
   const [top, ...rest] = list;
   const lastHour = hydrated ? data.items.filter((n) => now - new Date(n.date).getTime() < 3_600_000).length : 0;
 
@@ -73,8 +76,16 @@ function Noticias() {
         <Button variant="outline" size="icon" onClick={() => refetch()} disabled={isFetching} aria-label="Atualizar notícias" title="Atualizar notícias"><RefreshCw className={isFetching ? "animate-spin" : ""} /></Button>
       </div>
 
+      <div className="flex flex-wrap gap-2">
+        <div className="segmented" role="radiogroup" aria-label="Idioma">
+          {([["pt", "Português (BR)"], ["en", "Inglês"], ["all", "Todos"]] as const).map(([v, l]) => <button key={v} role="radio" aria-checked={lang === v} data-active={lang === v} onClick={() => { setLang(v); setSource("Todas"); }}>{l}</button>)}
+        </div>
+        <div className="segmented" role="radiogroup" aria-label="Categoria">
+          {CATS.map((c) => <button key={c} role="radio" aria-checked={cat === c} data-active={cat === c} onClick={() => { setCat(c); setSource("Todas"); }}>{c === "Análise" ? "Análise & research" : c}</button>)}
+        </div>
+      </div>
       <div className="flex flex-wrap gap-2" aria-label="Status das fontes">
-        {data.sources.map((s) => (
+        {data.sources.filter((s) => (lang === "all" || s.lang === lang) && (cat === "Todas" || s.category === cat)).map((s) => (
           <button key={s.source} onClick={() => setSource(source === s.source ? "Todas" : s.source)} data-active={source === s.source}
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors data-[active=true]:border-primary data-[active=true]:text-primary ${s.ok ? "text-foreground" : "text-muted-foreground"}`}>
             <span className={`h-1.5 w-1.5 rounded-full ${s.ok ? "bg-bull" : "bg-destructive"}`} />{s.source}<span className="text-muted-foreground tabular">{s.ok ? s.count : "falhou"}</span>
@@ -87,7 +98,7 @@ function Noticias() {
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar manchetes (ex.: ETF, Fed, hack)" aria-label="Buscar notícias" className="h-10 w-full rounded-full border bg-card pl-9 pr-4 text-sm outline-none focus:ring-2 focus:ring-ring" />
         </label>
-        <div className="segmented overflow-x-auto" role="radiogroup" aria-label="Moeda">
+        <div className="segmented overflow-x-auto" role="radiogroup" aria-label="Ativo">
           {COINS.map((c) => <button key={c} role="radio" aria-checked={coin === c} data-active={coin === c} onClick={() => setCoin(c)}>{c}</button>)}
         </div>
       </div>
