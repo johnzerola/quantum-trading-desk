@@ -1,6 +1,6 @@
 import { createFileRoute, useHydrated } from "@tanstack/react-router";
-import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { getCryptoNews, type NewsItem } from "@/lib/news.functions";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { type NewsItem } from "@/lib/news.functions";
 import { getSocialPosts } from "@/lib/social.functions";
 import { Button } from "@/components/ui/button";
 import { RefreshCw, ArrowUpRight, Search, Newspaper } from "lucide-react";
