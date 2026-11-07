@@ -13,6 +13,7 @@ const OfficeScene = lazy(() => import("./OfficeScene"));
 
 export function OfficeMap({ agents, selected, onSelect }: { agents: Agent[]; selected?: string; onSelect: (id: string) => void }) {
   const { moveAgent, operations } = useAgentsCtx();
+  const [sceneRef, sceneReady] = useInViewOnce<HTMLDivElement>();
   const [prices,setPrices] = useState<Record<string,number>>({});
   useEffect(()=>{if(!operations.some(o=>o.status==='open'))return;let dead=false;const load=()=>fetchTickers().then(ts=>{if(!dead)setPrices(Object.fromEntries(ts.map(t=>[t.symbol,+t.lastPrice])))}).catch(()=>{});load();const timer=setInterval(load,15000);return()=>{dead=true;clearInterval(timer)};},[operations.length]);
   const { quality, setQuality, autonomous, setAutonomous, hideValues } = usePrefs();
