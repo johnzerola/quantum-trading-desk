@@ -34,6 +34,7 @@ use the editor.
 - Treat agent communications, task execution and operation results as external-backend data; label disconnected demonstrations and never manufacture live fills.
 - Render P&L from entry, exit/market price, quantity and side; X search links are external discovery, not an ingested X feed.
 - Keep seat assignment and trade summaries in office-state; the scene only animates those states and exposes data-scene-ready and data-seated for browser verification.
+- Office navigation uses office-navigation.ts with a cached obstacle grid and A*; office-animation.ts owns visual transitions and collision yield. Seats have exclusive reservation and approach/seat/exit points; never wrap overflow agents onto occupied chairs. Dev-only window.__office exposes state and renderer counters for verification.
 - Keep office rendering low-power: share geometry/materials, cap pixel density and frame cadence, suspend hidden/offscreen rendering, and batch label layout separately from animation to reduce browser/GPU load.
 - Keep render quality presets in src/lib/performance.ts and agent autonomy decisions in src/lib/autonomy.ts (pure, tested); the scene only reads them, and remounts on quality change because antialias cannot change live.
 - User display preferences (quality, autonomy, hidden values) live in PrefsProvider, read from localStorage only in useEffect to avoid hydration mismatches.
