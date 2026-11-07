@@ -23,7 +23,8 @@ export async function fetchTickers(): Promise<Ticker[]> {
 }
 
 export function klineStream(symbol: string, interval: Interval) {
-  return `wss://stream.binance.com:9443/ws/${symbol.toLowerCase()}@kline_${interval}`;
+  const s = symbol.toLowerCase();
+  return `wss://stream.binance.com:9443/stream?streams=${s}@kline_${interval}/${s}@aggTrade`;
 }
 
 export const fmt = (n: number) =>
