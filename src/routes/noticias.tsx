@@ -90,7 +90,7 @@ function Noticias() {
         {data.sources.filter((s) => (lang === "all" || s.lang === lang) && (cat === "Todas" || s.category === cat)).map((s) => (
           <button key={s.source} onClick={() => setSource(source === s.source ? "Todas" : s.source)} data-active={source === s.source}
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors data-[active=true]:border-primary data-[active=true]:text-primary ${s.ok ? "text-foreground" : "text-muted-foreground"}`}>
-            <span className={`h-1.5 w-1.5 rounded-full ${s.ok ? "bg-bull" : "bg-destructive"}`} />{s.source}<span className="text-muted-foreground tabular">{s.ok ? s.count : "falhou"}</span>
+            <span className={`h-1.5 w-1.5 rounded-full ${s.ok && !s.stale ? "bg-bull" : "bg-destructive"}`} />{s.source}<span className="text-muted-foreground tabular">{s.ok ? s.count : "falhou"}</span>
           </button>
         ))}
       </div>
@@ -138,7 +138,7 @@ function Noticias() {
 
 function SocialFeed({ now, hydrated, coin, q }: { now: number; hydrated: boolean; coin: string; q: string }) {
   const [cache, setCache] = useState<Record<string, SourceSnapshot>>({});
-  const anyFailed = Object.values(cache).some((s) => !s.ok);
+  const anyFailed = Object.values(cache).some((s) => !s.ok || s.stale);
   const [isErr, setIsErr] = useState(false);
   const { data, isLoading, isError, refetch, isFetching, errorUpdatedAt } = useQuery({
     queryKey: ["social"], queryFn: () => getSocialPosts(), staleTime: 15_000,
@@ -167,9 +167,9 @@ function SocialFeed({ now, hydrated, coin, q }: { now: number; hydrated: boolean
       </div>
       <div className="flex flex-wrap gap-2" aria-label="Status da comunidade">
         {sources.map((s) => (
-          <span key={s.source} data-stale={s.stale} title={s.ok ? `Atualizado ${time(s.updatedAt)}` : "Falhou; tentando novamente"} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${s.ok ? "text-muted-foreground" : "border-destructive/40 text-destructive"}`}>
-            <span className={`h-1.5 w-1.5 rounded-full ${s.ok ? "bg-bull" : "bg-destructive"}`} />{s.source}
-            {!s.ok && <span>· {s.stale ? `desatualizado, última ${time(s.updatedAt)}` : "sem dados"} · tentando de novo</span>}
+          <span key={s.source} data-stale={s.stale} title={s.ok ? `Atualizado ${time(s.updatedAt)}` : "Falhou; tentando novamente"} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${s.ok && !s.stale ? "text-muted-foreground" : "border-destructive/40 text-destructive"}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${s.ok && !s.stale ? "bg-bull" : "bg-destructive"}`} />{s.source}
+            {(!s.ok || s.stale) && <span>· {s.stale ? `desatualizado, última ${time(s.updatedAt)}` : "sem dados"} · {s.ok ? "aguardando posts novos" : "tentando de novo"}</span>}
           </span>
         ))}
       </div>
