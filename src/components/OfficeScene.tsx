@@ -78,18 +78,19 @@ export default function OfficeScene(props: Props) {
       for(const a of p.agents){const f=figures.get(a.id);if(!f)continue;const summary=f.summary;
         if(think&&p.autonomous&&!p.paused){const next=decide(a,f.mind,now,summary.operating,Math.random);if(next.activity!==f.mind.activity||!f.wander){f.wander=nearestWalkable(pointIn(activityRoom(a,next.activity),Math.random));f.coffeeDone=false;}f.mind=next;}
         const activity=p.autonomous?f.mind.activity:'chat';
+        const previousSeat=f.group.userData['seatedAt'] as OfficeSeat|undefined;
+        const leavingSeat=f.animation.seated>0?previousSeat?.id:undefined;
         const room=summary.operating?'trading':!p.autonomous?null:activity==='work'?activityRoom(a,'work'):activity==='meeting'?'meeting':activity==='rest'||activity==='coffee'&&f.coffeeDone?'lounge':null;
-        f.seat=room&&room!=='corridor'&&room!=='reception'?reserveSeat(a.id,room,occupiedSeats)??null:null;
-        if(!room)for(const [id,owner]of occupiedSeats)if(owner===a.id)occupiedSeats.delete(id);
+        f.seat=room&&room!=='corridor'&&room!=='reception'?reserveSeat(a.id,room,occupiedSeats,leavingSeat)??null:null;
+        if(!room)for(const [id,owner]of occupiedSeats)if(owner===a.id&&id!==leavingSeat)occupiedSeats.delete(id);
         f.destination=f.seat?.approachPoint??(activity==='coffee'&&!f.coffeeDone?{x:86,y:79}:p.autonomous&&f.wander?f.wander:nearestWalkable(a.pos));const destination=nearestWalkable(f.destination);
         const key=`${destination.x},${destination.y}`;
-        const previousSeat=f.group.userData['seatedAt'] as OfficeSeat|undefined;
         if(key!==f.target&&f.animation.seated===0){const from={x:f.group.position.x*5+50,y:f.group.position.z*6+50};f.route=officeRoute(from,destination).map(world);f.target=key;}
         const target=f.route[0];let walking=false;
         const wantsMove=key!==f.target||f.route.length>0;
         const arrived=Math.hypot(f.group.position.x-world(destination).x,f.group.position.z-world(destination).z)<.04;
         if(!p.paused)f.animation=stepAnimation(f.animation,dt,wantsMove,!!f.seat&&!wantsMove&&(arrived||f.animation.seated>0),activity==='meeting'||room==='meeting'?'meeting':activity==='rest'||activity==='coffee'&&f.coffeeDone?'break':activity==='coffee'?'coffee':'work');
-        if(!p.paused&&key!==f.target&&previousSeat){f.group.position.copy(world(previousSeat.exitPoint).lerp(world(previousSeat.seatPoint),f.animation.seated));if(f.animation.seated===0)delete f.group.userData['seatedAt'];}
+        if(!p.paused&&key!==f.target&&previousSeat){f.group.position.copy(world(previousSeat.exitPoint).lerp(world(previousSeat.seatPoint),f.animation.seated));if(f.animation.seated===0){if(f.seat?.id!==previousSeat.id)occupiedSeats.delete(previousSeat.id);delete f.group.userData['seatedAt'];}}
         if(target&&!p.paused&&f.animation.seated===0){movement.copy(target).sub(f.group.position);const distance=movement.length();const direction=Math.atan2(movement.x,movement.z);const angle=Math.atan2(Math.sin(direction-f.group.rotation.y),Math.cos(direction-f.group.rotation.y));f.group.rotation.y=turnToward(f.group.rotation.y,direction,dt);
           const current={x:f.group.position.x*5+50,y:f.group.position.z*6+50};const door=approachingDoor(current);const doorReady=door<0||doors[door]?.group.rotation.y>1.2;
           const next=f.group.position.clone().add(movement.normalize().multiplyScalar(Math.min(dt*movementSpeed(f.route.length>2?1:distance,angle),distance)));
@@ -97,7 +98,7 @@ export default function OfficeScene(props: Props) {
           if(distance<.03&&clearSegment(current,{x:target.x*5+50,y:target.z*6+50})){f.group.position.copy(target);f.route.shift();f.blockedFor=0;}else if(doorReady&&clearSegment(current,nextPoint)&&canAdvance(current,nextPoint,others)){walking=true;f.group.position.copy(next);f.blockedFor=0;}else if(doorReady){f.blockedFor+=dt;if(f.blockedFor>1.2){const detour=officeRoute(current,destination,others);if(detour.length)f.route=detour.map(world);f.blockedFor=0;}}}
         f.walking=walking;const seated=f.animation.seated>.99;
         if(f.seat&&!wantsMove&&(arrived||f.animation.seated>0)&&!p.paused){f.group.userData['seatedAt']=f.seat;const at=world(f.seat.approachPoint).lerp(world(f.seat.seatPoint),f.animation.seated);f.group.position.copy(at);if(!p.paused)f.group.rotation.y=turnToward(f.group.rotation.y,f.seat.facing,dt);}
-        if(!p.paused&&activity==='coffee'&&!f.coffeeDone&&!wantsMove&&f.animation.elapsed>2){f.coffeeDone=true;f.cup.visible=true;}
+        if(!p.paused&&activity==='coffee'&&!f.coffeeDone&&!wantsMove&&arrived&&f.animation.elapsed>2){f.coffeeDone=true;f.cup.visible=true;}
         f.body.position.y=0;f.avatar?.update(dt,f.animation,walking,p.paused);
         f.head.rotation.y=reduced||p.paused?0:Math.sin(now*.001)*.08;
         f.legs.forEach((leg,i)=>{leg.rotation.x=-1.3*f.animation.seated+(walking&&!reduced?Math.sin(now*.012+i*Math.PI)*.55:0);leg.position.z=.2*f.animation.seated;});
