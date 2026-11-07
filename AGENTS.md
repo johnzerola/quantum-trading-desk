@@ -41,7 +41,7 @@ use the editor.
 - Mount the 3D office and charts only when near the viewport (useInViewOnce) to cut initial load; charts flag prices older than 15s as stale.
 - Reddit is read via one combined keyless RSS request gated by src/lib/backoff.ts (min interval + exponential backoff honouring reset hints); never call per-subreddit in parallel.
 - Trading rules (P&L, scoreboard, risk gate, paper account) live in src/lib/trading.ts and backtests in src/lib/backtest.ts, pure and tested; every order passes checkOrder before paper fill or backend submit.
-- Paper orders fill at a freshly fetched real Binance price and are labeled simulated; never fill without a real price.
+- Paper orders fill at a freshly fetched real Binance price adjusted by the configured slippage, pay the configured fee per side (openPaper/closePaper in trading.ts), and are labeled simulated; never fill without a real price. Backtests take the same fee and slippage settings.
 - Persistence goes through src/lib/persistence.ts Store (localStorage today); docs/database-schema.sql is the pre-programmed DB target, not applied.
 - News sentiment/agent attribution is keyword/rule based in src/lib/sentiment.ts and must stay labeled descriptive.
 - Live prices for tape/wallet come from the single shared stream in src/lib/live-prices.ts; don't open extra per-component tickers or poll REST for marks.
