@@ -1,4 +1,4 @@
-export type RoomId = "research" | "trading" | "risk" | "meeting" | "corridor";
+export type RoomId = "research" | "trading" | "risk" | "meeting" | "corridor" | "lounge";
 export type AgentStatus = "idle" | "researching" | "analyzing" | "simulating" | "trading" | "meeting";
 
 export const ROOMS: Record<RoomId, { label: string; x: [number, number]; y: [number, number] }> = {
@@ -7,10 +7,11 @@ export const ROOMS: Record<RoomId, { label: string; x: [number, number]; y: [num
   risk: { label: "Laboratório de Risco", x: [12, 38], y: [58, 86] },
   meeting: { label: "Sala de Decisão", x: [64, 86], y: [62, 86] },
   corridor: { label: "Corredor", x: [46, 54], y: [20, 80] },
+  lounge: { label: "Descanso", x: [40, 60], y: [88, 96] },
 };
 
 export const STATUS_ROOM: Record<AgentStatus, RoomId> = {
-  idle: "corridor",
+  idle: "lounge",
   researching: "research",
   analyzing: "risk",
   simulating: "risk",
@@ -46,6 +47,28 @@ export interface AgentEvent {
   agentId: string;
   kind: "info" | "signal" | "trade" | "hit" | "miss";
   message: string;
+  toAgentId?: string;
+}
+
+export interface Operation {
+  id: string;
+  symbol: string;
+  side: "LONG" | "SHORT";
+  status: "open" | "closed";
+  entry: number;
+  exit?: number;
+  quantity: number;
+  agentId: string;
+  simulated: boolean;
+}
+
+export function operationPnl(op: Operation, mark: number) {
+  return ((op.exit ?? mark) - op.entry) * op.quantity * (op.side === "LONG" ? 1 : -1);
+}
+
+export function walkingRoute(from: { x: number; y: number }, to: { x: number; y: number }) {
+  const sameRoom = Object.values(ROOMS).some((r) => [from, to].every((p) => p.x >= r.x[0] && p.x <= r.x[1] && p.y >= r.y[0] && p.y <= r.y[1]));
+  return sameRoom ? [to] : [{ x: 50, y: from.y }, { x: 50, y: to.y }, to];
 }
 
 export const INITIAL_AGENTS: Omit<Agent, "pos">[] = [
