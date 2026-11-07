@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
+import type { IChartApi, ISeriesApi, UTCTimestamp } from "lightweight-charts";
 import { fetchKlines, klineStream, fmt, type Interval } from "@/lib/market";
 
 function cssVar(name: string) {
@@ -18,6 +18,10 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
 
   useEffect(() => {
     if (!ref.current) return;
+    let cleanup = () => {};
+    let dead = false;
+    import("lightweight-charts").then(({ createChart }) => {
+    if (dead || !ref.current) return;
     const bull = cssVar("--bull"), bear = cssVar("--bear"), fg = cssVar("--muted-foreground"), border = cssVar("--border");
     const chart: IChartApi = createChart(ref.current, {
       height,
@@ -52,11 +56,13 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
       })
       .catch((e) => setError(e.message));
 
-    return () => {
+    cleanup = () => {
       cancelled = true;
       ws?.close();
       chart.remove();
     };
+    });
+    return () => { dead = true; cleanup(); };
   }, [symbol, interval, height]);
 
   return (

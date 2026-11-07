@@ -27,7 +27,6 @@ export function OfficeMap({ agents, selected, onSelect }: { agents: Agent[]; sel
               className={`flex h-9 w-9 items-center justify-center rounded-full border-2 bg-card text-lg ${
                 sel ? "border-primary glow-primary" : a.parentId ? "border-info" : "border-foreground/40"
               } ${a.status !== "idle" ? "animate-bob" : ""}`}
-              style={{ position: "relative", left: "50%", top: "50%" }}
             >
               {a.emoji}
             </span>

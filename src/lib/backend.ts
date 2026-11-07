@@ -18,8 +18,8 @@ import {
   type AgentStatus,
 } from "./agents";
 
-export const WS_URL = import.meta.env.VITE_AGENTS_WS_URL as string | undefined;
-export const API_URL = import.meta.env.VITE_AGENTS_API_URL as string | undefined;
+export const WS_URL = import.meta.env['VITE_AGENTS_WS_URL'] as string | undefined;
+export const API_URL = import.meta.env['VITE_AGENTS_API_URL'] as string | undefined;
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
