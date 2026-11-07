@@ -48,7 +48,7 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
       autoSize: true,
       layout: { background: { color: "transparent" }, textColor: fg, fontFamily: "JetBrains Mono" },
       grid: { vertLines: { color: border }, horzLines: { color: border } },
-      timeScale: { timeVisible: true, borderColor: border },
+      timeScale: { timeVisible: true, borderColor: border, rightOffset: 8 },
       rightPriceScale: { borderColor: border },
     });
     const candles: ISeriesApi<"Candlestick"> = chart.addCandlestickSeries({

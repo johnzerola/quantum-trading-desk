@@ -22,9 +22,9 @@ export const Route = createFileRoute("/carteira")({
   component: Carteira,
 });
 
-const usd = (n: number, hide: boolean) => mask(hide, `${n >= 0 ? "" : "-"}${Math.abs(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT`);
+const usd = (raw: number, hide: boolean) => { const n = Math.abs(raw) < 0.005 ? 0 : raw; return mask(hide, `${n >= 0 ? "" : "-"}${Math.abs(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT`); };
 const hm = (ms: number) => new Date(ms).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
-const tone = (n: number) => (n > 0 ? "text-bull" : n < 0 ? "text-bear" : "");
+const tone = (n: number) => (Math.abs(n) < 0.005 ? "" : n > 0 ? "text-bull" : n < 0 ? "text-bear" : "");
 
 function Carteira() {
   const { operations, agents, closeOperation, resetPaper, limits, setLimits } = useAgentsCtx();
