@@ -45,7 +45,7 @@ export const getCryptoNews = createServerFn({ method: "GET" }).handler(async () 
       const items = xml.match(/<item[\s\S]*?<\/item>/g) ?? [];
       return items.slice(0, 12).map((it): NewsItem => {
         const title = clean(tag(it, "title"));
-        const summary = clean(tag(it, "description")).slice(0, 220);
+        const summary = clean(tag(it, "description")).replace(/The post .* appeared first on .*$/, "").trim().slice(0, 220);
         const image = it.match(/<media:(?:content|thumbnail)[^>]*url="([^"]+)"/)?.[1] ?? it.match(/<enclosure[^>]*url="([^"]+)"/)?.[1] ?? tag(it, "description").match(/<img[^>]*src="([^"]+)"/)?.[1] ?? null;
         const text = `${title} ${summary}`;
         return { title, link: clean(tag(it, "link")), date: clean(tag(it, "pubDate")), summary, image: image?.startsWith("https://") ? image : null, source: f.source, lang: f.lang, category: f.category, coins: COINS.filter(([, r]) => r.test(text)).map(([c]) => c) };
