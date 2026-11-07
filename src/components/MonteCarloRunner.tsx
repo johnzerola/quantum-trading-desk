@@ -6,6 +6,11 @@ import { useAgentsCtx } from "./AgentsProvider";
 import { Button } from "@/components/ui/button";
 import { Play, Check, X } from "lucide-react";
 import { API_URL } from "@/lib/backend";
+import { checkOrder, dailyPnl, paperAccount, type RiskCheck } from "@/lib/trading";
+import { useMarks } from "@/hooks/use-marks";
+import { fetchTickers } from "@/lib/market";
+import { BacktestPanel } from "./BacktestPanel";
+import { Link } from "@tanstack/react-router";
 
 type Phase = "idle" | "running" | "done" | "sent" | "submitting";
 const STEPS = [
@@ -18,7 +23,11 @@ const STEPS = [
 ];
 
 export function MonteCarloRunner() {
-  const { pushEvent, setStatus, recordOperation } = useAgentsCtx();
+  const { pushEvent, setStatus, recordOperation, operations, limits, agents } = useAgentsCtx();
+  const [sizeUsd, setSizeUsd] = useState(100);
+  const [agentId, setAgentId] = useState("quant");
+  const [blocked, setBlocked] = useState<RiskCheck | null>(null);
+  const { marks } = useMarks(true, 15_000);
   const [error, setError] = useState("");
   const [symbol, setSymbol] = useState<string>("BTCUSDT");
   const [interval, setInterval_] = useState<Interval>("1h");
@@ -67,13 +76,26 @@ export function MonteCarloRunner() {
 
   const confirm = async (side: "LONG" | "SHORT") => {
     if (!stats) return;
-    setPhase("submitting"); setError("");
+    setError(""); setBlocked(null);
+    // Mandatory risk gate before any order, paper or backend.
+    const acct = paperAccount(operations, marks);
+    const check = checkOrder({ notionalUsd: sizeUsd, dailyPnlUsd: dailyPnl(operations, marks, Date.now()), limits, cashUsd: API_URL ? undefined : acct.cash });
+    if (!check.ok) { setBlocked(check); pushEvent({ agentId: "risk", kind: "miss", message: `Ordem bloqueada: ${check.reasons[0]}` }); return; }
+    setPhase("submitting");
     try {
     setStatus("exec", "trading", `${side} ${symbol}`);
-    await submitEntry({ symbol, side, price: stats.last, probUp: stats.probUp, var95: stats.var95 });
-    pushEvent({ agentId: "exec", kind: "trade", message: `Entrada ${side} ${symbol} @ ${fmt(stats.last)}` });
+    if (API_URL) {
+      await submitEntry({ symbol, side, price: stats.last, notionalUsd: sizeUsd, agentId, probUp: stats.probUp, var95: stats.var95 });
+      pushEvent({ agentId: "exec", kind: "trade", message: `Entrada ${side} ${symbol} enviada ao backend` });
+    } else {
+      // Paper fill at the current real Binance price.
+      const t = (await fetchTickers()).find((x) => x.symbol === symbol);
+      const px = t ? +t.lastPrice : NaN;
+      if (!Number.isFinite(px) || px <= 0) throw new Error("Sem preço real agora; ordem simulada não registrada");
+      recordOperation({ symbol, side, entry: px, quantity: sizeUsd / px, agentId, status: "open", simulated: true });
+      pushEvent({ agentId: "exec", kind: "trade", message: `Simulado: ${side} ${symbol} ${sizeUsd} USDT @ ${fmt(px)}` });
+    }
     setPhase("sent");
-    if (!API_URL) recordOperation({ symbol, side, entry: stats.last, quantity: 1, agentId: "exec", status: "open", simulated: true });
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível enviar a ordem"); setPhase("done"); }
   };
 
@@ -85,6 +107,7 @@ export function MonteCarloRunner() {
     p.map((v, i) => `${i ? "L" : "M"}${(i / horizon) * W},${H - ((v - min) / (max - min || 1)) * H}`).join(" ");
 
   return (
+    <div className="space-y-4">
     <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
       <div className="panel space-y-4 p-5">
         <p className="panel-title">Parâmetros</p>
@@ -160,6 +183,16 @@ export function MonteCarloRunner() {
                 </div>
               ))}
             </div>
+            {phase === "done" && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1 text-sm"><span className="text-muted-foreground">Tamanho da ordem (USDT) · máx. {limits.maxOrderUsd}</span>
+                  <input type="number" min={1} step={10} value={sizeUsd} onChange={(e) => setSizeUsd(+e.target.value)} className="h-10 w-full rounded-xl border bg-background px-3 tabular" /></label>
+                <label className="space-y-1 text-sm"><span className="text-muted-foreground">Agente responsável (placar)</span>
+                  <select value={agentId} onChange={(e) => setAgentId(e.target.value)} className="h-10 w-full rounded-xl border bg-background px-3">{agents.map((a) => <option key={a.id} value={a.id}>{a.emoji} {a.name}</option>)}</select></label>
+              </div>
+            )}
+            {limits.killSwitch && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm font-semibold text-destructive">Trava de emergência ativada — ordens bloqueadas. <Link to="/carteira" className="underline">Desativar em Carteira & Risco</Link></p>}
+            {blocked && <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"><p className="font-semibold">Controle de risco bloqueou a ordem</p><ul className="mt-1 list-disc pl-5">{blocked.reasons.map((r) => <li key={r}>{r}</li>)}</ul></div>}
             {phase === "done" ? (
               <div className="flex flex-wrap gap-3">
                 <Button variant="outline" onClick={() => confirm("LONG")} className="flex-1 border-bull text-bull"><Check />Confirmar LONG</Button>
@@ -167,11 +200,13 @@ export function MonteCarloRunner() {
                 <Button size="icon" variant="ghost" title="Descartar análise" aria-label="Descartar análise" onClick={reset}><X /></Button>
               </div>
             ) : phase === "sent" ? (
-              <p role="status" className="text-sm font-semibold text-bull">{API_URL ? "✓ Ordem enviada ao Executor." : "✓ Ordem de demonstração registrada · 1 unidade, sem dinheiro real."}</p>
+              <p role="status" className="text-sm font-semibold text-bull">{API_URL ? "✓ Ordem enviada ao Executor." : `✓ Ordem simulada aberta com saldo virtual · ${sizeUsd} USDT ao preço real atual, sem dinheiro real.`}</p>
             ) : phase === "submitting" ? <p role="status" className="text-primary">Enviando ordem…</p> : null}
           </div>
         )}
       </div>
+    </div>
+    <BacktestPanel symbol={symbol} interval={interval} />
     </div>
   );
 }
