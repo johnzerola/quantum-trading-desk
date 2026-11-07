@@ -34,3 +34,4 @@ use the editor.
 - Treat agent communications, task execution and operation results as external-backend data; label disconnected demonstrations and never manufacture live fills.
 - Render P&L from entry, exit/market price, quantity and side; X search links are external discovery, not an ingested X feed.
 - Keep seat assignment and trade summaries in office-state; the scene only animates those states and exposes data-scene-ready and data-seated for browser verification.
+- Keep office rendering low-power: share geometry/materials, cap pixel density and frame cadence, suspend hidden/offscreen rendering, and batch label layout separately from animation to reduce browser/GPU load.
