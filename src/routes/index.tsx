@@ -40,13 +40,14 @@ function Index() {
       </section>
 
       <aside className="min-w-0 space-y-4">
-        <div className="grid grid-cols-3 gap-2 font-mono">
+        <div className="grid grid-cols-2 gap-2">
+          <Stat label="Operando" value={agents.filter(a=>a.status==='trading').length} cls="text-primary" />
           <Stat label="Agentes" value={agents.length} />
           <Stat label="Acertos" value={totalHits} cls="text-bull" />
           <Stat label="Erros" value={totalMiss} cls="text-bear" />
         </div>
 
-        <p className="font-mono text-[10px] text-muted-foreground">{connected==='live'?'AGENTES CONECTADOS':'AGENTES / MENSAGENS DE DEMONSTRAÇÃO'}</p>
+        <p className="text-xs text-muted-foreground">{connected==='live'?'AGENTES CONECTADOS':'AGENTES / MENSAGENS DE DEMONSTRAÇÃO'}</p>
         {agent && <AgentDetail key={agent.id} agent={agent} />}
 
         <Button asChild className="w-full" size="lg"><Link to="/simulacao"><Shuffle />Analisar com Monte Carlo<ArrowUpRight /></Link></Button>
@@ -64,9 +65,9 @@ function Index() {
 
 function Stat({ label, value, cls = "" }: { label: string; value: number; cls?: string }) {
   return (
-    <div className="panel p-3">
-      <p className="text-[10px] uppercase text-muted-foreground">{label}</p>
-      <p className={`text-xl ${cls}`}>{value}</p>
+    <div className="panel p-4">
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className={`mt-1 text-2xl font-bold tracking-tight tabular ${cls}`}>{value}</p>
     </div>
   );
 }
