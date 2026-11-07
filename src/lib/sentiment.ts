@@ -1,9 +1,9 @@
 // Browser/server-safe keyword sentiment for headlines (PT-BR + EN). Descriptive only, not a trade signal.
 export type Sentiment = "positivo" | "negativo" | "neutro";
 
-const POS = ["alta", "sobe", "subiu", "dispara", "disparou", "recorde", "ganho", "ganhos", "valoriza", "otimismo", "aprova", "aprovado", "compra", "acumula", "rali", "lucro",
+const POS = ["alta", "sobe", "subiu", "dispara", "disparou", "recorde", "ganho", "ganhos", "valoriza", "otimismo", "aprova", "aprovado", "acumula", "rali", "lucro",
   "surge", "soar", "rally", "gain", "gains", "record", "bullish", "approve", "approved", "inflow", "inflows", "adoption", "rebound", "jump", "jumps", "rise", "rises", "high"];
-const NEG = ["queda", "cai", "caiu", "despenca", "despencou", "perda", "perdas", "prejuízo", "hack", "hacker", "golpe", "fraude", "proíbe", "multa", "sanção", "sanções", "colapso", "crise", "pessimismo", "baixa", "liquidação",
+const NEG = ["queda", "cai", "caiu", "despenca", "despencou", "perda", "perdas", "prejuízo", "hack", "hacker", "golpe", "fraude", "proíbe", "multa", "sanção", "sanções", "colapso", "crise", "pessimismo", "baixa", "perde", "rebaixa", "cauteloso", "liquidação",
   "drop", "drops", "fall", "falls", "plunge", "crash", "bearish", "loss", "losses", "lawsuit", "ban", "fine", "sanctions", "exploit", "breach", "outflow", "outflows", "stole", "bleed", "sell-off", "selloff"];
 
 const words = (t: string) => t.toLowerCase().normalize("NFC").split(/[^\p{L}\p{N}-]+/u);
