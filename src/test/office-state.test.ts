@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { agentTradeSummary, tradingSeat } from '@/lib/office-state';
+import { agentTradeSummary, tradingSeat, officeResult } from '@/lib/office-state';
 import type { Agent, Operation } from '@/lib/agents';
 const agent:Agent={id:'exec',name:'Executor',role:'trade',emoji:'',status:'idle',task:'',hits:0,misses:0,pos:{x:50,y:90}};
 const op:Operation={id:'1',symbol:'SOLUSDT',side:'LONG',status:'open',entry:100,quantity:2,agentId:'exec',simulated:false};
@@ -9,4 +9,7 @@ describe('Agent operation display',()=>{
  it('shows loss when SOL falls',()=>expect(agentTradeSummary(agent,[op],{SOLUSDT:90}).pnl).toBe(-20));
  it('does not invent a market price',()=>expect(agentTradeSummary(agent,[op],{}).pnl).toBeNull());
  it('assigns an operating agent to the upper-left trading computer chair',()=>expect(tradingSeat(0)).toEqual({x:10,y:17.6}));
+ it('classifies LONG net profit and SHORT net loss from the same market price',()=>{expect(officeResult(agentTradeSummary(agent,[{...op,feeIn:1}],{SOLUSDT:110}))).toMatchObject({kind:'profit',text:'▲ Lucro +19.00 USDT líquido'});expect(officeResult(agentTradeSummary(agent,[{...op,side:'SHORT',feeIn:1}],{SOLUSDT:110}))).toMatchObject({kind:'loss',text:'▼ Prejuízo -21.00 USDT líquido'});});
+ it('does not label unavailable marks as profit',()=>{expect(officeResult(agentTradeSummary(agent,[op],{})).kind).toBe('none');});
+ it('neutralizes results rounded to zero and masks amounts without changing direction',()=>{expect(officeResult({...agentTradeSummary(agent,[op],{}),pnl:-.001}).kind).toBe('neutral');expect(officeResult({...agentTradeSummary(agent,[op],{}),pnl:20},true)).toEqual({kind:'profit',text:'▲ Lucro •••• líquido'});});
 });

@@ -74,6 +74,13 @@
   --scene-coral: oklch(0.69 0.13 25);
   --scene-rug: oklch(0.6 0.045 330);
   --scene-hair: oklch(0.3 0.025 65);
+  --agent-leader: oklch(0.5 0.12 265);
+  --agent-reporter: oklch(0.7 0.14 30);
+  --agent-researcher: oklch(0.73 0.12 85);
+  --agent-developer: oklch(0.65 0.13 215);
+  --agent-quant: oklch(0.58 0.15 310);
+  --agent-risk: oklch(0.54 0.1 165);
+  --agent-executor: oklch(0.86 0.025 240);
   --glow-primary: 0 8px 28px -8px color-mix(in oklab, var(--primary) 70%, transparent);
   --glow-bull: 0 0 14px -2px color-mix(in oklab, var(--bull) 70%, transparent);
   --shadow-soft: 0 1px 2px color-mix(in oklab, var(--background) 60%, transparent), 0 12px 32px -16px color-mix(in oklab, var(--background) 90%, transparent);
@@ -122,7 +129,9 @@
 .office-agent-label { position:absolute; top:0; left:0; pointer-events:none; font-family:var(--font-sans); font-weight:600; font-size:10px; line-height:1.35; padding:4px 8px; white-space:pre; text-align:center; color:var(--foreground); background:color-mix(in oklab,var(--card) 90%,transparent); border-radius:6px; border:1px solid var(--border); box-shadow:var(--shadow-soft); }
 .office-agent-label[data-pnl="profit"] { border-color:var(--bull); color:var(--bull); }
 .office-agent-label[data-pnl="loss"] { border-color:var(--bear); color:var(--bear); }
-.office-agent-label[data-selected="true"] { color:var(--primary); border-color:var(--primary); }
+.office-agent-label[data-selected="true"] { outline:1px solid var(--primary); outline-offset:2px; }
+.office-agent-label[data-operating="true"] { z-index:3; font-size:11px; background:var(--card); border-width:2px; }
+.office-agent-label[data-pnl="neutral"] { color:var(--foreground); }
 .office-notice { position:absolute; top:0; left:0; pointer-events:none; max-width:220px; white-space:pre-line; text-align:center; font-size:10px; line-height:1.4; color:var(--info); background:var(--card); border:1px solid var(--border); border-radius:8px; padding:5px 8px; opacity:0; }
 .office-notice[data-kind="profit"] { color:var(--bull); border-color:var(--bull); }
 .office-notice[data-kind="loss"] { color:var(--bear); border-color:var(--bear); }
