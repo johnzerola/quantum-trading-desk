@@ -9,12 +9,12 @@ import { API_URL } from "@/lib/backend";
 
 type Phase = "idle" | "running" | "done" | "sent" | "submitting";
 const STEPS = [
-  "Repórter: coletando sentimento das notícias",
-  "Técnico: calculando indicadores",
+  "Binance: carregando histórico de preços",
+  "Quant: calculando retornos históricos",
   "Quant: estimando drift e volatilidade",
   "Quant: simulando caminhos Monte Carlo",
-  "Gestor de Risco: VaR e tamanho da posição",
-  "Orquestrador: votação final",
+  "Risco: calculando VaR e percentis",
+  "Análise pronta para sua decisão",
 ];
 
 export function MonteCarloRunner() {

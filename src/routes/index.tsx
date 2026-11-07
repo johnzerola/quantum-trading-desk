@@ -34,13 +34,13 @@ function Index() {
 
   return (
     <main className="mx-auto grid max-w-[1800px] gap-5 p-3 md:p-5 xl:grid-cols-[minmax(0,1fr)_340px]">
-      <section className="space-y-4">
+      <section className="min-w-0 space-y-4">
         <OfficeMap agents={agents} selected={sel} onSelect={setSel} />
         <OperationsPanel />
         <section className="border-t pt-3"><div className="mb-2 flex items-center justify-between"><h2 className="text-sm font-semibold">Bitcoin · mercado real</h2><Button asChild size="sm" variant="ghost"><Link to="/mercado">Mercado<ArrowUpRight /></Link></Button></div><CryptoChart symbol="BTCUSDT" interval="1m" height={240} /></section>
       </section>
 
-      <aside className="space-y-4">
+      <aside className="min-w-0 space-y-4">
         <div className="grid grid-cols-3 gap-2 font-mono">
           <Stat label="Agentes" value={agents.length} />
           <Stat label="Acertos" value={totalHits} cls="text-bull" />
