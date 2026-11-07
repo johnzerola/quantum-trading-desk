@@ -1,41 +1,39 @@
-import officeMap from "@/assets/office-map.jpg";
-import { ROOMS, STATUS_LABEL, type Agent } from "@/lib/agents";
+import { lazy, Suspense, useState } from "react";
+import { ClientOnly } from "@tanstack/react-router";
+import { Coffee, Move, Pause, Play, Plus, Minus, Users, Crosshair } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ROOMS, randomPosIn, type Agent, type RoomId } from "@/lib/agents";
+import { useAgentsCtx } from "./AgentsProvider";
+const OfficeScene = lazy(() => import("./OfficeScene"));
 
 export function OfficeMap({ agents, selected, onSelect }: { agents: Agent[]; selected?: string; onSelect: (id: string) => void }) {
-  return (
-    <div className="relative aspect-[3/2] w-full overflow-hidden rounded-lg border">
-      <img src={officeMap} alt="Escritório virtual dos agentes" width={1536} height={1024} className="pixelated absolute inset-0 h-full w-full object-cover" />
-      {(["research", "trading", "risk", "meeting"] as const).map((r) => (
-        <span
-          key={r}
-          className="absolute rounded bg-background/80 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-primary"
-          style={{ left: `${ROOMS[r].x[0] - 4}%`, top: `${ROOMS[r].y[0] - 9}%` }}
-        >
-          {ROOMS[r].label}
-        </span>
-      ))}
-      {agents.map((a) => {
-        const sel = a.id === selected;
-        return (
-          <button
-            key={a.id}
-            onClick={() => onSelect(a.id)}
-            className="group absolute flex flex-col items-center transition-all duration-[1800ms] ease-in-out"
-            style={{ left: `${a.pos.x}%`, top: `${a.pos.y}%`, transform: "translate(-50%, -50%)" }}
-          >
-            <span
-              className={`flex h-9 w-9 items-center justify-center rounded-full border-2 bg-card text-lg ${
-                sel ? "border-primary glow-primary" : a.parentId ? "border-info" : "border-foreground/40"
-              } ${a.status !== "idle" ? "animate-bob" : ""}`}
-            >
-              {a.emoji}
-            </span>
-            <span className="mt-1 whitespace-nowrap rounded bg-background/90 px-1.5 py-0.5 font-mono text-[10px]">
-              {a.name} · <span className="text-primary">{STATUS_LABEL[a.status]}</span>
-            </span>
-          </button>
-        );
-      })}
+  const { moveAgent } = useAgentsCtx();
+  const [moving, setMoving] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [zoom, setZoom] = useState(0);
+  const send = (room: RoomId) => { if (selected) moveAgent(selected, randomPosIn(room), room); };
+  return <section className="office-workspace">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+      <div><h1 className="text-lg font-bold">Trade Office</h1><p className="font-mono text-[10px] text-muted-foreground">CENTRAL DE AGENTES / ESCRITÓRIO 3D</p></div>
+      <div className="flex items-center gap-1">
+        <Button size="icon" variant={paused ? "secondary" : "ghost"} onClick={() => setPaused(!paused)} aria-label={paused ? "Retomar movimento" : "Pausar movimento"} title={paused ? "Retomar movimento" : "Pausar movimento"}>{paused ? <Play /> : <Pause />}</Button>
+        <Button size="icon" variant="ghost" onClick={() => setZoom(zoom-1)} aria-label="Afastar câmera" title="Afastar câmera"><Minus /></Button>
+        <Button size="icon" variant="ghost" onClick={() => setZoom(zoom+1)} aria-label="Aproximar câmera" title="Aproximar câmera"><Plus /></Button>
+        <Button size="sm" variant={moving ? "default" : "outline"} disabled={!selected} onClick={() => setMoving(!moving)}><Move />{moving ? "Escolha o destino" : "Mover agente"}</Button>
+      </div>
     </div>
-  );
+    <div className="relative">
+      <ClientOnly fallback={<div className="office-scene flex items-center justify-center text-muted-foreground">Preparando escritório…</div>}><Suspense fallback={<div className="office-scene flex items-center justify-center text-muted-foreground">Preparando escritório…</div>}><OfficeScene agents={agents} selected={selected} onSelect={onSelect} moving={moving} zoom={zoom} paused={paused} onMove={pos => { if(selected) moveAgent(selected,pos); setMoving(false); }} /></Suspense></ClientOnly>
+      <div className="pointer-events-none absolute inset-x-4 top-3 flex justify-between font-mono text-[10px] text-info"><span>PESQUISA & NOTÍCIAS</span><span className="text-bull">SALA DE OPERAÇÃO</span></div>
+      <div className="pointer-events-none absolute inset-x-4 bottom-14 flex justify-between font-mono text-[10px] text-primary"><span>LABORATÓRIO DE RISCO</span><span>SALA DE DECISÃO</span></div>
+      <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center font-mono text-[10px] text-info">CAFÉ / DESCANSO</div>
+    </div>
+    <div className="flex flex-wrap items-center gap-2 border-t p-3">
+      <span className="mr-auto font-mono text-xs text-muted-foreground">{agents.length} agentes · {agents.filter(a=>a.status==='idle').length} em descanso</span>
+      <Button variant="outline" size="sm" onClick={()=>send('trading')} disabled={!selected}><Crosshair />Operação</Button>
+      <Button variant="outline" size="sm" onClick={()=>send('meeting')} disabled={!selected}><Users />Reunião</Button>
+      <Button variant="outline" size="sm" onClick={()=>send('lounge')} disabled={!selected}><Coffee />Descanso</Button>
+    </div>
+    <div className="flex gap-1 overflow-x-auto px-3 pb-3">{agents.map(a=><Button key={a.id} variant={a.id===selected?'secondary':'ghost'} size="sm" onClick={()=>onSelect(a.id)}><span>{a.emoji}</span>{a.name}</Button>)}</div>
+  </section>;
 }
