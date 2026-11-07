@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { newsQuery } from "@/lib/news-query";
 import { useLive } from "@/hooks/use-marks";
 import { TAPE, type LivePrice } from "@/lib/live-prices";
-import { getCryptoNews, type NewsItem } from "@/lib/news.functions";
+import type { NewsItem } from "@/lib/news.functions";
 import { fmt } from "@/lib/market";
 
 function PriceChip({ p, sym }: { p?: LivePrice; sym: string }) {
@@ -50,15 +51,9 @@ export function pickHeadlines(items: NewsItem[], n = 8): NewsItem[] {
 }
 
 export function NewsTape() {
-  const load = useServerFn(getCryptoNews);
-  const [items, setItems] = useState<NewsItem[]>([]);
-  useEffect(() => {
-    let dead = false;
-    const go = () => load().then((r) => { if (!dead) setItems(pickHeadlines(r.items)); }).catch(() => {});
-    const t0 = setTimeout(go, 1500); // after first paint
-    const t = setInterval(go, 5 * 60_000);
-    return () => { dead = true; clearTimeout(t0); clearInterval(t); };
-  }, [load]);
+  // Shares the Notícias cache: one request feeds both, and Notícias opens instantly afterwards.
+  const { data } = useQuery(newsQuery);
+  const items = useMemo(() => pickHeadlines(data?.items ?? []), [data]);
   if (!items.length) return null;
   const row = items.map((it) => (
     <a key={it.link} href={it.link} target="_blank" rel="noreferrer" className="flex shrink-0 items-center gap-2 hover:text-foreground">

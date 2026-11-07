@@ -4,7 +4,18 @@ export type Interval = "1m" | "15m" | "1h" | "4h" | "1d";
 export interface Candle { time: number; open: number; high: number; low: number; close: number; volume: number }
 
 // Binance public market data (gratuito, sem chave)
-export async function fetchKlines(symbol: string, interval: Interval, limit = 300): Promise<Candle[]> {
+// Short-lived cache so returning to a screen redraws charts instantly; the live stream then takes over.
+const klineCache = new Map<string, { at: number; p: Promise<Candle[]> }>();
+export function fetchKlines(symbol: string, interval: Interval, limit = 300): Promise<Candle[]> {
+  const key = `${symbol}:${interval}:${limit}`;
+  const hit = klineCache.get(key);
+  if (hit && Date.now() - hit.at < 60_000) return hit.p;
+  const p = loadKlines(symbol, interval, limit);
+  klineCache.set(key, { at: Date.now(), p });
+  p.catch(() => klineCache.delete(key));
+  return p;
+}
+async function loadKlines(symbol: string, interval: Interval, limit: number): Promise<Candle[]> {
   const res = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
   if (!res.ok) throw new Error("Falha ao buscar candles");
   const raw = (await res.json()) as (string | number)[][];

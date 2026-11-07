@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { matchesFilters, tagCoins } from "@/lib/coins";
 import { mergeSources, type SourceSnapshot } from "@/lib/social-cache";
 
-const newsQuery = queryOptions({ queryKey: ["news"], queryFn: () => getCryptoNews(), staleTime: 60_000, refetchInterval: 90_000 });
+import { newsQuery } from "@/lib/news-query";
 const COINS = ["Todas", "BTC", "ETH", "SOL", "XRP", "IBOV", "USD"];
 const CATS = ["Todas", "Cripto", "Mercado", "Análise"];
 
@@ -138,8 +138,12 @@ function Noticias() {
   );
 }
 
+let socialMemory: Record<string, SourceSnapshot> = {};
+
 function SocialFeed({ now, hydrated, coin, q }: { now: number; hydrated: boolean; coin: string; q: string }) {
-  const [cache, setCache] = useState<Record<string, SourceSnapshot>>({});
+  // Kept at module level so switching tabs never blanks the community feed.
+  const [cache, setCacheState] = useState<Record<string, SourceSnapshot>>(() => socialMemory);
+  const setCache = (f: (c: Record<string, SourceSnapshot>) => Record<string, SourceSnapshot>) => setCacheState((c) => (socialMemory = f(c)));
   const anyFailed = Object.values(cache).some((s) => !s.ok || s.stale);
   const [isErr, setIsErr] = useState(false);
   const { data, isLoading, isError, refetch, isFetching, errorUpdatedAt } = useQuery({
@@ -175,7 +179,7 @@ function SocialFeed({ now, hydrated, coin, q }: { now: number; hydrated: boolean
           </span>
         ))}
       </div>
-      {isLoading && <p className="text-sm text-muted-foreground">Carregando publicações…</p>}
+      {isLoading && !Object.keys(cache).length && <p className="text-sm text-muted-foreground">Carregando publicações…</p>}
       {isError && !sources.length && <p role="alert" className="text-sm text-destructive">Não foi possível carregar as redes agora.</p>}
       {!isLoading && sources.length > 0 && posts.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma opinião da comunidade para esses filtros.</p>}
       <ul className="divide-y">
