@@ -1,0 +1,22 @@
+import type { Point } from './office-navigation';
+export type AnimationState='IDLE'|'WALKING'|'APPROACHING'|'SITTING_DOWN'|'WORKING'|'TYPING'|'READING'|'USING_MOUSE'|'STANDING_UP'|'MEETING'|'BREAK'|'INTERACTING'|'REACTING';
+export interface AnimationMind { state:AnimationState; elapsed:number; seated:number }
+export const TRANSITION_SECONDS=.65;
+export function initialAnimation():AnimationMind{return {state:'IDLE',elapsed:0,seated:0};}
+export function stepAnimation(m:AnimationMind,dt:number,moving:boolean,seat:boolean,mode:'work'|'meeting'|'break'|'coffee',reacting=false):AnimationMind {
+  let state=m.state,elapsed=m.elapsed+Math.max(0,dt);
+  if(moving){state=m.seated>0?'STANDING_UP':'WALKING';}
+  else if(reacting&&m.seated>.99)state='REACTING';
+  else if(seat){
+    if(m.seated<1)state='SITTING_DOWN';
+    else if(mode==='meeting')state='MEETING';
+    else if(mode==='break')state='BREAK';
+    else state=(['READING','TYPING','USING_MOUSE'] as const)[Math.floor(elapsed/3)%3];
+  } else state=mode==='coffee'?'INTERACTING':'IDLE';
+  if(state!==m.state&&!['READING','TYPING','USING_MOUSE'].includes(state))elapsed=0;
+  const seated=Math.max(0,Math.min(1,m.seated+(seat&&!moving?1:-1)*dt/TRANSITION_SECONDS));
+  return {state,elapsed,seated};
+}
+export function turnToward(current:number,target:number,dt:number){const delta=Math.atan2(Math.sin(target-current),Math.cos(target-current));return current+delta*Math.min(1,Math.max(0,dt)*7);}
+export function movementSpeed(distance:number,turn:number){return 2.5*Math.max(.25,Math.min(1,distance/.5))*Math.max(.35,1-Math.abs(turn)/Math.PI*.65);}
+export function canAdvance(position:Point,next:Point,others:Point[]){return !others.some(o=>Math.hypot(next.x-o.x,(next.y-o.y)*5/6)<3&&Math.hypot(next.x-o.x,(next.y-o.y)*5/6)<Math.hypot(position.x-o.x,(position.y-o.y)*5/6));}
