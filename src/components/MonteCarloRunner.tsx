@@ -86,17 +86,17 @@ export function MonteCarloRunner() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
-      <div className="space-y-4 border-r p-4">
+      <div className="panel space-y-4 p-5">
         <p className="panel-title">Parâmetros</p>
         <label className="block space-y-1 text-sm">
           <span className="text-muted-foreground">Ativo</span>
-          <select disabled={phase === "running" || phase === "submitting"} value={symbol} onChange={(e) => { setSymbol(e.target.value); reset(); }} className="w-full rounded border bg-input/30 px-2 py-1.5 font-mono">
+          <select disabled={phase === "running" || phase === "submitting"} value={symbol} onChange={(e) => { setSymbol(e.target.value); reset(); }} className="h-10 w-full rounded-xl border bg-background px-3">
             {SYMBOLS.map((s) => <option key={s}>{s}</option>)}
           </select>
         </label>
         <label className="block space-y-1 text-sm">
           <span className="text-muted-foreground">Tempo gráfico</span>
-          <select disabled={phase === "running" || phase === "submitting"} value={interval} onChange={(e) => { setInterval_(e.target.value as Interval); reset(); }} className="w-full rounded border bg-input/30 px-2 py-1.5 font-mono">
+          <select disabled={phase === "running" || phase === "submitting"} value={interval} onChange={(e) => { setInterval_(e.target.value as Interval); reset(); }} className="h-10 w-full rounded-xl border bg-background px-3">
             {(["15m", "1h", "4h", "1d"] as Interval[]).map((s) => <option key={s}>{s}</option>)}
           </select>
         </label>
@@ -107,13 +107,13 @@ export function MonteCarloRunner() {
         <Button
           onClick={run}
           disabled={phase === "running" || phase === "submitting"}
-          className="w-full rounded bg-primary py-2.5 font-mono text-sm font-bold uppercase tracking-wider text-primary-foreground glow-primary transition-opacity disabled:opacity-50"
+          className="w-full rounded-full bg-primary py-3 text-sm font-semibold text-primary-foreground glow-primary transition-[opacity,transform] active:scale-[0.98] disabled:opacity-50"
         >
           <Play />{phase === "running" ? "Processando…" : "Analisar entrada"}
         </Button>
         <p className="text-xs text-muted-foreground">Modelo estatístico · não é consenso de IA</p>
         {error && <p role="alert" className="text-sm text-bear">{error}</p>}
-        <ol className="space-y-1.5 font-mono text-xs">
+        <ol className="space-y-2 text-sm">
           {STEPS.map((s, i) => {
             const state = phase === "idle" ? "wait" : i < step || phase !== "running" ? "ok" : i === step ? "run" : "wait";
             return (
@@ -126,10 +126,10 @@ export function MonteCarloRunner() {
         </ol>
       </div>
 
-      <div className="relative min-w-0 overflow-hidden p-4">
+      <div className="panel relative min-w-0 overflow-hidden p-5">
         <div className="mb-2 flex items-center justify-between">
           <p className="panel-title">Caminhos simulados · {Math.round(progress * 5000).toLocaleString("pt-BR")} / 5.000</p>
-          <div className="h-1.5 w-40 overflow-hidden rounded bg-muted">
+          <div className="h-1.5 w-40 overflow-hidden rounded-full bg-muted">
             <div className="h-full bg-primary transition-all" style={{ width: `${progress * 100}%` }} />
           </div>
         </div>
@@ -140,13 +140,13 @@ export function MonteCarloRunner() {
               <path key={i} d={toPath(p)} fill="none" strokeWidth={1} className={p[p.length - 1] >= p[0] ? "stroke-bull/40" : "stroke-bear/40"} />
             ))}
             {paths.length === 0 && (
-              <text x={W / 2} y={H / 2} textAnchor="middle" className="fill-muted-foreground font-mono text-xs">Clique em “Analisar entrada”</text>
+              <text x={W / 2} y={H / 2} textAnchor="middle" className="fill-muted-foreground text-sm">Clique em “Analisar entrada”</text>
             )}
           </svg>
         </div>
         {stats && (
           <div className="mt-4 space-y-4">
-            <div className="grid grid-cols-2 gap-3 font-mono md:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
               {[
                 ["P(alta)", `${(stats.probUp * 100).toFixed(1)}%`, stats.probUp >= 0.5 ? "text-bull" : "text-bear"],
                 ["Preço atual", fmt(stats.last), ""],
@@ -154,9 +154,9 @@ export function MonteCarloRunner() {
                 ["P5 / P95", `${fmt(stats.p5)} / ${fmt(stats.p95)}`, ""],
                 ["VaR 95%", `${(stats.var95 * 100).toFixed(2)}%`, "text-bear"],
               ].map(([k, v, c]) => (
-                <div key={k} className="min-w-0 border-t p-2">
-                  <p className="text-[10px] uppercase text-muted-foreground">{k}</p>
-                  <p className={`break-words text-sm ${c}`}>{v}</p>
+                <div key={k} className="min-w-0 rounded-2xl bg-muted p-3">
+                  <p className="text-xs font-medium text-muted-foreground">{k}</p>
+                  <p className={`mt-1 break-words text-base font-bold tabular ${c}`}>{v}</p>
                 </div>
               ))}
             </div>
@@ -167,7 +167,7 @@ export function MonteCarloRunner() {
                 <Button size="icon" variant="ghost" title="Descartar análise" aria-label="Descartar análise" onClick={reset}><X /></Button>
               </div>
             ) : phase === "sent" ? (
-              <p role="status" className="font-mono text-sm text-bull">{API_URL ? "✓ Ordem enviada ao Executor." : "✓ Ordem de demonstração registrada · 1 unidade, sem dinheiro real."}</p>
+              <p role="status" className="text-sm font-semibold text-bull">{API_URL ? "✓ Ordem enviada ao Executor." : "✓ Ordem de demonstração registrada · 1 unidade, sem dinheiro real."}</p>
             ) : phase === "submitting" ? <p role="status" className="text-primary">Enviando ordem…</p> : null}
           </div>
         )}

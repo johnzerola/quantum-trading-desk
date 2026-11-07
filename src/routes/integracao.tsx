@@ -39,15 +39,16 @@ const SAMPLE = `{ "type": "agent_status", "agentId": "tech", "status": "analyzin
 
 function Integracao() {
   return (
-    <main className="mx-auto max-w-4xl space-y-6 p-4">
+    <main className="mx-auto max-w-4xl space-y-5 p-4 md:p-6">
+      <header><h1 className="text-2xl font-bold tracking-tight md:text-3xl">Integração</h1><p className="mt-1 text-sm text-muted-foreground">Conecte seu sistema de agentes, APIs grátis e MCPs</p></header>
       <section className="panel space-y-3 p-5">
         <p className="panel-title">Conexão atual</p>
-        <p className="font-mono text-sm">WebSocket: <span className="text-primary">{WS_URL ?? "não configurado (simulação)"}</span></p>
-        <p className="font-mono text-sm">API REST: <span className="text-primary">{API_URL ?? "não configurado"}</span></p>
+        <p className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">WebSocket</span><span className="truncate font-mono text-primary">{WS_URL ?? "não configurado (simulação)"}</span></p>
+        <p className="flex justify-between gap-3 text-sm"><span className="text-muted-foreground">API REST</span><span className="truncate font-mono text-primary">{API_URL ?? "não configurado"}</span></p>
         <p className="text-sm text-muted-foreground">
           Defina <code className="text-primary">VITE_AGENTS_WS_URL</code> e <code className="text-primary">VITE_AGENTS_API_URL</code>. As entradas confirmadas são enviadas via <code>POST /orders</code>.
         </p>
-        <pre className="overflow-x-auto rounded bg-muted p-3 font-mono text-xs">{SAMPLE}</pre>
+        <pre className="overflow-x-auto rounded-xl bg-muted p-4 font-mono text-xs leading-relaxed">{SAMPLE}</pre>
         <p className="text-sm text-muted-foreground">Delegação: POST /tasks com fromAgentId, toAgentId e task. Mensagens e resultados reais vêm do seu sistema; sem conexão, a delegação é demonstrativa. Movimento de personagens é apenas visual.</p>
       </section>
       <List title="APIs gratuitas" items={APIS} />
@@ -64,9 +65,9 @@ function List({ title, items }: { title: string; items: string[][] }) {
   return (
     <section className="panel p-5">
       <p className="panel-title mb-3">{title}</p>
-      <ul className="space-y-2">
+      <ul className="divide-y">
         {items.map(([n, d]) => (
-          <li key={n} className="text-sm"><span className="font-mono text-primary">{n}</span> — <span className="text-muted-foreground">{d}</span></li>
+          <li key={n} className="py-3 text-sm first:pt-0 last:pb-0"><p className="font-semibold">{n}</p><p className="mt-0.5 text-muted-foreground">{d}</p></li>
         ))}
       </ul>
     </section>

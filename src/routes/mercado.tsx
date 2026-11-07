@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { CryptoChart } from "@/components/CryptoChart";
 import { SYMBOLS, type Interval } from "@/lib/market";
-import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/mercado")({
   head: () => ({
@@ -22,24 +21,19 @@ function Mercado() {
   const [symbol, setSymbol] = useState<string>("BTCUSDT");
   const [interval, setInterval_] = useState<Interval>("15m");
   return (
-    <main className="space-y-4 p-4">
-      <div className="flex flex-wrap gap-2 font-mono text-xs">
-        {SYMBOLS.map((s) => (
-          <Button size="sm" variant="outline" aria-pressed={s === symbol} key={s} onClick={() => setSymbol(s)} className={s === symbol ? "border-primary text-primary" : "text-muted-foreground"}>
-            {s.replace("USDT", "")}
-          </Button>
-        ))}
-        <span className="mx-2 w-px bg-border" />
-        {(["1m", "15m", "1h", "4h", "1d"] as Interval[]).map((i) => (
-          <Button size="sm" variant="outline" aria-pressed={i === interval} key={i} onClick={() => setInterval_(i)} className={i === interval ? "border-primary text-primary" : "text-muted-foreground"}>
-            {i}
-          </Button>
-        ))}
-      </div>
-      <div className="panel p-2"><CryptoChart symbol={symbol} interval={interval} height={520} /></div>
+    <main className="mx-auto max-w-[1800px] space-y-5 p-4 md:p-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div><h1 className="text-2xl font-bold tracking-tight md:text-3xl">Mercado</h1><p className="mt-1 text-sm text-muted-foreground">Candles ao vivo · dados públicos da Binance</p></div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="segmented" role="radiogroup" aria-label="Ativo">{SYMBOLS.map((s) => <button key={s} role="radio" aria-checked={s === symbol} data-active={s === symbol} onClick={() => setSymbol(s)}>{s.replace("USDT", "")}</button>)}</div>
+          <div className="segmented" role="radiogroup" aria-label="Tempo gráfico">{(["1m", "15m", "1h", "4h", "1d"] as Interval[]).map((i) => <button key={i} role="radio" aria-checked={i === interval} data-active={i === interval} onClick={() => setInterval_(i)}>{i}</button>)}</div>
+        </div>
+      </header>
+      <div className="panel overflow-hidden p-3"><CryptoChart symbol={symbol} interval={interval} height={520} /></div>
+      <h2 className="text-sm font-semibold text-muted-foreground">Outros ativos · 1h</h2>
       <div className="grid gap-4 md:grid-cols-3">
         {SYMBOLS.filter((s) => s !== symbol).slice(0, 3).map((s) => (
-          <div key={s} className="panel p-2"><CryptoChart symbol={s} interval="1h" height={220} /></div>
+          <button key={s} onClick={() => setSymbol(s)} className="panel overflow-hidden p-3 text-left transition-transform hover:-translate-y-0.5" aria-label={`Abrir ${s}`}><CryptoChart symbol={s} interval="1h" height={200} /></button>
         ))}
       </div>
     </main>
