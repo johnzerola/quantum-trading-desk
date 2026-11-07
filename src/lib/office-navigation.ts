@@ -26,6 +26,25 @@ export function nearestWalkable(p:Point):Point {
   return {x:50,y:50};
 }
 let template: PF.Grid | undefined;
+/** Round corners only when the complete sampled curve remains obstacle-free. */
+export function smoothOfficeRoute(from:Point,route:Point[],obstacles=OFFICE_OBSTACLES):Point[]{
+  const result:Point[]=[];
+  const distance=(a:Point,b:Point)=>Math.hypot(b.x-a.x,(b.y-a.y)*5/6);
+  const toward=(a:Point,b:Point,d:number)=>{const t=Math.min(1,d/distance(a,b));return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};};
+  for(let i=0;i<route.length;i++){
+    const corner=route[i],before=i?route[i-1]:from,after=route[i+1];
+    if(!after){result.push(corner);continue;}
+    const radius=Math.min(2.5,distance(before,corner)*.35,distance(corner,after)*.35);
+    if(radius<.1){result.push(corner);continue;}
+    const entry=toward(corner,before,radius),exit=toward(corner,after,radius);
+    const curve:Point[]=[entry];
+    for(let n=1;n<=6;n++){const t=n/6,u=1-t;curve.push({x:u*u*entry.x+2*u*t*corner.x+t*t*exit.x,y:u*u*entry.y+2*u*t*corner.y+t*t*exit.y});}
+    let previous=result.at(-1)??from;
+    const safe=curve.every(p=>{const ok=clearSegment(previous,p,obstacles);previous=p;return ok;})&&clearSegment(exit,after,obstacles);
+    result.push(...(safe?curve:[corner]));
+  }
+  return result;
+}
 export function officeRoute(from:Point,to:Point,others:Point[]=[]):Point[] {
   if(!template){template=new PF.Grid(111,115);for(let y=0;y<115;y++)for(let x=0;x<111;x++)template.setWalkableAt(x,y,walkable({x,y}));}
   const a=nearestWalkable(from),b=nearestWalkable(to);
@@ -40,7 +59,7 @@ export function officeRoute(from:Point,to:Point,others:Point[]=[]):Point[] {
   // Shorten only along verified clear segments; retain exact safe seat approach.
   const route:Point[]=[];let current=a;
   for(let i=0;i<points.length;){let j=i;while(j+1<points.length&&clearSegment(current,points[j+1],obstacles))j++;const next=points[j];if(!clearSegment(current,next,obstacles))return [];if(Math.hypot(next.x-current.x,next.y-current.y)>.001)route.push(next);current=next;i=j+1;}
-  return route;
+   return smoothOfficeRoute(a,route,obstacles);
 }
 export const OFFICE_DOORS = OFFICE_PORTALS.map(p=>({x:p.x*5+50,y:p.z*6+50}));
 export function approachingDoor(p:Point){return OFFICE_DOORS.findIndex(d=>Math.abs(d.x-p.x)<7&&Math.abs(d.y-p.y)<8);}/** Side step for a blocked walker: perpendicular, free of furniture and other bodies, so head-on pairs in doors/corridors un-jam. */

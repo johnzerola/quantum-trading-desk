@@ -18,6 +18,7 @@
 - [x] Persistência pré-programada para banco futuro (sem login/banco agora)
 # Office upgrade
 ## Correção de circulação
+- [x] Suavizar curvas, aceleração e passos; 38 testes e navegação desktop/celular passaram, mantendo validação contínua de colisão e zero ordens.
 - [x] Sincronizar obstáculos com móveis, corrigir chegada/saída dos assentos e validar circulação sem atravessar objetos; 112 testes e percurso cadeira → descanso no navegador passaram, zero ordens.
 ## Identidade dos personagens e resultado
 - [x] Diferenciar personagens com roupas, proporções e acessórios, preservando modelo compartilhado.
