@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { tagCoins } from "./coins";
+import { agentForNews, scoreSentiment, type Sentiment } from "./sentiment";
 
-export interface NewsItem { lang: "pt" | "en"; category: Category; title: string; link: string; source: string; date: string; summary: string; image: string | null; coins: string[] }
+export interface NewsItem { lang: "pt" | "en"; category: Category; title: string; link: string; source: string; date: string; summary: string; image: string | null; coins: string[]; sentiment: Sentiment; agentId: "news" | "web" }
 export interface SourceStatus { lang: "pt" | "en"; category: Category; source: string; ok: boolean; count: number }
 
 export type Category = "Cripto" | "Mercado" | "Análise";
@@ -46,7 +47,7 @@ export const getCryptoNews = createServerFn({ method: "GET" }).handler(async () 
         const summary = clean(tag(it, "description")).replace(/The post .* appeared first on .*$/, "").trim().slice(0, 220);
         const image = it.match(/<media:(?:content|thumbnail)[^>]*url="([^"]+)"/)?.[1] ?? it.match(/<enclosure[^>]*url="([^"]+)"/)?.[1] ?? tag(it, "description").match(/<img[^>]*src="([^"]+)"/)?.[1] ?? null;
         const text = `${title} ${summary}`;
-        return { title, link: clean(tag(it, "link")), date: clean(tag(it, "pubDate")), summary, image: image?.startsWith("https://") ? image : null, source: f.source, lang: f.lang, category: f.category, coins: tagCoins(text) };
+        return { title, link: clean(tag(it, "link")), date: clean(tag(it, "pubDate")), summary, image: image?.startsWith("https://") ? image : null, source: f.source, lang: f.lang, category: f.category, coins: tagCoins(text), sentiment: scoreSentiment(text).sentiment, agentId: agentForNews(f.category) };
       });
     }),
   );

@@ -43,7 +43,9 @@ function Meta({ n, now, hydrated }: { n: NewsItem; now: number; hydrated: boolea
       <span className="rounded-full bg-primary px-2 py-0.5 font-semibold text-primary-foreground">Notícia</span>
       <span className="font-semibold text-primary">{n.source}</span>
       {hydrated && n.date && <time dateTime={n.date} title={new Date(n.date).toLocaleString("pt-BR")} className="text-muted-foreground tabular">{ago(n.date, now)}</time>}
-      {n.coins.map((c) => <span key={c} className="rounded-full bg-accent px-2 py-0.5 font-semibold text-accent-foreground">{c}</span>)}
+      {n.coins.map((c) => <span key={c} className={`rounded-full px-2 py-0.5 font-semibold ${n.sentiment === "positivo" ? "bg-bull/15 text-bull" : n.sentiment === "negativo" ? "bg-bear/15 text-bear" : "bg-accent text-accent-foreground"}`}>{c} {n.sentiment === "positivo" ? "▲" : n.sentiment === "negativo" ? "▼" : "•"}</span>)}
+      <span className={`font-medium ${n.sentiment === "positivo" ? "text-bull" : n.sentiment === "negativo" ? "text-bear" : "text-muted-foreground"}`}>{n.sentiment === "positivo" ? "Positiva" : n.sentiment === "negativo" ? "Negativa" : "Neutra"}</span>
+      <span className="text-muted-foreground" title="Atribuição por regra local enquanto o backend de agentes não está conectado">· usada por {n.agentId === "news" ? "📰 Repórter" : "🔎 Pesquisador"}</span>
     </div>
   );
 }
@@ -193,6 +195,16 @@ function SocialFeed({ now, hydrated, coin, q }: { now: number; hydrated: boolean
           </li>
         ))}
       </ul>
+      <details className="rounded-xl bg-muted/50 p-3 text-xs text-muted-foreground">
+        <summary className="cursor-pointer font-medium text-foreground">Limitações do acesso gratuito</summary>
+        <ul className="mt-2 list-disc space-y-1 pl-5">
+          <li>Reddit sem credenciais: no máximo uma busca a cada 90 s para os 4 grupos juntos; se o Reddit bloquear, a espera dobra até 15 min.</li>
+          <li>O Reddit pode recusar servidores na nuvem; nesse caso os últimos posts ficam na tela marcados como desatualizados.</li>
+          <li>A memória do Reddit no servidor some quando ele reinicia; seu navegador mantém o que já carregou nesta visita.</li>
+          <li>O Mastodon é buscado separadamente e continua atualizando mesmo quando o Reddit falha.</li>
+          <li>Sentimento das notícias é por palavras-chave, apenas descritivo — não é recomendação.</li>
+        </ul>
+      </details>
       <p className="text-xs text-muted-foreground">X não conectado: sem créditos, nenhuma publicação do X é exibida. <a className="underline" href="https://x.com/search?q=bitcoin&f=live" target="_blank" rel="noreferrer">Abrir busca no X</a></p>
     </section>
   );
