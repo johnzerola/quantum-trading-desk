@@ -5,9 +5,10 @@ import { getSocialPosts } from "@/lib/social.functions";
 import { Button } from "@/components/ui/button";
 import { RefreshCw, ArrowUpRight, Search, Newspaper } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { matchesFilters, tagCoins } from "@/lib/coins";
+import { mergeSources, type SourceSnapshot } from "@/lib/social-cache";
 
 const newsQuery = queryOptions({ queryKey: ["news"], queryFn: () => getCryptoNews(), staleTime: 60_000, refetchInterval: 90_000 });
-const socialQuery = queryOptions({ queryKey: ["social"], queryFn: () => getSocialPosts(), staleTime: 45_000, refetchInterval: 60_000 });
 const COINS = ["Todas", "BTC", "ETH", "SOL", "XRP", "IBOV", "USD"];
 const CATS = ["Todas", "Cripto", "Mercado", "Análise"];
 
@@ -129,35 +130,58 @@ function Noticias() {
         ))}
       </div>
 
-      <SocialFeed now={now} hydrated={hydrated} />
+      <SocialFeed now={now} hydrated={hydrated} coin={coin} q={q} />
     </main>
   );
 }
 
-function SocialFeed({ now, hydrated }: { now: number; hydrated: boolean }) {
-  const { data, isLoading, isError, refetch, isFetching } = useQuery(socialQuery);
+function SocialFeed({ now, hydrated, coin, q }: { now: number; hydrated: boolean; coin: string; q: string }) {
+  const [cache, setCache] = useState<Record<string, SourceSnapshot>>({});
+  const anyFailed = Object.values(cache).some((s) => !s.ok);
+  const { data, isLoading, isError, refetch, isFetching } = useQuery({
+    queryKey: ["social"], queryFn: () => getSocialPosts(), staleTime: 15_000,
+    refetchInterval: anyFailed ? 20_000 : 60_000, // retry failed sources sooner; others keep updating
+  });
+  useEffect(() => { if (data) setCache((c) => mergeSources(c, data.sources, data.fetchedAt)); }, [data]);
+  const sources = Object.values(cache);
+  const posts = useMemo(() => {
+    const seen = new Set<string>();
+    return sources.flatMap((s) => s.posts.map((p) => ({ ...p, stale: s.stale, updatedAt: s.updatedAt, coins: tagCoins(p.text) })))
+      .filter((p) => !seen.has(p.id) && seen.add(p.id) && matchesFilters(p.text, p.coins, coin, q))
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 40);
+  }, [cache, coin, q]);
+  const time = (d: string | null) => (d && hydrated ? new Date(d).toLocaleTimeString("pt-BR") : "—");
   return (
     <section className="panel space-y-3 p-5" aria-label="Redes sociais">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-semibold">Comunidade ao vivo</h2>
-          <p className="text-xs text-muted-foreground">Mastodon e Reddit públicos, grátis e sem chave · alternativa ao X pago</p>
+          <h2 className="font-semibold">Comunidade ao vivo <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Opinião da comunidade · não é notícia apurada</span></h2>
+          <p className="text-xs text-muted-foreground">Mastodon e Reddit públicos, grátis e sem chave · {coin !== "Todas" || q.trim() ? `filtrado por ${[coin !== "Todas" && coin, q.trim() && `"${q.trim()}"`].filter(Boolean).join(" e ")}` : "sem filtro"}</p>
         </div>
-        <div className="flex items-center gap-2">
-          {data?.sources.map((s) => <span key={s.source} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground"><span className={`h-1.5 w-1.5 rounded-full ${s.ok ? "bg-bull" : "bg-destructive"}`} />{s.source}</span>)}
-          <Button variant="ghost" size="icon" onClick={() => refetch()} disabled={isFetching} aria-label="Atualizar comunidade"><RefreshCw className={isFetching ? "animate-spin" : ""} /></Button>
-        </div>
+        <Button variant="ghost" size="icon" onClick={() => refetch()} disabled={isFetching} aria-label="Atualizar comunidade"><RefreshCw className={isFetching ? "animate-spin" : ""} /></Button>
+      </div>
+      <div className="flex flex-wrap gap-2" aria-label="Status da comunidade">
+        {sources.map((s) => (
+          <span key={s.source} data-stale={s.stale} title={s.ok ? `Atualizado ${time(s.updatedAt)}` : "Falhou; tentando novamente"} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${s.ok ? "text-muted-foreground" : "border-destructive/40 text-destructive"}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${s.ok ? "bg-bull" : "bg-destructive"}`} />{s.source}
+            {!s.ok && <span>· {s.stale ? `desatualizado, última ${time(s.updatedAt)}` : "sem dados"} · tentando de novo</span>}
+          </span>
+        ))}
       </div>
       {isLoading && <p className="text-sm text-muted-foreground">Carregando publicações…</p>}
-      {isError && <p role="alert" className="text-sm text-destructive">Não foi possível carregar as redes agora.</p>}
+      {isError && !sources.length && <p role="alert" className="text-sm text-destructive">Não foi possível carregar as redes agora.</p>}
+      {!isLoading && sources.length > 0 && posts.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma opinião da comunidade para esses filtros.</p>}
       <ul className="divide-y">
-        {data?.posts.map((p) => (
-          <li key={p.id}>
+        {posts.map((p) => (
+          <li key={p.id} data-stale={p.stale} className={p.stale ? "opacity-60" : ""}>
             <a href={p.link} target="_blank" rel="noreferrer" className="block py-3 hover:text-primary">
-              <div className="mb-1 flex flex-wrap gap-2 text-xs">
+              <div className="mb-1 flex flex-wrap items-center gap-2 text-xs">
+                <span className="rounded-full border border-dashed px-2 py-0.5 font-semibold text-muted-foreground">Opinião</span>
                 <span className={`rounded-full px-2 py-0.5 font-semibold ${p.network === "Reddit" ? "bg-accent text-accent-foreground" : "bg-primary/15 text-primary"}`}>{p.network}</span>
                 <span className="text-muted-foreground">{p.author}</span>
                 {hydrated && <time dateTime={p.date} title={new Date(p.date).toLocaleString("pt-BR")} className="text-muted-foreground tabular">{ago(p.date, now)}</time>}
+                {p.coins.map((c) => <span key={c} className="rounded-full bg-accent px-2 py-0.5 font-semibold text-accent-foreground">{c}</span>)}
+                {p.stale && <span className="font-semibold text-destructive">Desatualizado · última atualização {time(p.updatedAt)}</span>}
               </div>
               <p className="line-clamp-3 text-sm">{p.text}</p>
             </a>
