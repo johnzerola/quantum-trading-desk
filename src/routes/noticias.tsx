@@ -90,7 +90,7 @@ function Noticias() {
         {data.sources.filter((s) => (lang === "all" || s.lang === lang) && (cat === "Todas" || s.category === cat)).map((s) => (
           <button key={s.source} onClick={() => setSource(source === s.source ? "Todas" : s.source)} data-active={source === s.source}
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors data-[active=true]:border-primary data-[active=true]:text-primary ${s.ok ? "text-foreground" : "text-muted-foreground"}`}>
-            <span className={`h-1.5 w-1.5 rounded-full ${s.ok && !s.stale ? "bg-bull" : "bg-destructive"}`} />{s.source}<span className="text-muted-foreground tabular">{s.ok ? s.count : "falhou"}</span>
+            <span className={`h-1.5 w-1.5 rounded-full ${s.ok ? "bg-bull" : "bg-destructive"}`} />{s.source}<span className="text-muted-foreground tabular">{s.ok ? s.count : "falhou"}</span>
           </button>
         ))}
       </div>
