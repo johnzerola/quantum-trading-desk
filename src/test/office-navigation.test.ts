@@ -25,6 +25,7 @@ import { yieldPoint,shouldYield } from '@/lib/office-navigation';
 describe('agent right of way',()=>{
  it('only the lower-priority agent yields in a head-on jam',()=>{expect(shouldYield('risk',['exec'])).toBe(true);expect(shouldYield('exec',['risk'])).toBe(false);});
  it('side step is free of furniture and bodies, never in a doorway',()=>{const cur={x:50,y:72},next={x:50,y:69},other={x:50,y:68};const q=yieldPoint(cur,next,[other]);expect(q).not.toBeNull();if(!q)return;expect(clearSegment(cur,q)).toBe(true);expect(Math.hypot(q.x-other.x,(q.y-other.y)*5/6)).toBeGreaterThanOrEqual(3.2);});
+ it('retreats clear of the whole opposing passage, not just the current blocker',()=>{const passage=[{x:40,y:72},{x:73,y:72}],current={x:58,y:72};const q=yieldPoint(current,{x:57,y:72},[{x:54,y:72}],undefined,passage);expect(q).not.toBeNull();if(!q)throw Error('missing retreat');expect(clearSegment(current,q)).toBe(true);expect(Math.abs(q.y-72)*5/6).toBeGreaterThanOrEqual(3.5);});
 });
 describe('smooth walking',()=>{
  it('rounds a free corner and retains the exact destination',()=>{const end={x:50,y:30};const route=smoothOfficeRoute({x:30,y:50},[{x:50,y:50},end],[]);expect(route.length).toBeGreaterThan(2);expect(route).not.toContainEqual({x:50,y:50});expect(route.at(-1)).toEqual(end);});
