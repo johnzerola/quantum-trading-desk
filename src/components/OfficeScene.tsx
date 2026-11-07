@@ -17,12 +17,16 @@ export default function OfficeScene(props: Props) {
     const colors = Object.fromEntries(['background','card','foreground','muted','primary','bull','bear','info','secondary','scene-floor','scene-wall','scene-wood','scene-skin'].map(t=>[t,color(`--${t}`)]));
     const scene = new THREE.Scene(); scene.background = colors['background'];
     const camera = new THREE.PerspectiveCamera(38,1,0.1,160); camera.position.set(17,22,23);
-    const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:false }); renderer.setPixelRatio(Math.min(devicePixelRatio,1.6)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; host.append(renderer.domElement); renderer.domElement.setAttribute('aria-label','Escritório 3D interativo');
+    const renderer = new THREE.WebGLRenderer({ antialias:false, alpha:false, powerPreference:'low-power' }); renderer.setPixelRatio(Math.min(devicePixelRatio,1)); renderer.shadowMap.enabled = false; renderer.shadowMap.type = THREE.PCFShadowMap; host.append(renderer.domElement); renderer.domElement.setAttribute('aria-label','Escritório 3D interativo');
     const controls = new OrbitControls(camera,renderer.domElement); controls.target.set(0,0,1); controls.enableDamping=true; controls.minDistance=20; controls.maxDistance=60; controls.maxPolarAngle=Math.PI/2.5; controls.minPolarAngle=0.2; controls.enablePan=true; controls.mouseButtons.LEFT = THREE.MOUSE.PAN; controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE; controls.touches.ONE = THREE.TOUCH.ROTATE; controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
-    scene.add(new THREE.AmbientLight(colors['foreground'],2)); const light = new THREE.DirectionalLight(colors['foreground'],3); light.position.set(8,22,10); light.castShadow=true; light.shadow.mapSize.set(1024,1024); Object.assign(light.shadow.camera,{left:-18,right:18,top:18,bottom:-18}); scene.add(light);
+    scene.add(new THREE.AmbientLight(colors['foreground'],2)); const light = new THREE.DirectionalLight(colors['foreground'],3); light.position.set(8,22,10); light.castShadow=false; light.shadow.mapSize.set(1024,1024); Object.assign(light.shadow.camera,{left:-18,right:18,top:18,bottom:-18}); scene.add(light);
     const materials: THREE.Material[]=[]; const geometries: THREE.BufferGeometry[]=[];
-    const box = (w:number,h:number,d:number,x:number,y:number,z:number,c:string,parent:THREE.Object3D=scene) => { const g=new THREE.BoxGeometry(w,h,d); const m=new THREE.MeshStandardMaterial({color:colors[c],roughness:0.8}); geometries.push(g); materials.push(m); const o=new THREE.Mesh(g,m); o.position.set(x,y,z); o.castShadow=true; o.receiveShadow=true; parent.add(o); return o; };
-    const sphere = (r:number,x:number,y:number,z:number,c:string,parent:THREE.Object3D) => { const g=new THREE.SphereGeometry(r,10,8); const m=new THREE.MeshStandardMaterial({color:colors[c]}); geometries.push(g);materials.push(m); const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o; };
+    const materialCache = new Map<string, THREE.MeshLambertMaterial>();
+    const geometryCache = new Map<string, THREE.BufferGeometry>();
+    const material = (c:string) => { let m=materialCache.get(c); if(!m){m=new THREE.MeshLambertMaterial({color:colors[c]});materialCache.set(c,m);materials.push(m);}return m; };
+    const geometry = (key:string, create:()=>THREE.BufferGeometry) => {let g=geometryCache.get(key);if(!g){g=create();geometryCache.set(key,g);geometries.push(g);}return g;};
+    const box = (w:number,h:number,d:number,x:number,y:number,z:number,c:string,parent:THREE.Object3D=scene) => { const g=geometry(`box:${w},${h},${d}`,()=>new THREE.BoxGeometry(w,h,d)); const m=material(c); const o=new THREE.Mesh(g,m); o.position.set(x,y,z); o.castShadow=true; o.receiveShadow=true; parent.add(o); return o; };
+    const sphere = (r:number,x:number,y:number,z:number,c:string,parent:THREE.Object3D) => { const g=geometry(`sphere:${r}`,()=>new THREE.SphereGeometry(r,8,6)); const m=material(c); const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o; };
     const floor = box(22,0.3,20,0,-0.22,1,'scene-floor'); floor.userData['floor']=true;
     for (let x=-10;x<=10;x+=2) box(.025,.015,20,x,-.06,1,'muted');
     for (let z=-8;z<=10;z+=2) box(22,.015,.025,0,-.06,z,'muted');
@@ -41,23 +45,70 @@ export default function OfficeScene(props: Props) {
     for(let shelf=0;shelf<3;shelf++) {box(2.2,.08,.6,-9.6,.25+shelf*.6,-8.5,'muted');for(let book=0;book<6;book++)box(.17,.4,.32,-10.4+book*.3,.48+shelf*.6,-8.4,book%2?'info':'primary');}
     box(1.3,1.1,.7,3,.55,9,'scene-wood');box(.6,.75,.5,3,1.5,9,'muted');box(.32,.4,.03,3,1.6,9.27,'background');box(.2,.16,.2,2.6,1.2,9.1,'foreground');
     for(const x of [4,8])for(let i=0;i<6;i++)box(.09,.07+(i%3)*.1,.018,x-.35+i*.13,1.6,-6.17,i%2?'bull':'bear');
-    type Figure = {group:THREE.Group; legs:THREE.Mesh[]; arms:THREE.Mesh[]; body:THREE.Group; label:HTMLDivElement; route:THREE.Vector3[]; target:string; accent:THREE.Mesh};
-    const figures = new Map<string,Figure>(); let previous=performance.now(),frame=0,oldZoom=latest.current.zoom;
-    function addAgent(a:Agent) {const group=new THREE.Group();group.position.copy(world(a.pos));group.userData['agentId']=a.id;scene.add(group); const body=new THREE.Group();group.add(body); const c=a.id==='exec'?'bull':a.id==='quant'?'primary':a.parentId?'info':'secondary';box(.65,.85,.4,0,1.05,0,c,body);sphere(.31,0,1.85,0,'scene-skin',body);sphere(.32,0,2.01,-.06,'muted',body);box(.1,.06,.04,-.11,1.86,.28,'background',body);box(.1,.06,.04,.11,1.86,.28,'background',body);const arms=[box(.18,.65,.22,-.44,1.05,0,'scene-skin',body),box(.18,.65,.22,.44,1.05,0,'scene-skin',body)];const legs=[box(.22,.65,.25,-.18,.35,0,'muted',body),box(.22,.65,.25,.18,.35,0,'muted',body)]; const accent=box(.85,.025,.65,0,.01,0,'primary',group);const label=document.createElement('div');label.className='office-agent-label';host.append(label);figures.set(a.id,{group,body,arms,legs,label,route:[],target:'',accent}); }
+    type Figure = {group:THREE.Group; legs:THREE.Mesh[]; arms:THREE.Mesh[]; body:THREE.Group; label:HTMLDivElement; route:THREE.Vector3[]; target:string; accent:THREE.Mesh; summary:ReturnType<typeof agentTradeSummary>; destination:Agent['pos']; walking:boolean};
+    const figures = new Map<string,Figure>(); let previous=performance.now(),frame=0,oldZoom=latest.current.zoom,lastLabels=0;
+    let previousAgents:Agent[]|undefined, previousOperations:Operation[]|undefined, previousPrices:Record<string,number>|undefined;
+    let inView=true; const visibility=new IntersectionObserver(entries=>{inView=entries[0]?.isIntersecting??false;});visibility.observe(host);
+    const projected=new THREE.Vector3(), movement=new THREE.Vector3();
+    function addAgent(a:Agent) {const group=new THREE.Group();group.position.copy(world(a.pos));group.userData['agentId']=a.id;scene.add(group); const body=new THREE.Group();group.add(body); const c=a.id==='exec'?'bull':a.id==='quant'?'primary':a.parentId?'info':'secondary';box(.65,.85,.4,0,1.05,0,c,body);sphere(.31,0,1.85,0,'scene-skin',body);sphere(.32,0,2.01,-.06,'muted',body);box(.1,.06,.04,-.11,1.86,.28,'background',body);box(.1,.06,.04,.11,1.86,.28,'background',body);const arms=[box(.18,.65,.22,-.44,1.05,0,'scene-skin',body),box(.18,.65,.22,.44,1.05,0,'scene-skin',body)];const legs=[box(.22,.65,.25,-.18,.35,0,'muted',body),box(.22,.65,.25,.18,.35,0,'muted',body)]; const accent=box(.85,.025,.65,0,.01,0,'primary',group);const label=document.createElement('div');label.className='office-agent-label';host.append(label);figures.set(a.id,{group,body,arms,legs,label,route:[],target:'',accent,summary:agentTradeSummary(a,[],{}),destination:a.pos,walking:false}); }
     const ray = new THREE.Raycaster();const pointer=new THREE.Vector2();let down={x:0,y:0};const onDown=(e:PointerEvent)=>{down={x:e.clientX,y:e.clientY}};
     const onClick=(e:PointerEvent)=>{if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(scene.children,true);for(const hit of hits){let o:THREE.Object3D|null=hit.object;while(o&&!o.userData['agentId'])o=o.parent;if(o?.userData['agentId']){latest.current.onSelect(o.userData['agentId']);return;}if(hit.object===floor&&latest.current.moving){latest.current.onMove({x:THREE.MathUtils.clamp(hit.point.x*5+50,4,96),y:THREE.MathUtils.clamp(hit.point.z*6+50,4,96)});return;}}};
     renderer.domElement.addEventListener('pointerdown',onDown);renderer.domElement.addEventListener('pointerup',onClick);
     let narrow = false;
     const resize=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;const nextNarrow=w<500;if(nextNarrow!==narrow){camera.position.sub(controls.target).multiplyScalar(nextNarrow?1.5:1/1.5).add(controls.target);narrow=nextNarrow;}renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()});resize.observe(host);
-    function animate(now:number) {frame=requestAnimationFrame(animate);const dt=Math.min((now-previous)/1000,.05);previous=now;const p=latest.current;
+    function animate(now:number) {
+      frame=requestAnimationFrame(animate);
+      if(document.hidden||!inView||now-previous<1000/30)return;
+      const dt=Math.min((now-previous)/1000,.05);previous=now;const p=latest.current;
       if(p.zoom!==oldZoom){camera.position.sub(controls.target).multiplyScalar(p.zoom>oldZoom?.86:1.16).add(controls.target);oldZoom=p.zoom;}
-      for(const a of p.agents){if(!figures.has(a.id))addAgent(a);const f=figures.get(a.id);if(!f)continue;const summary=agentTradeSummary(a,p.operations,p.prices);const seatIndex=p.agents.filter(other=>agentTradeSummary(other,p.operations,p.prices).operating).findIndex(other=>other.id===a.id);const destination=summary.operating?(tradingSeat(Math.max(0,seatIndex))??a.pos):a.pos;const key=`${destination.x},${destination.y}`;if(key!==f.target){const from={x:f.group.position.x*5+50,y:f.group.position.z*6+50};f.route=walkingRoute(from,destination).map(world);f.target=key;}const target=f.route[0];let walking=false;if(target&&!p.paused){const diff=target.clone().sub(f.group.position);if(reduced||diff.length()<.08){f.group.position.copy(target);f.route.shift();}else{walking=true;f.group.position.add(diff.normalize().multiplyScalar(Math.min(dt*2.8,f.group.position.distanceTo(target))));f.group.rotation.y=Math.atan2(diff.x,diff.z);}}const seated=summary.operating&&!f.route.length;f.body.position.y=seated?-.32:0;if(seated)f.group.rotation.y=Math.PI;f.legs.forEach((leg,i)=>{leg.rotation.x=seated?-1.3:walking?Math.sin(now*.012+i*Math.PI)*.55:0;leg.position.z=seated?.2:0;});f.arms.forEach((arm,i)=>arm.rotation.x=seated?-1.05+(reduced||p.paused?0:Math.sin(now*.007+i)*.08):walking?Math.sin(now*.012+i*Math.PI)*.3:0);f.label.dataset['seated']=String(seated);f.accent.visible=a.id===p.selected;const v=f.group.position.clone().add(new THREE.Vector3(0,2.65,0)).project(camera);f.label.style.transform=`translate(-50%,-100%) translate(${(v.x*.5+.5)*host.clientWidth}px,${(-v.y*.5+.5)*host.clientHeight}px)`;const result=summary.pnl===null?'P&L —':`${summary.pnl>=0?'Lucro +':'Prejuízo '}${summary.pnl.toFixed(2)} USDT`;f.label.textContent=`${a.name} · ${walking?'Caminhando':summary.operating?'Operando':STATUS_LABEL[a.status]}${summary.symbol?'\n'+summary.symbol+' · '+result+(summary.simulated?' · DEMO':''):a.id===p.selected?'\nSem operação recebida':''}`;f.label.dataset['pnl']=summary.pnl===null?'none':summary.pnl>=0?'profit':'loss';f.label.dataset['selected']=String(a.id===p.selected);}
-      const occupied: {x:number;y:number;w:number;h:number}[]=[];
-      for(const [id,f] of [...figures.entries()].sort(([a],[b])=>Number(b===p.selected)-Number(a===p.selected))){const v=f.group.position.clone().add(new THREE.Vector3(0,2.65,0)).project(camera);const x=(v.x*.5+.5)*host.clientWidth,y=(-v.y*.5+.5)*host.clientHeight,w=f.label.offsetWidth,h=f.label.offsetHeight;const rect={x:x-w/2,y:y-h,w,h};const overlaps=occupied.some(r=>rect.x<r.x+r.w+4&&rect.x+rect.w+4>r.x&&rect.y<r.y+r.h+4&&rect.y+rect.h+4>r.y);f.label.style.visibility=overlaps&&id!==p.selected?'hidden':'visible';if(!overlaps||id===p.selected)occupied.push(rect);}
+      if(p.agents!==previousAgents||p.operations!==previousOperations||p.prices!==previousPrices){
+        let seatIndex=0;
+        for(const a of p.agents){if(!figures.has(a.id))addAgent(a);const f=figures.get(a.id);if(!f)continue;
+          f.summary=agentTradeSummary(a,p.operations,p.prices);
+          f.destination=f.summary.operating?(tradingSeat(seatIndex++)??a.pos):a.pos;
+        }
+        previousAgents=p.agents;previousOperations=p.operations;previousPrices=p.prices;
+      }
+      for(const a of p.agents){const f=figures.get(a.id);if(!f)continue;const summary=f.summary;const destination=f.destination;
+        const key=`${destination.x},${destination.y}`;
+        if(key!==f.target){const from={x:f.group.position.x*5+50,y:f.group.position.z*6+50};f.route=walkingRoute(from,destination).map(world);f.target=key;}
+        const target=f.route[0];let walking=false;
+        if(target&&!p.paused){movement.copy(target).sub(f.group.position);const distance=movement.length();
+          if(reduced||distance<.08){f.group.position.copy(target);f.route.shift();}
+          else{walking=true;f.group.position.add(movement.normalize().multiplyScalar(Math.min(dt*2.8,distance)));f.group.rotation.y=Math.atan2(movement.x,movement.z);}}
+        f.walking=walking;const seated=summary.operating&&!f.route.length;
+        f.body.position.y=seated?-.32:0;if(seated)f.group.rotation.y=Math.PI;
+        f.legs.forEach((leg,i)=>{leg.rotation.x=seated?-1.3:walking?Math.sin(now*.012+i*Math.PI)*.55:0;leg.position.z=seated?.2:0;});
+        f.arms.forEach((arm,i)=>arm.rotation.x=seated?-1.05+(reduced||p.paused?0:Math.sin(now*.007+i)*.08):walking?Math.sin(now*.012+i*Math.PI)*.3:0);
+        if(f.label.dataset['seated']!==String(seated))f.label.dataset['seated']=String(seated);
+        f.accent.visible=a.id===p.selected;
+      }
+      controls.update();
+      if(now-lastLabels>=125){lastLabels=now;const width=host.clientWidth,height=host.clientHeight;
+        const ordered=p.agents.slice().sort((a,b)=>Number(b.id===p.selected)-Number(a.id===p.selected));
+        const placements:{label:HTMLDivElement;x:number;y:number;selected:boolean}[]=[];
+        // Write changed text first, then measure all labels, avoiding interleaved layout flushes.
+        for(const a of ordered){const f=figures.get(a.id);if(!f)continue;const summary=f.summary;
+          const result=summary.pnl===null?'P&L —':`${summary.pnl>=0?'Lucro +':'Prejuízo '}${summary.pnl.toFixed(2)} USDT`;
+          const text=`${a.name} · ${f.walking?'Caminhando':summary.operating?'Operando':STATUS_LABEL[a.status]}${summary.symbol?'\n'+summary.symbol+' · '+result+(summary.simulated?' · DEMO':''):a.id===p.selected?'\nSem operação recebida':''}`;
+          if(f.label.textContent!==text)f.label.textContent=text;
+          const pnl=summary.pnl===null?'none':summary.pnl>=0?'profit':'loss',selected=String(a.id===p.selected);
+          if(f.label.dataset['pnl']!==pnl)f.label.dataset['pnl']=pnl;
+          if(f.label.dataset['selected']!==selected)f.label.dataset['selected']=selected;
+          projected.copy(f.group.position);projected.y+=2.65;projected.project(camera);
+          placements.push({label:f.label,x:(projected.x*.5+.5)*width,y:(-projected.y*.5+.5)*height,selected:a.id===p.selected});
+        }
+        const occupied:{x:number;y:number;w:number;h:number}[]=[];
+        const updates=placements.map(({label,x,y,selected})=>{const w=label.offsetWidth,h=label.offsetHeight;const rect={x:x-w/2,y:y-h,w,h};
+          const overlaps=occupied.some(r=>rect.x<r.x+r.w+4&&rect.x+rect.w+4>r.x&&rect.y<r.y+r.h+4&&rect.y+rect.h+4>r.y);
+          if(!overlaps||selected)occupied.push(rect);
+          return {label,transform:`translate(-50%,-100%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`,visibility:overlaps&&!selected?'hidden':'visible'};});
+        for(const u of updates){if(u.label.style.transform!==u.transform)u.label.style.transform=u.transform;if(u.label.style.visibility!==u.visibility)u.label.style.visibility=u.visibility;}
+      }
       for(const d of doors){const near=[...figures.values()].some(f=>Math.abs(f.group.position.x-d.x)<1.5&&Math.abs(f.group.position.z-d.z)<2.4&&f.route.length>0);d.group.rotation.y=THREE.MathUtils.lerp(d.group.rotation.y,near?Math.PI/2:0,dt*9);}
-      controls.update();renderer.render(scene,camera);host.dataset['sceneReady']='1';
+      renderer.render(scene,camera);if(host.dataset['sceneReady']!=='1')host.dataset['sceneReady']='1';
     }frame=requestAnimationFrame(animate);
-    return()=>{cancelAnimationFrame(frame);resize.disconnect();controls.dispose();renderer.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());figures.forEach(f=>f.label.remove());renderer.domElement.remove();};
+    return()=>{cancelAnimationFrame(frame);resize.disconnect();visibility.disconnect();controls.dispose();renderer.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());figures.forEach(f=>f.label.remove());renderer.domElement.remove();};
   },[]);
   return <div ref={mount} className="office-scene" />;
 }

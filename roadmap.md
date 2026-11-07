@@ -1,4 +1,5 @@
 # Office upgrade
+- [x] Reduce office rendering and label-update overhead; verified walking, pause/resume, zoom and navigation on desktop/mobile.
 - [x] Build interactive 3D office with walking characters, opening doors and idle lounge.
 - [x] Add external-backend task delegation, conversations and operation results; disconnected actions are demonstrations.
 - [x] Improve Monte Carlo progress, error recovery and execution feedback.
