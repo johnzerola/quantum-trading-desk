@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAgentsCtx } from "@/components/AgentsProvider";
 import { usePrefs, mask } from "@/components/PrefsProvider";
 import { useMarks } from "@/hooks/use-marks";
@@ -28,7 +28,10 @@ const tone = (n: number) => (n > 0 ? "text-bull" : n < 0 ? "text-bear" : "");
 function Carteira() {
   const { operations, agents, closeOperation, resetPaper, limits, setLimits } = useAgentsCtx();
   const { hideValues: h } = usePrefs();
-  const { marks, updatedAt } = useMarks(true);
+  const { marks, updatedAt, live } = useMarks(true);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const stale = !updatedAt || !live || now - updatedAt > 15_000;
   const acct = paperAccount(operations, marks);
   const today = dailyPnl(operations, marks, Date.now());
   const scores = scoreAgents(operations, marks);
@@ -41,7 +44,7 @@ function Carteira() {
     <main className="mx-auto max-w-6xl space-y-5 p-4 md:p-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Carteira & Risco</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Saldo virtual de {PAPER_START_USD.toLocaleString("pt-BR")} USDT · preços reais da Binance {updatedAt ? `· ${new Date(updatedAt).toLocaleTimeString("pt-BR")}` : "· carregando…"} · sem dinheiro real</p>
+        <p className="mt-1 text-sm text-muted-foreground">Saldo virtual de {PAPER_START_USD.toLocaleString("pt-BR")} USDT · preços reais da Binance em tempo real · <span className={`tabular ${stale ? "text-destructive" : "text-bull"}`}>{!updatedAt ? "carregando…" : stale ? `reconectando (último ${new Date(updatedAt).toLocaleTimeString("pt-BR")})` : `● ao vivo ${new Date(now).toLocaleTimeString("pt-BR")}`}</span> · sem dinheiro real</p>
       </div>
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Saldo virtual">
