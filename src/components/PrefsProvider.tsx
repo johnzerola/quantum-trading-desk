@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { detectQuality, type Quality } from "@/lib/performance";
+import { type Quality } from "@/lib/performance";
 
 type Prefs = { quality: Quality; setQuality: (q: Quality) => void; autonomous: boolean; setAutonomous: (v: boolean) => void; hideValues: boolean; setHideValues: (v: boolean) => void };
 const Ctx = createContext<Prefs | null>(null);
