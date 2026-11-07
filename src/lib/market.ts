@@ -1,4 +1,5 @@
-export const SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DOGEUSDT"] as const;
+import { TAPE } from "./live-prices";
+export const SYMBOLS = TAPE;
 export type Interval = "1m" | "15m" | "1h" | "4h" | "1d";
 
 export interface Candle { time: number; open: number; high: number; low: number; close: number; volume: number }

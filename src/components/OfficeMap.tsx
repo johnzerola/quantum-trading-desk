@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useEffect } from "react";
+import { lazy, Suspense, useState } from "react";
 import { ClientOnly } from "@tanstack/react-router";
 import { Coffee, Move, Pause, Play, Plus, Minus, Users, Crosshair } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,7 @@ import { useAgentsCtx } from "./AgentsProvider";
 import { usePrefs } from "./PrefsProvider";
 import { QUALITY_LABEL, type Quality } from "@/lib/performance";
 import { Bot, Gauge } from "lucide-react";
-import { fetchTickers } from "@/lib/market";
+import { useMarks } from "@/hooks/use-marks";
 import { useInViewOnce } from "@/hooks/use-in-view";
 // Retry the chunk once if the first download fails, so the office doesn't hang on "Preparando".
 const OfficeScene = lazy(() => import("./OfficeScene").catch(() => new Promise<typeof import("./OfficeScene")>((res, rej) => setTimeout(() => import("./OfficeScene").then(res, rej), 800))));
@@ -15,9 +15,8 @@ const OfficeScene = lazy(() => import("./OfficeScene").catch(() => new Promise<t
 export function OfficeMap({ agents, selected, onSelect }: { agents: Agent[]; selected?: string; onSelect: (id: string) => void }) {
   const { moveAgent, operations } = useAgentsCtx();
   const [sceneRef, sceneReady] = useInViewOnce<HTMLDivElement>();
-  const [prices,setPrices] = useState<Record<string,number>>({});
-  useEffect(()=>{if(!operations.some(o=>o.status==='open'))return;let dead=false;const load=()=>fetchTickers().then(ts=>{if(!dead)setPrices(Object.fromEntries(ts.map(t=>[t.symbol,+t.lastPrice])))}).catch(()=>{});load();const timer=setInterval(load,15000);return()=>{dead=true;clearInterval(timer)};},[operations.length]);
-  const { quality, setQuality, autonomous, setAutonomous, hideValues } = usePrefs();
+  const { marks: prices } = useMarks(true);
+  const { symbol, quality, setQuality, autonomous, setAutonomous, hideValues } = usePrefs();
   const [moving, setMoving] = useState(false);
   const [paused, setPaused] = useState(false);
   const [zoom, setZoom] = useState(0);
@@ -41,7 +40,7 @@ export function OfficeMap({ agents, selected, onSelect }: { agents: Agent[]; sel
       <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center font-mono text-[10px] text-info">CAFÉ / DESCANSO</div>
     </div>
     <div className="flex flex-wrap items-center gap-2 border-t p-3">
-      <span className="mr-auto font-mono text-xs text-muted-foreground">{agents.length} agentes · {agents.filter(a=>a.status==='idle').length} em descanso</span>
+      <span className="mr-auto font-mono text-xs text-muted-foreground">{agents.length} agentes · {agents.filter(a=>a.status==='idle').length} em descanso · contexto {symbol.replace('USDT','')}/USDT</span>
       <Button variant="outline" size="sm" onClick={()=>send('trading')} disabled={!selected}><Crosshair />Operação</Button>
       <Button variant="outline" size="sm" onClick={()=>send('meeting')} disabled={!selected}><Users />Reunião</Button>
       <Button variant="outline" size="sm" onClick={()=>send('lounge')} disabled={!selected}><Coffee />Descanso</Button>

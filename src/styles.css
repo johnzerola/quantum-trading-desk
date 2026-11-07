@@ -123,6 +123,9 @@ main { animation: page-in .28s ease-out; }
 /* Rotating price/news tapes: GPU-only transform, paused on hover and for reduced motion */
 @keyframes tape-scroll { from { transform: translate3d(0,0,0); } to { transform: translate3d(-50%,0,0); } }
 .tape-track { display: flex; width: max-content; animation: tape-scroll var(--tape-speed, 60s) linear infinite; will-change: transform; }
+.tape-reveal { display:grid; grid-template-rows:0fr; opacity:0; visibility:hidden; transition:grid-template-rows .3s ease, opacity .3s ease, visibility .3s; }
+.tape-reveal[data-open="true"] { grid-template-rows:1fr; opacity:1; visibility:visible; }
+.tape-reveal[data-open="false"] .tape-track { animation-play-state:paused; }
 .tape:hover .tape-track { animation-play-state: paused; }
 @keyframes price-flash-up { from { background: color-mix(in oklab, var(--bull) 28%, transparent); } to { background: transparent; } }
 @keyframes price-flash-down { from { background: color-mix(in oklab, var(--bear) 28%, transparent); } to { background: transparent; } }

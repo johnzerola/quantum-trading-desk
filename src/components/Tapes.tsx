@@ -15,9 +15,9 @@ function PriceChip({ p, sym }: { p?: LivePrice; sym: string }) {
   }, [p?.price]);
   const up = (p?.changePct ?? 0) >= 0;
   return (
-    <span key={flash + (p?.at ?? 0)} className={`flex shrink-0 items-center gap-2 rounded-md px-2 py-0.5 ${flash}`}>
+    <span className={`flex shrink-0 items-center gap-2 rounded-md px-2 py-0.5 ${flash}`}>
       <span className="font-semibold text-muted-foreground">{sym.replace("USDT", "")}</span>
-      <span className="tabular">{p ? fmt(p.price) : "…"}</span>
+      <span className="tabular inline-block min-w-[10ch] text-right">{p ? fmt(p.price) : "…"}</span>
       {p && <span className={`tabular ${up ? "text-bull" : "text-bear"}`}>{up ? "▲" : "▼"} {Math.abs(p.changePct).toFixed(2)}%</span>}
     </span>
   );
