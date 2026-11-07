@@ -33,7 +33,7 @@ export function PriceTape() {
         <span className={`size-1.5 rounded-full ${live ? "animate-pulse bg-bull" : "bg-muted-foreground"}`} />{live ? "Ao vivo" : "…"}
       </span>
       <div className="min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_4%,black_96%,transparent)]">
-        <div className="tape-track gap-3" style={{ ["--tape-speed" as string]: "70s" }}><div className="flex gap-3 pr-3">{row}</div><div className="flex gap-3 pr-3" aria-hidden>{row}</div></div>
+        <div className="tape-track" style={{ ["--tape-speed" as string]: "70s" }}><div className="flex gap-3 pr-3">{row}</div><div className="flex gap-3 pr-3" aria-hidden>{row}</div></div>
       </div>
     </div>
   );
@@ -66,7 +66,7 @@ export function NewsTape() {
     <div className="tape flex items-center gap-2 overflow-hidden border-t px-3 py-1 text-xs text-muted-foreground" aria-label="Manchetes importantes">
       <span className="shrink-0 font-semibold text-foreground">Manchetes</span>
       <div className="min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_4%,black_96%,transparent)]">
-        <div className="tape-track" style={{ ["--tape-speed" as string]: "120s" }}><div className="flex gap-8 pr-8">{row}</div><div className="flex gap-8 pr-8" aria-hidden>{row}</div></div>
+        <div className="tape-track" style={{ ["--tape-speed" as string]: "120s" }}><div className="flex gap-8 pr-8">{row}</div><div className="flex gap-8 pr-8" aria-hidden inert>{row}</div></div>
       </div>
     </div>
   );

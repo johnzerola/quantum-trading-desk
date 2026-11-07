@@ -65,7 +65,7 @@ export function TopBar() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2 text-xs">
-          <Button size="icon" variant="ghost" onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); setHeadlines(v => !v); }} aria-label={headlines ? "Recolher manchetes" : "Mostrar manchetes"} title={headlines ? "Recolher manchetes" : "Mostrar manchetes"} aria-pressed={headlines}><Radio /></Button>
+          <Button size="icon" variant="ghost" onClick={() => { const show = scrolled || !headlines; if (scrolled) window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); setHeadlines(show); }} aria-label={!scrolled && headlines ? "Recolher manchetes" : "Mostrar manchetes"} title={!scrolled && headlines ? "Recolher manchetes" : "Mostrar manchetes"} aria-pressed={!scrolled && headlines}><Radio /></Button>
           <button onClick={() => setQuality(quality === "eco" ? "balanced" : "eco")} className={`hidden rounded-full px-3 py-1.5 font-semibold sm:inline-flex ${quality === "eco" ? "bg-bull/15 text-bull" : "bg-muted text-muted-foreground"}`} title="Alternar modo econômico (tecla E)">
             {quality === "eco" ? "🌿 Econômico" : QUALITY_LABEL[quality]}
           </button>
