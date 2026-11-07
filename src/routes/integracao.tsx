@@ -49,7 +49,7 @@ const HANDOFFS: Handoff[] = Object.entries(import.meta.glob("/docs/ai/handoffs/*
   .map(([, raw]) => {
     const m = raw.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
     const meta = Object.fromEntries((m?.[1] ?? "").split("\n").map((l) => { const [k, ...v] = l.split(":"); return [k!.trim(), v.join(":").replace(/#.*$/, "").trim()]; }));
-    return { agent: meta.agent ?? "?", date: meta.date ?? "", title: meta.title ?? "Sem título", status: meta.status ?? "done", body: (m?.[2] ?? raw).trim() };
+    return { agent: meta["agent"] ?? "?", date: meta["date"] ?? "", title: meta["title"] ?? "Sem título", status: meta["status"] ?? "done", body: (m?.[2] ?? raw).trim() };
   })
   .sort((a, b) => b.date.localeCompare(a.date));
 
