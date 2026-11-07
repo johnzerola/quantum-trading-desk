@@ -1,11 +1,13 @@
 import { createFileRoute, useHydrated } from "@tanstack/react-router";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { getCryptoNews, type NewsItem } from "@/lib/news.functions";
+import { getSocialPosts } from "@/lib/social.functions";
 import { Button } from "@/components/ui/button";
 import { RefreshCw, ArrowUpRight, Search, Newspaper } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 const newsQuery = queryOptions({ queryKey: ["news"], queryFn: () => getCryptoNews(), staleTime: 60_000, refetchInterval: 90_000 });
+const socialQuery = queryOptions({ queryKey: ["social"], queryFn: () => getSocialPosts(), staleTime: 45_000, refetchInterval: 60_000 });
 const COINS = ["Todas", "BTC", "ETH", "SOL", "XRP", "BNB", "DOGE"];
 
 export const Route = createFileRoute("/noticias")({
@@ -116,15 +118,42 @@ function Noticias() {
         ))}
       </div>
 
-      <section className="panel flex flex-wrap items-center justify-between gap-3 p-4">
-        <div>
-          <h2 className="flex items-center gap-2 text-sm font-semibold">Mercados no X <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Não conectado</span></h2>
-          <p className="text-xs text-muted-foreground">Nenhuma publicação do X é exibida aqui. Os botões abrem a busca ao vivo no próprio X.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {["Bitcoin", "Ethereum", "Solana"].map((term) => <Button asChild key={term} variant="outline" size="sm"><a href={`https://x.com/search?q=${encodeURIComponent(term + " crypto")}&f=live`} target="_blank" rel="noreferrer">{term}<ArrowUpRight /></a></Button>)}
-        </div>
-      </section>
+      <SocialFeed now={now} hydrated={hydrated} />
     </main>
+  );
+}
+
+function SocialFeed({ now, hydrated }: { now: number; hydrated: boolean }) {
+  const { data, isLoading, isError, refetch, isFetching } = useQuery(socialQuery);
+  return (
+    <section className="panel space-y-3 p-5" aria-label="Redes sociais">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-semibold">Comunidade ao vivo</h2>
+          <p className="text-xs text-muted-foreground">Mastodon e Reddit públicos, grátis e sem chave · alternativa ao X pago</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {data?.sources.map((s) => <span key={s.source} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground"><span className={`h-1.5 w-1.5 rounded-full ${s.ok ? "bg-bull" : "bg-destructive"}`} />{s.source}</span>)}
+          <Button variant="ghost" size="icon" onClick={() => refetch()} disabled={isFetching} aria-label="Atualizar comunidade"><RefreshCw className={isFetching ? "animate-spin" : ""} /></Button>
+        </div>
+      </div>
+      {isLoading && <p className="text-sm text-muted-foreground">Carregando publicações…</p>}
+      {isError && <p role="alert" className="text-sm text-destructive">Não foi possível carregar as redes agora.</p>}
+      <ul className="divide-y">
+        {data?.posts.map((p) => (
+          <li key={p.id}>
+            <a href={p.link} target="_blank" rel="noreferrer" className="block py-3 hover:text-primary">
+              <div className="mb-1 flex flex-wrap gap-2 text-xs">
+                <span className={`rounded-full px-2 py-0.5 font-semibold ${p.network === "Reddit" ? "bg-accent text-accent-foreground" : "bg-primary/15 text-primary"}`}>{p.network}</span>
+                <span className="text-muted-foreground">{p.author}</span>
+                {hydrated && <time dateTime={p.date} title={new Date(p.date).toLocaleString("pt-BR")} className="text-muted-foreground tabular">{ago(p.date, now)}</time>}
+              </div>
+              <p className="line-clamp-3 text-sm">{p.text}</p>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-muted-foreground">X não conectado: sem créditos, nenhuma publicação do X é exibida. <a className="underline" href="https://x.com/search?q=bitcoin&f=live" target="_blank" rel="noreferrer">Abrir busca no X</a></p>
+    </section>
   );
 }
