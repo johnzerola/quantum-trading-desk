@@ -1,7 +1,7 @@
 import { describe,it,expect } from 'vitest';
-import { officeRoute,walkable,nearestWalkable,clearSegment } from '@/lib/office-navigation';
+import { officeRoute,walkable,nearestWalkable,clearSegment,smoothOfficeRoute } from '@/lib/office-navigation';
 import { OFFICE_FURNITURE } from '@/lib/office-layout';
-import { initialAnimation,stepAnimation,TRANSITION_SECONDS,canAdvance } from '@/lib/office-animation';
+import { initialAnimation,stepAnimation,TRANSITION_SECONDS,canAdvance,turnToward,smoothSpeed } from '@/lib/office-animation';
 import { OFFICE_SEATS,reserveSeat,tradingSeat,agentTradeSummary } from '@/lib/office-state';
 import type { Agent,Operation } from '@/lib/agents';
 describe('office navigation and animation',()=>{
@@ -23,4 +23,10 @@ import { yieldPoint,shouldYield } from '@/lib/office-navigation';
 describe('agent right of way',()=>{
  it('only the lower-priority agent yields in a head-on jam',()=>{expect(shouldYield('risk',['exec'])).toBe(true);expect(shouldYield('exec',['risk'])).toBe(false);});
  it('side step is free of furniture and bodies, never in a doorway',()=>{const cur={x:50,y:72},next={x:50,y:69},other={x:50,y:68};const q=yieldPoint(cur,next,[other]);expect(q).not.toBeNull();if(!q)return;expect(clearSegment(cur,q)).toBe(true);expect(Math.hypot(q.x-other.x,(q.y-other.y)*5/6)).toBeGreaterThanOrEqual(3.2);});
+});
+describe('smooth walking',()=>{
+ it('rounds a free corner and retains the exact destination',()=>{const end={x:50,y:30};const route=smoothOfficeRoute({x:30,y:50},[{x:50,y:50},end],[]);expect(route.length).toBeGreaterThan(2);expect(route).not.toContainEqual({x:50,y:50});expect(route.at(-1)).toEqual(end);});
+ it('keeps the original corner when rounding would cut through furniture',()=>{const start={x:30,y:50},corner={x:50,y:50},end={x:50,y:30};const obstacles=[{x:47.5,y:47,w:.1,h:.1}];expect(clearSegment(start,corner,obstacles)).toBe(true);expect(clearSegment(corner,end,obstacles)).toBe(true);const route=smoothOfficeRoute(start,[corner,end],obstacles);expect(route).toContainEqual(corner);let previous=start;for(const p of route){expect(clearSegment(previous,p,obstacles)).toBe(true);previous=p;}});
+ it('bounds turns and follows the shortest direction across the angle seam',()=>{expect(Math.abs(turnToward(0,Math.PI,.05))).toBeLessThanOrEqual(.14);expect(turnToward(Math.PI-.02,-Math.PI+.02,.05)).toBeGreaterThan(Math.PI-.02);expect(turnToward(1,2,0)).toBe(1);});
+ it('accelerates and brakes gradually without negative speed',()=>{expect(smoothSpeed(0,2.5,.05)).toBeCloseTo(.2);expect(smoothSpeed(2,0,.05)).toBeCloseTo(1.7);expect(smoothSpeed(.1,0,.05)).toBe(0);});
 });
