@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { tagCoins } from "./coins";
 
 export interface NewsItem { lang: "pt" | "en"; category: Category; title: string; link: string; source: string; date: string; summary: string; image: string | null; coins: string[] }
 export interface SourceStatus { lang: "pt" | "en"; category: Category; source: string; ok: boolean; count: number }
@@ -22,10 +23,7 @@ const FEEDS: { source: string; url: string; lang: "pt" | "en"; category: Categor
   { source: "Bitcoin Magazine", url: "https://bitcoinmagazine.com/feed", lang: "en", category: "Cripto" },
 ];
 
-const COINS: [string, RegExp][] = [
-  ["BTC", /\b(bitcoin|btc)\b/i], ["ETH", /\b(ethereum|ether|eth)\b/i], ["SOL", /\b(solana|sol)\b/i],
-  ["XRP", /\b(xrp|ripple)\b/i], ["BNB", /\b(bnb|binance coin)\b/i], ["DOGE", /\b(dogecoin|doge)\b/i], ["IBOV", /\b(ibovespa|ibov|b3)\b/i], ["USD", /\b(dólar|dolar|dollar)\b/i],
-];
+
 
 const clean = (s: string) =>
   s.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&#039;|&#8217;/g, "'")
@@ -48,7 +46,7 @@ export const getCryptoNews = createServerFn({ method: "GET" }).handler(async () 
         const summary = clean(tag(it, "description")).replace(/The post .* appeared first on .*$/, "").trim().slice(0, 220);
         const image = it.match(/<media:(?:content|thumbnail)[^>]*url="([^"]+)"/)?.[1] ?? it.match(/<enclosure[^>]*url="([^"]+)"/)?.[1] ?? tag(it, "description").match(/<img[^>]*src="([^"]+)"/)?.[1] ?? null;
         const text = `${title} ${summary}`;
-        return { title, link: clean(tag(it, "link")), date: clean(tag(it, "pubDate")), summary, image: image?.startsWith("https://") ? image : null, source: f.source, lang: f.lang, category: f.category, coins: COINS.filter(([, r]) => r.test(text)).map(([c]) => c) };
+        return { title, link: clean(tag(it, "link")), date: clean(tag(it, "pubDate")), summary, image: image?.startsWith("https://") ? image : null, source: f.source, lang: f.lang, category: f.category, coins: tagCoins(text) };
       });
     }),
   );

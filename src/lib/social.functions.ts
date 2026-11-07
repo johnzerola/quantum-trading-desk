@@ -38,10 +38,11 @@ export const getSocialPosts = createServerFn({ method: "GET" }).handler(async ()
     { label: "r/BitcoinBrasil", run: () => reddit("BitcoinBrasil") },
   ];
   const res = await Promise.allSettled(jobs.map((j) => j.run()));
-  const seen = new Set<string>();
-  const posts = res.flatMap((r) => (r.status === "fulfilled" ? r.value : []))
-    .filter((p) => p.text && p.link && !seen.has(p.id) && seen.add(p.id))
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-    .slice(0, 40);
-  return { posts, sources: jobs.map((j, i) => ({ source: j.label, ok: res[i].status === "fulfilled" })), fetchedAt: new Date().toISOString() };
+  return {
+    sources: jobs.map((j, i) => {
+      const r = res[i];
+      return { source: j.label, ok: r.status === "fulfilled", posts: r.status === "fulfilled" ? r.value.filter((p) => p.text && p.link).slice(0, 15) : [] };
+    }),
+    fetchedAt: new Date().toISOString(),
+  };
 });
