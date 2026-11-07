@@ -1,3 +1,14 @@
+# Roadmap — rodada "sistema de trade completo (sem Cloud)"
+- [ ] Reddit: limitações visíveis na interface, cache preservado, Mastodon independente
+- [ ] Placar dos agentes (acerto, lucro acumulado, maior queda)
+- [ ] Controle de risco obrigatório (tamanho máx., perda máx. do dia, trava de emergência)
+- [ ] Operação simulada com saldo virtual a preços reais
+- [ ] Teste em dados passados no Monte Carlo
+- [ ] Notícias com sentimento por moeda e agente que usou
+- [ ] Atualizar pacotes com falhas conhecidas
+- [ ] Revisar os "6 pontos sem verificação de tipos"
+- [ ] Testes: notícias e lucro/prejuízo
+- [ ] Persistência pré-programada para banco futuro (sem login/banco agora)
 # Office upgrade
 - [x] Reduce office rendering and label-update overhead; verified walking, pause/resume, zoom and navigation on desktop/mobile.
 - [x] Build interactive 3D office with walking characters, opening doors and idle lounge.
