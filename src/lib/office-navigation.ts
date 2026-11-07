@@ -26,17 +26,20 @@ export function nearestWalkable(p:Point):Point {
   return {x:50,y:50};
 }
 let template: PF.Grid | undefined;
-export function officeRoute(from:Point,to:Point):Point[] {
+export function officeRoute(from:Point,to:Point,others:Point[]=[]):Point[] {
   if(!template){template=new PF.Grid(111,115);for(let y=0;y<115;y++)for(let x=0;x<111;x++)template.setWalkableAt(x,y,walkable({x,y}));}
   const a=nearestWalkable(from),b=nearestWalkable(to);
   const gridPoint=(p:Point)=>nearestWalkable({x:Math.round(p.x),y:Math.round(p.y)});
   const start=gridPoint(a),end=gridPoint(b);
-  const path=new PF.AStarFinder({allowDiagonal:false}).findPath(start.x,start.y,end.x,end.y,template.clone());
-  if(!path.length||!clearSegment(a,start)||!clearSegment(end,b))return [];
+  const grid=template.clone();
+  const obstacles=[...OFFICE_OBSTACLES,...others.filter(o=>Math.hypot(o.x-a.x,o.y-a.y)>3&&Math.hypot(o.x-b.x,o.y-b.y)>3).map(o=>({x:o.x,y:o.y,w:3,h:3}))];
+  if(others.length)for(let y=0;y<115;y++)for(let x=0;x<111;x++)if(!walkable({x,y},obstacles))grid.setWalkableAt(x,y,false);
+  const path=new PF.AStarFinder({allowDiagonal:false}).findPath(start.x,start.y,end.x,end.y,grid);
+  if(!path.length||!clearSegment(a,start,obstacles)||!clearSegment(end,b,obstacles))return [];
   const points=[...path.map(([x,y])=>({x,y})),b];
   // Shorten only along verified clear segments; retain exact safe seat approach.
   const route:Point[]=[];let current=a;
-  for(let i=0;i<points.length;){let j=i;while(j+1<points.length&&clearSegment(current,points[j+1]))j++;const next=points[j];if(!clearSegment(current,next))return [];if(Math.hypot(next.x-current.x,next.y-current.y)>.001)route.push(next);current=next;i=j+1;}
+  for(let i=0;i<points.length;){let j=i;while(j+1<points.length&&clearSegment(current,points[j+1],obstacles))j++;const next=points[j];if(!clearSegment(current,next,obstacles))return [];if(Math.hypot(next.x-current.x,next.y-current.y)>.001)route.push(next);current=next;i=j+1;}
   return route;
 }
 export const OFFICE_DOORS = OFFICE_PORTALS.map(p=>({x:p.x*5+50,y:p.z*6+50}));
