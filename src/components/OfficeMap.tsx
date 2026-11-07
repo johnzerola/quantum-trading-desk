@@ -13,7 +13,7 @@ import { useInViewOnce } from "@/hooks/use-in-view";
 const OfficeScene = lazy(() => import("./OfficeScene").catch(() => new Promise<typeof import("./OfficeScene")>((res, rej) => setTimeout(() => import("./OfficeScene").then(res, rej), 800))));
 
 export function OfficeMap({ agents, selected, onSelect }: { agents: Agent[]; selected?: string; onSelect: (id: string) => void }) {
-  const { moveAgent, operations } = useAgentsCtx();
+  const { moveAgent, operations, events, connected } = useAgentsCtx();
   const [sceneRef, sceneReady] = useInViewOnce<HTMLDivElement>();
   const { marks: prices } = useMarks(true);
   const { symbol, quality, setQuality, autonomous, setAutonomous, hideValues } = usePrefs();
@@ -34,7 +34,7 @@ export function OfficeMap({ agents, selected, onSelect }: { agents: Agent[]; sel
       </div>
     </div>
     <div className="relative">
-      <div ref={sceneRef}>{!sceneReady ? <div className="office-scene flex items-center justify-center text-muted-foreground">Preparando escritório…</div> : <ClientOnly fallback={<div className="office-scene flex items-center justify-center text-muted-foreground">Preparando escritório…</div>}><Suspense fallback={<div className="office-scene flex items-center justify-center text-muted-foreground">Preparando escritório…</div>}><OfficeScene key={quality} quality={quality} autonomous={autonomous} hideValues={hideValues} agents={agents} operations={operations} prices={prices} selected={selected} onSelect={onSelect} moving={moving} zoom={zoom} paused={paused} onMove={pos => { if(selected) { setAutonomous(false); moveAgent(selected,pos); } setMoving(false); }} /></Suspense></ClientOnly>}</div>
+      <div ref={sceneRef}>{!sceneReady ? <div className="office-scene flex items-center justify-center text-muted-foreground">Preparando escritório…</div> : <ClientOnly fallback={<div className="office-scene flex items-center justify-center text-muted-foreground">Preparando escritório…</div>}><Suspense fallback={<div className="office-scene flex items-center justify-center text-muted-foreground">Preparando escritório…</div>}><OfficeScene key={quality} quality={quality} autonomous={autonomous} hideValues={hideValues} agents={agents} operations={operations} events={events} connected={connected === 'live'} prices={prices} selected={selected} onSelect={onSelect} moving={moving} zoom={zoom} paused={paused} onMove={pos => { if(selected) { setAutonomous(false); moveAgent(selected,pos); } setMoving(false); }} /></Suspense></ClientOnly>}</div>
       <div className="pointer-events-none absolute inset-x-4 top-3 flex justify-between font-mono text-[10px] text-info"><span>PESQUISA & NOTÍCIAS</span><span className="text-bull">SALA DE OPERAÇÃO</span></div>
       <div className="pointer-events-none absolute inset-x-4 bottom-14 flex justify-between font-mono text-[10px] text-primary"><span>LABORATÓRIO DE RISCO</span><span>SALA DE DECISÃO</span></div>
       <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center font-mono text-[10px] text-info">CAFÉ / DESCANSO</div>

@@ -63,6 +63,10 @@
   --scene-wall: oklch(0.7 0.02 300);
   --scene-wood: oklch(0.62 0.06 65);
   --scene-skin: oklch(0.8 0.065 65);
+  --scene-leaf: oklch(0.58 0.13 145);
+  --scene-lamp: oklch(0.9 0.12 85);
+  --scene-glass: oklch(0.74 0.05 210);
+  --scene-hair: oklch(0.3 0.025 65);
   --glow-primary: 0 8px 28px -8px color-mix(in oklab, var(--primary) 70%, transparent);
   --glow-bull: 0 0 14px -2px color-mix(in oklab, var(--bull) 70%, transparent);
   --shadow-soft: 0 1px 2px color-mix(in oklab, var(--background) 60%, transparent), 0 12px 32px -16px color-mix(in oklab, var(--background) 90%, transparent);
@@ -112,6 +116,9 @@
 .office-agent-label[data-pnl="profit"] { border-color:var(--bull); color:var(--bull); }
 .office-agent-label[data-pnl="loss"] { border-color:var(--bear); color:var(--bear); }
 .office-agent-label[data-selected="true"] { color:var(--primary); border-color:var(--primary); }
+.office-notice { position:absolute; top:0; left:0; pointer-events:none; max-width:220px; white-space:pre-line; text-align:center; font-size:10px; line-height:1.4; color:var(--info); background:var(--card); border:1px solid var(--border); border-radius:8px; padding:5px 8px; opacity:0; }
+.office-notice[data-kind="profit"] { color:var(--bull); border-color:var(--bull); }
+.office-notice[data-kind="loss"] { color:var(--bear); border-color:var(--bear); }
 @media (max-width: 640px) { .office-scene { height:390px; } .office-agent-label {font-size:8px;} }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:0.01ms !important; transition-duration:0.01ms !important; } }
 
