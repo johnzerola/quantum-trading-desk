@@ -17,6 +17,9 @@
 - [x] Testes: notícias e lucro/prejuízo
 - [x] Persistência pré-programada para banco futuro (sem login/banco agora)
 # Office upgrade
+## Remodelação fiel à imagem
+- [ ] Remodelar salas, recepção, jardim central, café e estações conforme a imagem; sincronizar obstáculos e assentos.
+- [ ] Verificar enquadramento desktop/celular, movimento, controles e dados preservados; registrar handoff.
 ## Trace Office 2.0 — referência enviada
 - [x] Navegação A* com obstáculos e passagem de portas; transições de sentar e levantar.
 - [x] Computadores e interações básicas de reunião/café ligados aos estados, sem inventar resultados financeiros.
