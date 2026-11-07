@@ -139,11 +139,15 @@ function Noticias() {
 function SocialFeed({ now, hydrated, coin, q }: { now: number; hydrated: boolean; coin: string; q: string }) {
   const [cache, setCache] = useState<Record<string, SourceSnapshot>>({});
   const anyFailed = Object.values(cache).some((s) => !s.ok);
-  const { data, isLoading, isError, refetch, isFetching } = useQuery({
+  const [isErr, setIsErr] = useState(false);
+  const { data, isLoading, isError, refetch, isFetching, errorUpdatedAt } = useQuery({
     queryKey: ["social"], queryFn: () => getSocialPosts(), staleTime: 15_000,
-    refetchInterval: anyFailed ? 20_000 : 60_000, // retry failed sources sooner; others keep updating
+    refetchInterval: anyFailed || isErr ? 20_000 : 60_000, retry: 1, // retry failed sources sooner; others keep updating
   });
   useEffect(() => { if (data) setCache((c) => mergeSources(c, data.sources, data.fetchedAt)); }, [data]);
+  useEffect(() => setIsErr(isError), [isError]);
+  // Whole request failed: keep every source's last posts, flagged stale.
+  useEffect(() => { if (errorUpdatedAt) setCache((c) => mergeSources(c, Object.keys(c).map((source) => ({ source, ok: false, posts: [] })), "")); }, [errorUpdatedAt]);
   const sources = Object.values(cache);
   const posts = useMemo(() => {
     const seen = new Set<string>();

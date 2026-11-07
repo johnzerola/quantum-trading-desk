@@ -17,7 +17,7 @@ describe("community cache", () => {
   it("a failure in one source does not touch another", () => {
     const a = mergeSources({}, [{ source: "A", ok: true, posts: [post] }, { source: "B", ok: true, posts: [post] }], "T1");
     const b = mergeSources(a, [{ source: "A", ok: false, posts: [] }, { source: "B", ok: true, posts: [] }], "T2");
-    expect(b.B).toMatchObject({ stale: false, updatedAt: "T2" });
+    expect(b["B"]).toMatchObject({ stale: false, updatedAt: "T2" });
   });
   it("coin and search filters apply", () => {
     expect(matchesFilters("Bitcoin sobe", ["BTC"], "ETH", "")).toBe(false);
