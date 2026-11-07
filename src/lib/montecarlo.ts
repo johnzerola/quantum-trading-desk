@@ -8,6 +8,7 @@ function randn() {
 }
 
 export function estimateParams(candles: Candle[]) {
+  if (candles.length < 2 || candles.some(c => !Number.isFinite(c.close) || c.close <= 0)) throw new Error("Histórico de preços insuficiente ou inválido");
   const rets: number[] = [];
   for (let i = 1; i < candles.length; i++) rets.push(Math.log(candles[i].close / candles[i - 1].close));
   const mu = rets.reduce((a, b) => a + b, 0) / rets.length;
