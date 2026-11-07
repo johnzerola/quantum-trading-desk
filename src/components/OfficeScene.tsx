@@ -120,9 +120,9 @@ export default function OfficeScene(props: Props) {
         for(const a of ordered){const f=figures.get(a.id);if(!f)continue;const summary=f.summary;
           const result=officeResult(summary,p.hideValues);
           f.label.dataset['operating']=String(summary.operating&&Boolean(summary.symbol)&&!summary.closed);
-          const text=`${a.name} · ${f.walking?'Caminhando':summary.operating?'💻 Operando':p.autonomous?ACTIVITY_LABEL[f.mind.activity]:STATUS_LABEL[a.status]}${summary.symbol?'\n'+summary.symbol+' · '+(summary.simulated?'SIMULADO':'BACKEND')+'\n'+(summary.closed?'Última operação · ':'')+result.text:a.id===p.selected?'\nSem operação recebida':''}`;
+          const text=`${a.name} · ${f.walking?'Caminhando':summary.operating?'💻 Operando':p.autonomous?ACTIVITY_LABEL[f.mind.activity]:STATUS_LABEL[a.status]}${!summary.hasPosition?'\n○ Sem posição':''}${summary.symbol?'\n'+summary.symbol+' · '+(summary.simulated?'SIMULADO':'BACKEND')+'\n'+(summary.closed?'Última operação · ':'')+result.text:''}`;
           if(f.label.textContent!==text)f.label.textContent=text;
-          const pnl=result.kind,selected=String(a.id===p.selected);
+          const pnl=summary.hasPosition?result.kind:'neutral',selected=String(a.id===p.selected);
           if(f.label.dataset['pnl']!==pnl)f.label.dataset['pnl']=pnl;
           if(f.label.dataset['selected']!==selected)f.label.dataset['selected']=selected;
           projected.copy(f.group.position);projected.y+=2.65;projected.project(camera);

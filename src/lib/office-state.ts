@@ -14,11 +14,12 @@ export function agentTradeSummary(agent: Agent, operations: Operation[], prices:
   const op = active ?? own.slice().sort((a,b)=>(b.closedAt??b.openedAt??0)-(a.closedAt??a.openedAt??0))[0];
   const mark = op ? prices[op.symbol] : undefined;
   const pnl = op && (op.exit!==undefined || mark!==undefined) ? netPnlOf(op,mark) : null;
-  return { operating: agent.status==='trading' || Boolean(active), symbol: op?.symbol ?? null, pnl, simulated: op?.simulated ?? false, closed: op?.status==='closed', operationId:op?.id, at:op?.closedAt??op?.openedAt };
+  return { hasPosition: Boolean(active), operating: agent.status==='trading' || Boolean(active), symbol: op?.symbol ?? null, pnl, simulated: op?.simulated ?? false, closed: op?.status==='closed', operationId:op?.id, at:op?.closedAt??op?.openedAt };
 }
 export function officeResult(summary:ReturnType<typeof agentTradeSummary>,hideValues=false){
  const pnl=summary.pnl;
- if(pnl===null||!Number.isFinite(pnl))return {kind:'none',text:'Resultado indisponível · aguardando preço'};
+ if(!summary.operationId)return {kind:'neutral',text:'○ Sem posição'};
+ if(pnl===null||!Number.isFinite(pnl))return {kind:'none',text:'◷ Resultado indisponível · aguardando preço'};
  const rounded=Math.round(pnl*100)/100;
  const kind=rounded>0?'profit':rounded<0?'loss':'neutral';
  const value=hideValues?'••••':`${rounded>0?'+':''}${(rounded===0?0:rounded).toFixed(2)} USDT`;

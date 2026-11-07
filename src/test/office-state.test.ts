@@ -8,6 +8,9 @@ describe('Agent operation display',()=>{
  it('shows SOL and profit for an actual open SOL operation',()=>expect(agentTradeSummary(agent,[op],{SOLUSDT:110})).toMatchObject({operating:true,symbol:'SOLUSDT',pnl:20}));
  it('shows loss when SOL falls',()=>expect(agentTradeSummary(agent,[op],{SOLUSDT:90}).pnl).toBe(-20));
  it('does not invent a market price',()=>expect(agentTradeSummary(agent,[op],{}).pnl).toBeNull());
+ it('keeps agents without any position neutral, even with a trading activity status',()=>{const summary=agentTradeSummary({...agent,status:'trading'},[],{});expect(summary.hasPosition).toBe(false);expect(officeResult(summary).kind).toBe('neutral');expect(summary.pnl).toBeNull();});
+ it('does not mistake a closed operation for a current position',()=>{const summary=agentTradeSummary(agent,[{...op,status:'closed',exit:110}],{});expect(summary.hasPosition).toBe(false);expect(summary.closed).toBe(true);expect(summary.pnl).toBe(20);});
+ it('keeps open positions distinct from absent positions when the market price is unavailable',()=>{const summary=agentTradeSummary(agent,[op],{});expect(summary.hasPosition).toBe(true);expect(officeResult(summary).kind).toBe('none');});
  it('assigns an operating agent to the upper-left trading computer chair',()=>expect(tradingSeat(0)).toEqual({x:10,y:17.6}));
  it('classifies LONG net profit and SHORT net loss from the same market price',()=>{expect(officeResult(agentTradeSummary(agent,[{...op,feeIn:1}],{SOLUSDT:110}))).toMatchObject({kind:'profit',text:'▲ Lucro +19.00 USDT líquido'});expect(officeResult(agentTradeSummary(agent,[{...op,side:'SHORT',feeIn:1}],{SOLUSDT:110}))).toMatchObject({kind:'loss',text:'▼ Prejuízo -21.00 USDT líquido'});});
  it('does not label unavailable marks as profit',()=>{expect(officeResult(agentTradeSummary(agent,[op],{})).kind).toBe('none');});
