@@ -22,9 +22,11 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
   const ref = useRef<HTMLDivElement>(null);
   const [last, setLast] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [live, setLive] = useState(false);
 
   useEffect(() => {
     if (!ref.current) return;
+    setLast(null); setError(null); setLive(false);
     let cleanup = () => {};
     let dead = false;
     import("lightweight-charts").then(({ createChart }) => {
@@ -53,6 +55,9 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
         vol.setData(data.map((c) => ({ time: c.time as UTCTimestamp, value: c.volume, color: c.close >= c.open ? bull + "" : bear })));
         setLast(data[data.length - 1]?.close ?? null);
         ws = new WebSocket(klineStream(symbol, interval));
+        ws.onopen = () => { if (!cancelled) setLive(true); };
+        ws.onclose = () => { if (!cancelled) setLive(false); };
+        ws.onerror = () => { if (!cancelled) setLive(false); };
         ws.onmessage = (m) => {
           const k = JSON.parse(m.data).k;
           const t = Math.floor(k.t / 1000) as UTCTimestamp;
@@ -61,14 +66,14 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
           setLast(+k.c);
         };
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => { if (!cancelled) setError(e.message); });
 
     cleanup = () => {
       cancelled = true;
       ws?.close();
       chart.remove();
     };
-    });
+    }).catch((e) => { if (!dead) setError(e instanceof Error ? e.message : "Falha ao carregar gráfico"); });
     return () => { dead = true; cleanup(); };
   }, [symbol, interval, height]);
 
@@ -76,9 +81,9 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
     <div className="relative">
       <div className="absolute left-3 top-2 z-10 font-mono text-sm">
         <span className="text-muted-foreground">{symbol}</span> <span className="text-foreground">{last ? fmt(last) : "…"}</span>
-        <span className="ml-2 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-bull" />
+        <span title={live ? "Binance ao vivo" : "Sem conexão ao vivo"} className={`ml-2 inline-block h-1.5 w-1.5 rounded-full ${live ? "animate-pulse bg-bull" : "bg-muted-foreground"}`} />
       </div>
-      {error && <p className="p-4 text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="pt-10 text-sm text-destructive">{error}</p>}
       <div ref={ref} style={{ height }} />
     </div>
   );

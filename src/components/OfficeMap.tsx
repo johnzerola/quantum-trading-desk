@@ -1,13 +1,16 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { ClientOnly } from "@tanstack/react-router";
 import { Coffee, Move, Pause, Play, Plus, Minus, Users, Crosshair } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { randomPosIn, type Agent, type RoomId } from "@/lib/agents";
 import { useAgentsCtx } from "./AgentsProvider";
+import { fetchTickers } from "@/lib/market";
 const OfficeScene = lazy(() => import("./OfficeScene"));
 
 export function OfficeMap({ agents, selected, onSelect }: { agents: Agent[]; selected?: string; onSelect: (id: string) => void }) {
-  const { moveAgent } = useAgentsCtx();
+  const { moveAgent, operations } = useAgentsCtx();
+  const [prices,setPrices] = useState<Record<string,number>>({});
+  useEffect(()=>{if(!operations.some(o=>o.status==='open'))return;let dead=false;const load=()=>fetchTickers().then(ts=>{if(!dead)setPrices(Object.fromEntries(ts.map(t=>[t.symbol,+t.lastPrice])))}).catch(()=>{});load();const timer=setInterval(load,15000);return()=>{dead=true;clearInterval(timer)};},[operations.length]);
   const [moving, setMoving] = useState(false);
   const [paused, setPaused] = useState(false);
   const [zoom, setZoom] = useState(0);
@@ -23,7 +26,7 @@ export function OfficeMap({ agents, selected, onSelect }: { agents: Agent[]; sel
       </div>
     </div>
     <div className="relative">
-      <ClientOnly fallback={<div className="office-scene flex items-center justify-center text-muted-foreground">Preparando escritório…</div>}><Suspense fallback={<div className="office-scene flex items-center justify-center text-muted-foreground">Preparando escritório…</div>}><OfficeScene agents={agents} selected={selected} onSelect={onSelect} moving={moving} zoom={zoom} paused={paused} onMove={pos => { if(selected) moveAgent(selected,pos); setMoving(false); }} /></Suspense></ClientOnly>
+      <ClientOnly fallback={<div className="office-scene flex items-center justify-center text-muted-foreground">Preparando escritório…</div>}><Suspense fallback={<div className="office-scene flex items-center justify-center text-muted-foreground">Preparando escritório…</div>}><OfficeScene agents={agents} operations={operations} prices={prices} selected={selected} onSelect={onSelect} moving={moving} zoom={zoom} paused={paused} onMove={pos => { if(selected) moveAgent(selected,pos); setMoving(false); }} /></Suspense></ClientOnly>
       <div className="pointer-events-none absolute inset-x-4 top-3 flex justify-between font-mono text-[10px] text-info"><span>PESQUISA & NOTÍCIAS</span><span className="text-bull">SALA DE OPERAÇÃO</span></div>
       <div className="pointer-events-none absolute inset-x-4 bottom-14 flex justify-between font-mono text-[10px] text-primary"><span>LABORATÓRIO DE RISCO</span><span>SALA DE DECISÃO</span></div>
       <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center font-mono text-[10px] text-info">CAFÉ / DESCANSO</div>
