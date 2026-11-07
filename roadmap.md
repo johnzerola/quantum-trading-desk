@@ -18,10 +18,11 @@
 - [x] Persistência pré-programada para banco futuro (sem login/banco agora)
 # Office upgrade
 ## Trace Office 2.0 — referência enviada
-- [ ] Navegação com obstáculos e passagem de portas; transições suaves de aproximação, sentar e levantar.
-- [ ] Computadores e interações de reunião/café ligados aos estados, sem inventar resultados.
-- [ ] Ambiente corporativo inspirado na referência e notificações discretas por eventos.
-- [ ] Testes das regras, verificação desktop/celular e handoff; preservar controles e modos leves.
+- [x] Navegação A* com obstáculos e passagem de portas; transições de sentar e levantar.
+- [x] Computadores e interações básicas de reunião/café ligados aos estados, sem inventar resultados financeiros.
+- [x] Melhorias do ambiente inspirado na referência, placas, superfícies e notificações por eventos; não é reprodução integral da imagem.
+- [x] Testes das regras, verificação desktop/celular e handoff; preservar controles e modos leves.
+- [ ] Modelos GLB animados da direção semi-cartoon: fontes CC0 consultadas bloquearam acesso (Kenney 403 e poly.pizza challenge); personagens procedurais provisórios preservados.
 - [x] Reduce office rendering and label-update overhead; verified walking, pause/resume, zoom and navigation on desktop/mobile.
 - [x] Build interactive 3D office with walking characters, opening doors and idle lounge.
 - [x] Add external-backend task delegation, conversations and operation results; disconnected actions are demonstrations.
