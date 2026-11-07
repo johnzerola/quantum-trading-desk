@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { STATUS_LABEL, type Agent, type Operation, type AgentEvent } from '@/lib/agents';
 
 import { agentTradeSummary, officeResult, reserveSeat, type OfficeSeat } from '@/lib/office-state';
-import { officeRoute, nearestWalkable, clearSegment, approachingDoor, type Point } from '@/lib/office-navigation';
+import { officeRoute, nearestWalkable, clearSegment, approachingDoor, yieldPoint, shouldYield, type Point } from '@/lib/office-navigation';
 import { initialAnimation, stepAnimation, turnToward, movementSpeed, canAdvance, type AnimationMind } from '@/lib/office-animation';
 import { ACTIVITY_LABEL, activityRoom, decide, initialMind, pointIn, type Mind } from '@/lib/autonomy';
 import { QUALITY, type Quality } from '@/lib/performance';
@@ -95,7 +95,7 @@ export default function OfficeScene(props: Props) {
           const current={x:f.group.position.x*5+50,y:f.group.position.z*6+50};const door=approachingDoor(current);const doorReady=door<0||doors[door]?.group.rotation.y>1.2;
           const next=f.group.position.clone().add(movement.normalize().multiplyScalar(Math.min(dt*movementSpeed(f.route.length>2?1:distance,angle),distance)));
           const nextPoint={x:next.x*5+50,y:next.z*6+50};const others=[...figures.values()].filter(o=>o!==f&&o.animation.seated===0).map(o=>({x:o.group.position.x*5+50,y:o.group.position.z*6+50}));
-          if(distance<.03&&clearSegment(current,{x:target.x*5+50,y:target.z*6+50})){f.group.position.copy(target);f.route.shift();f.blockedFor=0;}else if(doorReady&&clearSegment(current,nextPoint)&&canAdvance(current,nextPoint,others)){walking=true;f.group.position.copy(next);f.blockedFor=0;}else if(doorReady){f.blockedFor+=dt;if(f.blockedFor>1.2){const detour=officeRoute(current,destination,others);if(detour.length)f.route=detour.map(world);f.blockedFor=0;}}}
+          if(distance<.03&&clearSegment(current,{x:target.x*5+50,y:target.z*6+50})){f.group.position.copy(target);f.route.shift();f.blockedFor=0;}else if(doorReady&&clearSegment(current,nextPoint)&&canAdvance(current,nextPoint,others)){walking=true;f.group.position.copy(next);f.blockedFor=0;}else if(doorReady){f.blockedFor+=dt;if(f.blockedFor>.8){const near=[...figures.entries()].filter(([,o])=>o!==f&&o.animation.seated===0&&Math.hypot(o.group.position.x*5+50-nextPoint.x,(o.group.position.z*6+50-nextPoint.y)*5/6)<4).map(([id])=>id);const detour=officeRoute(current,destination,others);const side=detour.length&&f.blockedFor<2?null:(shouldYield(id,near)||f.blockedFor>3?yieldPoint(current,nextPoint,others):null);if(side){const rest=officeRoute(side,destination);f.route=[world(side),...rest.map(world)];f.blockedFor=0;}else if(detour.length&&f.blockedFor<2){f.route=detour.map(world);f.blockedFor=.81;}}}}
         f.walking=walking;const seated=f.animation.seated>.99;
         if(f.seat&&!wantsMove&&(arrived||f.animation.seated>0)&&!p.paused){f.group.userData['seatedAt']=f.seat;const at=world(f.seat.approachPoint).lerp(world(f.seat.seatPoint),f.animation.seated);f.group.position.copy(at);if(!p.paused)f.group.rotation.y=turnToward(f.group.rotation.y,f.seat.facing,dt);}
         if(!p.paused&&activity==='coffee'&&!f.coffeeDone&&!wantsMove&&arrived&&f.animation.elapsed>2){f.coffeeDone=true;f.cup.visible=true;}
