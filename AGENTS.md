@@ -49,3 +49,5 @@ use the editor.
 - Share the tracked analysis asset through PrefsProvider across office, market and simulation; include it in explicit research tasks, never overwrite received operation assets.
 - Monte Carlo uses mean log-return without a second variance correction and supports IID historical-return bootstrap; keep the path count in montecarlo.ts and research references in research-catalog.ts, separate from connected engines and measured agent results.
 - AI coding agents (Codex, Claude Code, Hermes) read docs/ai/ for context and log each finished task as a docs/ai/handoffs/*.md entry, which Integração renders; style comes only from docs/DESIGN-SYSTEM.md tokens.
+
+- Keep room/furniture coordinates in office-layout.ts, shared by office-environment.ts and navigation, so visual remodelling cannot desynchronize obstacle paths and seats. Load the CC0 civilian character once through office-character.ts and clone its skeleton per agent; never attach combat props or animations.

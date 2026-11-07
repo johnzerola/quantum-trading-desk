@@ -25,7 +25,10 @@ Imagens geradas ou enviadas: `src/assets/` (ponteiros `.asset.json` para CDN). R
 
 | Arquivo | Onde aparece | Origem |
 |---|---|---|
-| — | — | — |
+| `models/office-agent.glb.asset.json` | Personagens articulados do escritório | Quaternius Male Suit, CC0 |
 
 ## Textos
 Português do Brasil, frases curtas. Toda simulação diz "simulada"/"demonstração"; nunca prometa lucro.
+
+## Ambiente Trace Office 2.0
+A imagem enviada orienta apenas o escritório 3D: madeira clara, vidro com caixilhos escuros, paredes claras, iluminação quente, sofá amarelo e poltronas coral. Tokens `--scene-*` em styles.css; as telas financeiras preservam o tema atual. Salas e móveis compartilham coordenadas com a navegação.
