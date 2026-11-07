@@ -37,3 +37,4 @@ use the editor.
 - Keep office rendering low-power: share geometry/materials, cap pixel density and frame cadence, suspend hidden/offscreen rendering, and batch label layout separately from animation to reduce browser/GPU load.
 - Keep render quality presets in src/lib/performance.ts and agent autonomy decisions in src/lib/autonomy.ts (pure, tested); the scene only reads them, and remounts on quality change because antialias cannot change live.
 - User display preferences (quality, autonomy, hidden values) live in PrefsProvider, read from localStorage only in useEffect to avoid hydration mismatches.
+- The office summary is a createServerFn calling the AI Gateway SDK with descriptive-only instructions; it never recommends or executes trades and labels its source as backend or demo.

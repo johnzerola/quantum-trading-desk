@@ -9,3 +9,4 @@
 - [x] Test Market charts and complete Monte Carlo without real orders; fixed stale errors, connection indicator and reset/discard state.
 - [ ] Connect official X market news with source/time and access requirements; connection card declined.
 - [x] Improve office decoration and animation: seated typing agents, received asset/P&L above characters, explicit DEMO labels and uncluttered mobile labels.- [x] Economy render mode, Nubank/Apple-style visual refresh, mobile bottom nav, hide-values toggle, keyboard shortcuts, autonomous agents with operating balloons.
+- [x] On-demand AI office summary (descriptive only, real vs demo labelled); refreshed typography, icons, bars and buttons; Mercado/Notícias/Monte Carlo/Integração cards match the office.
