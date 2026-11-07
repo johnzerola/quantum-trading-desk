@@ -10,7 +10,8 @@ function cssVar(name: string) {
   el.remove();
   const cv = document.createElement("canvas");
   cv.width = cv.height = 1;
-  const ctx = cv.getContext("2d")!;
+  const ctx = cv.getContext("2d");
+  if (!ctx) throw new Error("Canvas indisponível");
   ctx.fillStyle = c;
   ctx.fillRect(0, 0, 1, 1);
   const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;

@@ -23,16 +23,17 @@ export function TopBar() {
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
-      <div className="flex items-center gap-6 px-4 py-2.5">
+      <div className="flex flex-wrap items-center gap-3 px-4 py-2.5">
         <Link to="/" className="flex items-center gap-2 font-mono text-sm font-bold tracking-widest text-primary">
           <span className="inline-block h-2.5 w-2.5 rounded-sm bg-primary glow-primary" /> TRADE//OFFICE
         </Link>
-        <nav className="flex gap-1">
+        <nav className="order-3 flex w-full gap-1 overflow-x-auto md:order-none md:w-auto">
           {NAV.map((n) => (
             <Link
               key={n.to}
               to={n.to}
-              className="rounded px-3 py-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              preload="intent"
+              className="shrink-0 rounded px-3 py-1.5 font-mono text-xs uppercase text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               activeProps={{ className: "bg-accent text-primary" }}
               activeOptions={{ exact: true }}
             >
