@@ -40,6 +40,7 @@ function ago(date: string, now: number) {
 function Meta({ n, now, hydrated }: { n: NewsItem; now: number; hydrated: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs">
+      <span className="rounded-full bg-primary px-2 py-0.5 font-semibold text-primary-foreground">Notícia</span>
       <span className="font-semibold text-primary">{n.source}</span>
       {hydrated && n.date && <time dateTime={n.date} title={new Date(n.date).toLocaleString("pt-BR")} className="text-muted-foreground tabular">{ago(n.date, now)}</time>}
       {n.coins.map((c) => <span key={c} className="rounded-full bg-accent px-2 py-0.5 font-semibold text-accent-foreground">{c}</span>)}
