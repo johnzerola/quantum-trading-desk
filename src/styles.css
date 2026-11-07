@@ -100,7 +100,9 @@
 .office-workspace { border: 1px solid var(--border); background: var(--background); border-radius: 6px; overflow: hidden; }
 .office-scene { position: relative; width: 100%; height: 510px; overflow: hidden; touch-action: none; }
 .office-scene canvas { display: block; }
-.office-agent-label { position:absolute; top:0; left:0; pointer-events:none; font-family:var(--font-mono); font-size:9px; padding:3px 5px; white-space:nowrap; color:var(--foreground); background:color-mix(in oklab,var(--background) 88%,transparent); border-radius:3px; border:1px solid var(--border); }
+.office-agent-label { position:absolute; top:0; left:0; pointer-events:none; font-family:var(--font-mono); font-size:9px; padding:3px 5px; white-space:pre; color:var(--foreground); background:color-mix(in oklab,var(--background) 88%,transparent); border-radius:3px; border:1px solid var(--border); }
+.office-agent-label[data-pnl="profit"] { border-color:var(--bull); }
+.office-agent-label[data-pnl="loss"] { border-color:var(--bear); }
 .office-agent-label[data-selected="true"] { color:var(--primary); border-color:var(--primary); }
 @media (max-width: 640px) { .office-scene { height:390px; } .office-agent-label {font-size:8px;} }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:0.01ms !important; transition-duration:0.01ms !important; } }
