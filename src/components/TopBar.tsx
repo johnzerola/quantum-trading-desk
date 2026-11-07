@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Building2, CandlestickChart, Eye, EyeOff, Newspaper, Plug, Shuffle, Zap } from "lucide-react";
+import { Building2, CandlestickChart, Eye, EyeOff, Newspaper, Plug, Shuffle, Zap, Wallet } from "lucide-react";
 import { fetchTickers, type Ticker } from "@/lib/market";
 import { QUALITY_LABEL } from "@/lib/performance";
 import { useAgentsCtx } from "./AgentsProvider";
@@ -11,6 +11,7 @@ const NAV = [
   { to: "/mercado", label: "Mercado", icon: CandlestickChart },
   { to: "/noticias", label: "Notícias", icon: Newspaper },
   { to: "/simulacao", label: "Monte Carlo", icon: Shuffle },
+  { to: "/carteira", label: "Carteira", icon: Wallet },
   { to: "/integracao", label: "Integração", icon: Plug },
 ] as const;
 
