@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { CryptoChart } from "@/components/CryptoChart";
 import { SYMBOLS, type Interval } from "@/lib/market";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/mercado")({
   head: () => ({
@@ -24,15 +25,15 @@ function Mercado() {
     <main className="space-y-4 p-4">
       <div className="flex flex-wrap gap-2 font-mono text-xs">
         {SYMBOLS.map((s) => (
-          <button key={s} onClick={() => setSymbol(s)} className={`rounded border px-3 py-1.5 ${s === symbol ? "border-primary text-primary" : "text-muted-foreground"}`}>
+          <Button size="sm" variant="outline" aria-pressed={s === symbol} key={s} onClick={() => setSymbol(s)} className={s === symbol ? "border-primary text-primary" : "text-muted-foreground"}>
             {s.replace("USDT", "")}
-          </button>
+          </Button>
         ))}
         <span className="mx-2 w-px bg-border" />
         {(["1m", "15m", "1h", "4h", "1d"] as Interval[]).map((i) => (
-          <button key={i} onClick={() => setInterval_(i)} className={`rounded border px-3 py-1.5 ${i === interval ? "border-primary text-primary" : "text-muted-foreground"}`}>
+          <Button size="sm" variant="outline" aria-pressed={i === interval} key={i} onClick={() => setInterval_(i)} className={i === interval ? "border-primary text-primary" : "text-muted-foreground"}>
             {i}
-          </button>
+          </Button>
         ))}
       </div>
       <div className="panel p-2"><CryptoChart symbol={symbol} interval={interval} height={520} /></div>

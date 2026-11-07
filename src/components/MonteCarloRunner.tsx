@@ -29,12 +29,13 @@ export function MonteCarloRunner() {
   const [paths, setPaths] = useState<number[][]>([]);
   const [stats, setStats] = useState<ReturnType<typeof summarize> & { last: number } | null>(null);
   const finals = useRef<number[]>([]);
+  const reset = () => { setPhase("idle"); setStats(null); setPaths([]); setProgress(0); setStep(0); setError(""); finals.current = []; };
 
   const run = async () => {
     setError("");
     try {
     setPhase("running"); setStep(0); setProgress(0); setPaths([]); setStats(null); finals.current = [];
-    setStatus("news", "researching", `Sentimento ${symbol}`);
+    setStatus("quant", "analyzing", `Histórico ${symbol}`);
     await new Promise((r) => setTimeout(r, 700));
     setStep(1); setStatus("tech", "analyzing", `Indicadores ${symbol}`);
     const candles = await fetchKlines(symbol, interval, 500);
@@ -55,13 +56,13 @@ export function MonteCarloRunner() {
     }
     setStep(4); setStatus("risk", "analyzing", "VaR 95%");
     await new Promise((r) => setTimeout(r, 600));
-    setStep(5); setStatus("ceo", "meeting", "Votação");
+    setStep(5); setStatus("ceo", "meeting", "Aguardando sua decisão");
     await new Promise((r) => setTimeout(r, 700));
     const s = summarize(finals.current, last);
     setStats({ ...s, last });
     pushEvent({ agentId: "quant", kind: "signal", message: `MC ${symbol}: P(alta)=${(s.probUp * 100).toFixed(1)}% · VaR95=${(s.var95 * 100).toFixed(2)}%` });
     setPhase("done");
-    } catch (e) { setError(e instanceof Error ? e.message : "Falha na análise"); setPhase("idle"); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Falha na análise"); setPhase("idle"); setPaths([]); setProgress(0); }
   };
 
   const confirm = async (side: "LONG" | "SHORT") => {
@@ -89,19 +90,19 @@ export function MonteCarloRunner() {
         <p className="panel-title">Parâmetros</p>
         <label className="block space-y-1 text-sm">
           <span className="text-muted-foreground">Ativo</span>
-          <select disabled={phase === "running" || phase === "submitting"} value={symbol} onChange={(e) => { setSymbol(e.target.value); setPhase("idle"); setStats(null); }} className="w-full rounded border bg-input/30 px-2 py-1.5 font-mono">
+          <select disabled={phase === "running" || phase === "submitting"} value={symbol} onChange={(e) => { setSymbol(e.target.value); reset(); }} className="w-full rounded border bg-input/30 px-2 py-1.5 font-mono">
             {SYMBOLS.map((s) => <option key={s}>{s}</option>)}
           </select>
         </label>
         <label className="block space-y-1 text-sm">
           <span className="text-muted-foreground">Tempo gráfico</span>
-          <select disabled={phase === "running" || phase === "submitting"} value={interval} onChange={(e) => { setInterval_(e.target.value as Interval); setPhase("idle"); setStats(null); }} className="w-full rounded border bg-input/30 px-2 py-1.5 font-mono">
+          <select disabled={phase === "running" || phase === "submitting"} value={interval} onChange={(e) => { setInterval_(e.target.value as Interval); reset(); }} className="w-full rounded border bg-input/30 px-2 py-1.5 font-mono">
             {(["15m", "1h", "4h", "1d"] as Interval[]).map((s) => <option key={s}>{s}</option>)}
           </select>
         </label>
         <label className="block space-y-1 text-sm">
           <span className="text-muted-foreground">Horizonte (candles): {horizon}</span>
-          <input disabled={phase === "running" || phase === "submitting"} type="range" min={6} max={96} value={horizon} onChange={(e) => { setHorizon(+e.target.value); setPhase("idle"); setStats(null); }} className="w-full accent-primary" />
+          <input disabled={phase === "running" || phase === "submitting"} type="range" min={6} max={96} value={horizon} onChange={(e) => { setHorizon(+e.target.value); reset(); }} className="w-full accent-primary" />
         </label>
         <Button
           onClick={run}
@@ -163,7 +164,7 @@ export function MonteCarloRunner() {
               <div className="flex flex-wrap gap-3">
                 <Button variant="outline" onClick={() => confirm("LONG")} className="flex-1 border-bull text-bull"><Check />Confirmar LONG</Button>
                 <Button variant="outline" onClick={() => confirm("SHORT")} className="flex-1 border-bear text-bear"><Check />Confirmar SHORT</Button>
-                <Button size="icon" variant="ghost" title="Descartar análise" aria-label="Descartar análise" onClick={() => { setPhase("idle"); setStats(null); }}><X /></Button>
+                <Button size="icon" variant="ghost" title="Descartar análise" aria-label="Descartar análise" onClick={reset}><X /></Button>
               </div>
             ) : phase === "sent" ? (
               <p role="status" className="font-mono text-sm text-bull">{API_URL ? "✓ Ordem enviada ao Executor." : "✓ Ordem de demonstração registrada · 1 unidade, sem dinheiro real."}</p>
