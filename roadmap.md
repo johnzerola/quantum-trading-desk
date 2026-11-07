@@ -1,10 +1,10 @@
 # Roadmap — rodada "sistema de trade completo (sem Cloud)"
 ## Faixas, acompanhamento e análise
-- [ ] Faixas contínuas, manchetes recolhidas após um tempo e ambas ocultas ao rolar; permitir reabrir.
-- [ ] Escolher criptoativo no escritório e compartilhar contexto com Mercado/Monte Carlo sem fabricar operações.
-- [ ] Monte Carlo com 10.000 caminhos, revisão matemática e testes.
-- [ ] Referências gratuitas verificadas, comparação de motores/agentes sem promessas de rentabilidade.
-- [ ] Verificação no navegador e handoff.
+- [x] Faixas contínuas, manchetes recolhidas após um tempo e ambas ocultas ao rolar; permitir reabrir.
+- [x] Escolher criptoativo no escritório e compartilhar contexto com Mercado/Monte Carlo sem fabricar operações.
+- [x] Monte Carlo com 10.000 caminhos, revisão matemática e testes.
+- [x] Referências gratuitas verificadas, comparação de motores/agentes sem promessas de rentabilidade.
+- [x] Verificação no navegador e handoff.
 - [x] Reddit: limitações visíveis na interface, cache preservado, Mastodon independente
 - [x] Placar dos agentes (acerto, lucro acumulado, maior queda)
 - [x] Controle de risco obrigatório (tamanho máx., perda máx. do dia, trava de emergência)
