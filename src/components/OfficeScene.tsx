@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { STATUS_LABEL, type Agent, type Operation, type AgentEvent } from '@/lib/agents';
 
 import { agentTradeSummary, officeResult, officePosition, reserveSeat, type OfficeSeat } from '@/lib/office-state';
-import { officeRoute, nearestWalkable, clearSegment, approachingDoor, yieldPoint, shouldYield, type Point } from '@/lib/office-navigation';
+import { officeRoute, nearestWalkable, clearSegment, approachingDoor, yieldRoute, shouldYield, type Point } from '@/lib/office-navigation';
 import { initialAnimation, stepAnimation, turnToward, movementSpeed, smoothSpeed, canAdvance, type AnimationMind } from '@/lib/office-animation';
 import { ACTIVITY_LABEL, activityRoom, decide, initialMind, pointIn, type Mind } from '@/lib/autonomy';
 import { QUALITY, type Quality } from '@/lib/performance';
@@ -105,8 +105,8 @@ export default function OfficeScene(props: Props) {
               const near=[...figures.entries()].filter(([,o])=>o!==f&&o.animation.seated===0&&Math.hypot(o.group.position.x*5+50-nextPoint.x,(o.group.position.z*6+50-nextPoint.y)*5/6)<4).map(([id])=>id);
               const blocker=figures.get(near.slice().sort()[0]??'');
               const passage=blocker?[blocker.group.position,...blocker.route].map(v=>({x:v.x*5+50,y:v.z*6+50})):[];
-              const side=shouldYield(a.id,near)?yieldPoint(current,nextPoint,others,undefined,passage):null;
-              if(side&&canAdvance(current,side,others)){f.yieldingTo=near.slice().sort()[0]??null;f.route=[world(side)];f.blockedFor=0;}
+              const retreat=shouldYield(a.id,near)?yieldRoute(current,nextPoint,others,passage):[];
+              if(retreat.length){f.yieldingTo=near.slice().sort()[0]??null;f.route=retreat.map(world);f.blockedFor=0;}
               else if(f.blockedFor>1.5&&f.blockedFor<1.5+dt){const detour=officeRoute(current,destination,others);if(detour.length)f.route=detour.map(world);}
             }
           }

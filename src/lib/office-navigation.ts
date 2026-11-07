@@ -71,5 +71,19 @@ export function yieldPoint(current:Point,next:Point,others:Point[],obstacles=OFF
    if(outsidePassage&&clearSegment(current,q,obstacles)&&others.every(o=>Math.hypot(q.x-o.x,(q.y-o.y)*5/6)>=3.2))return q;}}
  return null;
 }
+/** A tight doorway may require backing around a corner before stepping aside. */
+export function yieldRoute(current:Point,next:Point,others:Point[],passage:Point[]):Point[]{
+ const direct=yieldPoint(current,next,others,undefined,passage);
+ if(direct)return [direct];
+ for(const r of [6,10,14,18])for(let i=0;i<16;i++){
+  const angle=i*Math.PI/8,q={x:current.x+Math.cos(angle)*r,y:current.y+Math.sin(angle)*r*6/5};
+  if(!walkable(q)||approachingDoor(q)>=0||!yieldPoint(q,q,others,undefined,passage))continue;
+  // Point must itself be outside the entire reserved passage.
+  const margin=passage.every((p,i)=>{const prev=passage[i-1]??p,dx=p.x-prev.x,dy=(p.y-prev.y)*5/6,ox=q.x-prev.x,oy=(q.y-prev.y)*5/6,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,(ox*dx+oy*dy)/l)):0;return Math.hypot(ox-dx*t,oy-dy*t)>=3.5;});
+  if(!margin)continue;
+  const route=officeRoute(current,q,others);if(route.length)return route;
+ }
+ return [];
+}
 /** Right of way: only the lower-priority agent of a jammed pair yields, so they never both step aside forever. */
 export function shouldYield(id:string,blockerIds:string[]){return blockerIds.some(b=>b<id);}
