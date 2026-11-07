@@ -17,6 +17,10 @@
 - [x] Testes: notícias e lucro/prejuízo
 - [x] Persistência pré-programada para banco futuro (sem login/banco agora)
 # Office upgrade
+## Identidade dos personagens e resultado
+- [x] Diferenciar personagens com roupas, proporções e acessórios, preservando modelo compartilhado.
+- [x] Destacar resultados líquidos de operações abertas, sem inventar números; testes positivo, negativo, zero e sem preço passaram.
+- [x] Validar no navegador desktop/celular com operações isoladas e registrar handoff.
 ## Remodelação fiel à imagem
 - [x] Remodelar salas, recepção, jardim central, café e estações inspirado na imagem; sincronizar obstáculos e assentos.
 - [x] Verificar enquadramento desktop/celular, movimento, controles e dados preservados; registrar handoff.

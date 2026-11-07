@@ -51,3 +51,5 @@ use the editor.
 - AI coding agents (Codex, Claude Code, Hermes) read docs/ai/ for context and log each finished task as a docs/ai/handoffs/*.md entry, which Integração renders; style comes only from docs/DESIGN-SYSTEM.md tokens.
 
 - Keep room/furniture coordinates in office-layout.ts, shared by office-environment.ts and navigation, so visual remodelling cannot desynchronize obstacle paths and seats. Load the CC0 civilian character once through office-character.ts and clone its skeleton per agent; never attach combat props or animations.
+
+- Keep stable agent appearance profiles in agent-appearance.ts and clone only customized GLB materials per character, leaving shared source materials untouched; operation label state uses officeResult in office-state.ts to preserve net costs and unavailable-price handling.
