@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { STATUS_LABEL, type Agent, type Operation, type AgentEvent } from '@/lib/agents';
 
 import { agentTradeSummary, officeResult, reserveSeat, type OfficeSeat } from '@/lib/office-state';
-import { officeRoute, nearestWalkable, approachingDoor, type Point } from '@/lib/office-navigation';
+import { officeRoute, nearestWalkable, clearSegment, approachingDoor, type Point } from '@/lib/office-navigation';
 import { initialAnimation, stepAnimation, turnToward, movementSpeed, canAdvance, type AnimationMind } from '@/lib/office-animation';
 import { ACTIVITY_LABEL, activityRoom, decide, initialMind, pointIn, type Mind } from '@/lib/autonomy';
 import { QUALITY, type Quality } from '@/lib/performance';
@@ -40,7 +40,7 @@ export default function OfficeScene(props: Props) {
     const staticGroups=new Map<THREE.Material,THREE.Mesh[]>();
     for(const object of scene.children){if(object instanceof THREE.Mesh&&object!==floor&&object!==coffeeLight&&!Array.isArray(object.material)){const list=staticGroups.get(object.material)??[];list.push(object);staticGroups.set(object.material,list);}}
     for(const [mat,meshes]of staticGroups){if(meshes.length<2)continue;const copies=meshes.map(mesh=>{mesh.updateMatrix();return mesh.geometry.clone().applyMatrix4(mesh.matrix);});const merged=mergeGeometries(copies);copies.forEach(g=>g.dispose());if(merged){geometries.push(merged);scene.add(new THREE.Mesh(merged,mat));meshes.forEach(m=>scene.remove(m));}}
-    type Figure = {group:THREE.Group; head:THREE.Mesh; cup:THREE.Mesh; legs:THREE.Mesh[]; arms:THREE.Mesh[]; body:THREE.Group; label:HTMLDivElement; bubble:HTMLDivElement; notices:{text:string;kind:string}[]; noticeUntil:number; seen:Set<string>; animation:AnimationMind; route:THREE.Vector3[]; target:string; accent:THREE.Mesh; summary:ReturnType<typeof agentTradeSummary>; destination:Agent['pos']; walking:boolean; mind:Mind; wander:Agent['pos']|null; seat:OfficeSeat|null; taskKey:string; coffeeDone:boolean; avatar?:ReturnType<Awaited<ReturnType<typeof loadOfficeCharacter>>['create']>};
+    type Figure = {group:THREE.Group; head:THREE.Mesh; cup:THREE.Mesh; legs:THREE.Mesh[]; arms:THREE.Mesh[]; body:THREE.Group; label:HTMLDivElement; bubble:HTMLDivElement; notices:{text:string;kind:string}[]; noticeUntil:number; seen:Set<string>; animation:AnimationMind; route:THREE.Vector3[]; target:string; accent:THREE.Mesh; summary:ReturnType<typeof agentTradeSummary>; destination:Agent['pos']; walking:boolean; blockedFor:number; mind:Mind; wander:Agent['pos']|null; seat:OfficeSeat|null; taskKey:string; coffeeDone:boolean; avatar?:ReturnType<Awaited<ReturnType<typeof loadOfficeCharacter>>['create']>};
     const occupiedSeats=new Map<string,string>();
     const figures = new Map<string,Figure>(); let previous=performance.now(),frame=0,oldZoom=latest.current.zoom,lastLabels=0,lastThink=0;
     let previousAgents:Agent[]|undefined, previousOperations:Operation[]|undefined, previousPrices:Record<string,number>|undefined;
@@ -53,7 +53,7 @@ export default function OfficeScene(props: Props) {
       const body=new THREE.Group();group.add(body);const head=new THREE.Mesh();const arms:THREE.Mesh[]=[],legs:THREE.Mesh[]=[];
       const cup=new THREE.Mesh();cup.visible=false;const accent=box(.85,.025,.65,0,.01,0,'primary',group);
       const label=document.createElement('div');label.className='office-agent-label';label.dataset['agentId']=a.id;host.append(label);const bubble=document.createElement('div');bubble.className='office-notice';host.append(bubble);
-      const f:Figure={group,head,cup,body,arms,legs,label,bubble,notices:[],noticeUntil:0,seen:new Set(),animation:initialAnimation(),route:[],target:'',accent,summary:agentTradeSummary(a,[],{}),destination:a.pos,walking:false,mind:initialMind(),wander:null,seat:null,taskKey:'',coffeeDone:false};
+      const f:Figure={group,head,cup,body,arms,legs,label,bubble,notices:[],noticeUntil:0,seen:new Set(),animation:initialAnimation(),route:[],target:'',accent,summary:agentTradeSummary(a,[],{}),destination:a.pos,walking:false,blockedFor:0,mind:initialMind(),wander:null,seat:null,taskKey:'',coffeeDone:false};
       if(latest.current.autonomous){const home=activityRoom(a,'work');if(home!=='corridor'&&home!=='reception'){const seat=reserveSeat(a.id,home,occupiedSeats);if(seat){group.position.copy(world(seat.approachPoint));group.rotation.y=seat.facing;f.seat=seat;}}}
       if(character)f.avatar=character.create(body,a.id,colors);figures.set(a.id,f);
     }
@@ -78,24 +78,25 @@ export default function OfficeScene(props: Props) {
       for(const a of p.agents){const f=figures.get(a.id);if(!f)continue;const summary=f.summary;
         if(think&&p.autonomous&&!p.paused){const next=decide(a,f.mind,now,summary.operating,Math.random);if(next.activity!==f.mind.activity||!f.wander){f.wander=nearestWalkable(pointIn(activityRoom(a,next.activity),Math.random));f.coffeeDone=false;}f.mind=next;}
         const activity=p.autonomous?f.mind.activity:'chat';
-        const room=summary.operating?'trading':activity==='work'?activityRoom(a,'work'):activity==='meeting'?'meeting':activity==='rest'||activity==='coffee'&&f.coffeeDone?'lounge':null;
+        const room=summary.operating?'trading':!p.autonomous?null:activity==='work'?activityRoom(a,'work'):activity==='meeting'?'meeting':activity==='rest'||activity==='coffee'&&f.coffeeDone?'lounge':null;
         f.seat=room&&room!=='corridor'&&room!=='reception'?reserveSeat(a.id,room,occupiedSeats)??null:null;
         if(!room)for(const [id,owner]of occupiedSeats)if(owner===a.id)occupiedSeats.delete(id);
-        f.destination=f.seat?.approachPoint??(activity==='coffee'&&!f.coffeeDone?{x:90,y:90}:p.autonomous&&f.wander?f.wander:nearestWalkable(a.pos));const destination=f.destination;
+        f.destination=f.seat?.approachPoint??(activity==='coffee'&&!f.coffeeDone?{x:86,y:79}:p.autonomous&&f.wander?f.wander:nearestWalkable(a.pos));const destination=nearestWalkable(f.destination);
         const key=`${destination.x},${destination.y}`;
         const previousSeat=f.group.userData['seatedAt'] as OfficeSeat|undefined;
-        if(key!==f.target&&f.animation.seated>0&&previousSeat)f.group.position.copy(world(previousSeat.exitPoint).lerp(world(previousSeat.seatPoint),f.animation.seated));
-        if(key!==f.target&&f.animation.seated<.01){const from={x:f.group.position.x*5+50,y:f.group.position.z*6+50};f.route=officeRoute(from,destination).map(world);f.target=key;}
+        if(key!==f.target&&f.animation.seated===0){const from={x:f.group.position.x*5+50,y:f.group.position.z*6+50};f.route=officeRoute(from,destination).map(world);f.target=key;}
         const target=f.route[0];let walking=false;
         const wantsMove=key!==f.target||f.route.length>0;
-        if(!p.paused)f.animation=stepAnimation(f.animation,dt,wantsMove,!!f.seat&&!wantsMove,activity==='meeting'||room==='meeting'?'meeting':activity==='rest'||activity==='coffee'&&f.coffeeDone?'break':activity==='coffee'?'coffee':'work');
+        const arrived=Math.hypot(f.group.position.x-world(destination).x,f.group.position.z-world(destination).z)<.04;
+        if(!p.paused)f.animation=stepAnimation(f.animation,dt,wantsMove,!!f.seat&&!wantsMove&&(arrived||f.animation.seated>0),activity==='meeting'||room==='meeting'?'meeting':activity==='rest'||activity==='coffee'&&f.coffeeDone?'break':activity==='coffee'?'coffee':'work');
+        if(!p.paused&&key!==f.target&&previousSeat){f.group.position.copy(world(previousSeat.exitPoint).lerp(world(previousSeat.seatPoint),f.animation.seated));if(f.animation.seated===0)delete f.group.userData['seatedAt'];}
         if(target&&!p.paused&&f.animation.seated===0){movement.copy(target).sub(f.group.position);const distance=movement.length();const direction=Math.atan2(movement.x,movement.z);const angle=Math.atan2(Math.sin(direction-f.group.rotation.y),Math.cos(direction-f.group.rotation.y));f.group.rotation.y=turnToward(f.group.rotation.y,direction,dt);
           const current={x:f.group.position.x*5+50,y:f.group.position.z*6+50};const door=approachingDoor(current);const doorReady=door<0||doors[door]?.group.rotation.y>1.2;
           const next=f.group.position.clone().add(movement.normalize().multiplyScalar(Math.min(dt*movementSpeed(f.route.length>2?1:distance,angle),distance)));
           const nextPoint={x:next.x*5+50,y:next.z*6+50};const others=[...figures.values()].filter(o=>o!==f&&o.animation.seated===0).map(o=>({x:o.group.position.x*5+50,y:o.group.position.z*6+50}));
-          if(distance<.03){f.group.position.copy(target);f.route.shift();}else if(doorReady&&canAdvance(current,nextPoint,others)){walking=true;f.group.position.copy(next);}}
+          if(distance<.03&&clearSegment(current,{x:target.x*5+50,y:target.z*6+50})){f.group.position.copy(target);f.route.shift();f.blockedFor=0;}else if(doorReady&&clearSegment(current,nextPoint)&&canAdvance(current,nextPoint,others)){walking=true;f.group.position.copy(next);f.blockedFor=0;}else if(doorReady){f.blockedFor+=dt;if(f.blockedFor>1.2){const detour=officeRoute(current,destination,others);if(detour.length)f.route=detour.map(world);f.blockedFor=0;}}}
         f.walking=walking;const seated=f.animation.seated>.99;
-        if(f.seat&&!wantsMove){f.group.userData['seatedAt']=f.seat;const at=world(f.seat.approachPoint).lerp(world(f.seat.seatPoint),f.animation.seated);f.group.position.copy(at);if(!p.paused)f.group.rotation.y=turnToward(f.group.rotation.y,f.seat.facing,dt);}
+        if(f.seat&&!wantsMove&&(arrived||f.animation.seated>0)&&!p.paused){f.group.userData['seatedAt']=f.seat;const at=world(f.seat.approachPoint).lerp(world(f.seat.seatPoint),f.animation.seated);f.group.position.copy(at);if(!p.paused)f.group.rotation.y=turnToward(f.group.rotation.y,f.seat.facing,dt);}
         if(!p.paused&&activity==='coffee'&&!f.coffeeDone&&!wantsMove&&f.animation.elapsed>2){f.coffeeDone=true;f.cup.visible=true;}
         f.body.position.y=0;f.avatar?.update(dt,f.animation,walking,p.paused);
         f.head.rotation.y=reduced||p.paused?0:Math.sin(now*.001)*.08;
@@ -144,7 +145,7 @@ export default function OfficeScene(props: Props) {
       if(think){coffeeLight.visible=[...figures.values()].some(f=>f.animation.state==='INTERACTING');for(const [key,screen]of screens){const [x,z]=key.split(',').map(Number);const occupant=[...figures.entries()].find(([,f])=>f.seat&&Math.abs((f.seat.seatPoint.x-50)/5-x)<.1&&Math.abs((f.seat.seatPoint.y-50)/6-(z+1.1))<.1);const a=p.agents.find(a=>a.id===occupant?.[0]);const signature=`${a?.id}:${a?.task}:${p.connected}`;if(signature===screen.owner)continue;screen.owner=signature;const ctx=screen.ctx;ctx.fillStyle=colors['background'].getStyle();ctx.fillRect(0,0,256,160);ctx.fillStyle=colors['foreground'].getStyle();ctx.font='18px monospace';ctx.fillText(a?.name??'Estação livre',10,24);ctx.font='12px monospace';ctx.fillStyle=colors['info'].getStyle();ctx.fillText(p.connected?'BACKEND':'DEMONSTRAÇÃO',10,44);if(a){ctx.fillStyle=colors['foreground'].getStyle();const task=a.task;for(let i=0;i<3;i++)ctx.fillText(task.slice(i*27,(i+1)*27),10,72+i*22);ctx.fillStyle=colors['primary'].getStyle();ctx.fillText(a.status==='trading'?'Monitorando mercado':/cod|program|desenvolv/i.test(task)?'</> Desenvolvimento':a.status==='researching'?'Pesquisa / fontes':'Análise quantitativa',10,148);}screen.texture.needsUpdate=true;}}
       renderer.render(scene,camera);if(character&&host.dataset['sceneReady']!=='1')host.dataset['sceneReady']='1';
     }frame=requestAnimationFrame(animate);
-    if(import.meta.env.DEV){const debug={get state(){return [...figures.entries()].map(([id,f])=>({id,state:f.animation.state,seat:f.seat?.id,pos:{x:f.group.position.x*5+50,y:f.group.position.z*6+50},route:f.route.length}));},get render(){return renderer.info.render;}};(window as unknown as {__office?:typeof debug}).__office=debug;}
+    if(import.meta.env.DEV){const debug={get state(){return [...figures.entries()].map(([id,f])=>({id,state:f.animation.state,seat:f.seat?.id,pos:{x:f.group.position.x*5+50,y:f.group.position.z*6+50},route:f.route.length,destination:f.destination,walkable:clearSegment({x:f.group.position.x*5+50,y:f.group.position.z*6+50},{x:f.group.position.x*5+50,y:f.group.position.z*6+50}),seated:f.animation.seated}));},get render(){return renderer.info.render;}};(window as unknown as {__office?:typeof debug}).__office=debug;}
     return()=>{disposed=true;figures.forEach(f=>f.avatar?.dispose());character?.dispose();cancelAnimationFrame(frame);resize.disconnect();visibility.disconnect();controls.dispose();sceneTextures.forEach(t=>t.dispose());renderer.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());figures.forEach(f=>{f.label.remove();f.bubble.remove();});renderer.domElement.remove();if(import.meta.env.DEV)delete (window as unknown as {__office?:unknown}).__office;};
   },[]);
   return <div ref={mount} className="office-scene" />;
