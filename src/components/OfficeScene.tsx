@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { STATUS_LABEL, walkingRoute, type Agent } from '@/lib/agents';
 
-type Props = { agents: Agent[]; selected?: string; onSelect: (id: string) => void; onMove: (pos: {x:number;y:number}) => void; moving: boolean; zoom: number; paused: boolean };
+type Props = { agents: Agent[]; selected?: string | undefined; onSelect: (id: string) => void; onMove: (pos: {x:number;y:number}) => void; moving: boolean; zoom: number; paused: boolean };
 const world = (p: {x:number;y:number}) => new THREE.Vector3((p.x - 50) / 5, 0, (p.y - 50) / 6);
 export default function OfficeScene(props: Props) {
   const mount = useRef<HTMLDivElement>(null);
