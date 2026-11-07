@@ -1,13 +1,17 @@
-export type RoomId = "research" | "trading" | "risk" | "meeting" | "corridor" | "lounge";
+export type RoomId = "research" | "trading" | "risk" | "meeting" | "corridor" | "lounge" | "development" | "quant" | "quality" | "reception";
 export type AgentStatus = "idle" | "researching" | "analyzing" | "simulating" | "trading" | "meeting";
 
 export const ROOMS: Record<RoomId, { label: string; x: [number, number]; y: [number, number] }> = {
-  research: { label: "Pesquisa & Notícias", x: [12, 38], y: [14, 40] },
-  trading: { label: "Mesa de Trade", x: [62, 88], y: [14, 40] },
-  risk: { label: "Laboratório de Risco", x: [12, 38], y: [58, 86] },
-  meeting: { label: "Sala de Decisão", x: [64, 86], y: [62, 86] },
-  corridor: { label: "Corredor", x: [46, 54], y: [20, 80] },
-  lounge: { label: "Descanso", x: [40, 60], y: [88, 96] },
+  research: { label: "Pesquisa & Notícias", x: [7, 32], y: [47, 63] },
+  trading: { label: "Trading & Operações", x: [7, 32], y: [10, 32] },
+  development: { label: "Desenvolvimento & Automação", x: [38, 66], y: [10, 32] },
+  risk: { label: "Laboratório de Risco", x: [69, 80], y: [47, 63] },
+  quant: { label: "Quant & Modelagem", x: [86, 97], y: [47, 63] },
+  quality: { label: "Controle de Qualidade", x: [17, 46], y: [83, 100] },
+  reception: { label: "Recepção", x: [3, 10], y: [83, 100] },
+  meeting: { label: "Sala de Decisão", x: [75, 96], y: [12, 32] },
+  corridor: { label: "Jardim central", x: [39, 59], y: [44, 65] },
+  lounge: { label: "Lounge & Café", x: [60, 96], y: [81, 105] },
 };
 
 export const STATUS_ROOM: Record<AgentStatus, RoomId> = {
