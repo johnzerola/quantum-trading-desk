@@ -24,11 +24,12 @@ export const summarizeOffice = createServerFn({ method: "POST" })
         instructions: INSTRUCTIONS,
         input: `Fonte: ${data.source}\nAgentes:\n${JSON.stringify(data.agents)}\nMensagens recentes:\n${JSON.stringify(data.events)}`,
       });
-      const text = (res.output ?? [])
-        .flatMap((o) => ("content" in o && Array.isArray(o.content) ? o.content : []))
-        .map((c: { type?: string; text?: string }) => (c.type === "output_text" ? c.text ?? "" : ""))
-        .join("")
-        .trim();
+      let text = "";
+      for (const o of res.output ?? []) {
+        if (o.type !== "message") continue;
+        for (const c of o.content) if (c.type === "output_text") text += c.text;
+      }
+      text = text.trim();
       if (!text) return { summary: null, error: "A IA não retornou um resumo." };
       return { summary: text, error: null };
     } catch (e) {
