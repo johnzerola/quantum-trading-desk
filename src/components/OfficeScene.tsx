@@ -4,8 +4,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { STATUS_LABEL, type Agent, type Operation, type AgentEvent } from '@/lib/agents';
 
-import { agentTradeSummary, officeResult, reserveSeat, type OfficeSeat } from '@/lib/office-state';
-import { officeRoute, nearestWalkable, clearSegment, approachingDoor, yieldPoint, shouldYield, type Point } from '@/lib/office-navigation';
+import { agentTradeSummary, officeResult, officePosition, reserveSeat, type OfficeSeat } from '@/lib/office-state';
+import { officeRoute, nearestWalkable, clearSegment, approachingDoor, yieldRoute, shouldYield, type Point } from '@/lib/office-navigation';
 import { initialAnimation, stepAnimation, turnToward, movementSpeed, smoothSpeed, canAdvance, type AnimationMind } from '@/lib/office-animation';
 import { ACTIVITY_LABEL, activityRoom, decide, initialMind, pointIn, type Mind } from '@/lib/autonomy';
 import { QUALITY, type Quality } from '@/lib/performance';
@@ -40,8 +40,9 @@ export default function OfficeScene(props: Props) {
     const staticGroups=new Map<THREE.Material,THREE.Mesh[]>();
     for(const object of scene.children){if(object instanceof THREE.Mesh&&object!==floor&&object!==coffeeLight&&!Array.isArray(object.material)){const list=staticGroups.get(object.material)??[];list.push(object);staticGroups.set(object.material,list);}}
     for(const [mat,meshes]of staticGroups){if(meshes.length<2)continue;const copies=meshes.map(mesh=>{mesh.updateMatrix();return mesh.geometry.clone().applyMatrix4(mesh.matrix);});const merged=mergeGeometries(copies);copies.forEach(g=>g.dispose());if(merged){geometries.push(merged);scene.add(new THREE.Mesh(merged,mat));meshes.forEach(m=>scene.remove(m));}}
-    type Figure = {group:THREE.Group; head:THREE.Mesh; cup:THREE.Mesh; legs:THREE.Mesh[]; arms:THREE.Mesh[]; body:THREE.Group; label:HTMLDivElement; bubble:HTMLDivElement; notices:{text:string;kind:string}[]; noticeUntil:number; seen:Set<string>; animation:AnimationMind; route:THREE.Vector3[]; target:string; accent:THREE.Mesh; summary:ReturnType<typeof agentTradeSummary>; destination:Agent['pos']; walking:boolean; speed:number; blockedFor:number; mind:Mind; wander:Agent['pos']|null; seat:OfficeSeat|null; taskKey:string; coffeeDone:boolean; avatar?:ReturnType<Awaited<ReturnType<typeof loadOfficeCharacter>>['create']>};
+    type Figure = {group:THREE.Group; head:THREE.Mesh; cup:THREE.Mesh; legs:THREE.Mesh[]; arms:THREE.Mesh[]; body:THREE.Group; label:HTMLDivElement; bubble:HTMLDivElement; notices:{text:string;kind:string}[]; noticeUntil:number; seen:Set<string>; animation:AnimationMind; route:THREE.Vector3[]; target:string; accent:THREE.Mesh; summary:ReturnType<typeof agentTradeSummary>; destination:Agent['pos']; walking:boolean; speed:number; blockedFor:number; yieldingTo:string|null; mind:Mind; wander:Agent['pos']|null; seat:OfficeSeat|null; taskKey:string; coffeeDone:boolean; avatar?:ReturnType<Awaited<ReturnType<typeof loadOfficeCharacter>>['create']>};
     const occupiedSeats=new Map<string,string>();
+    const testRoutes=new Map<string,{from:Point;to:Point}>();
     const figures = new Map<string,Figure>(); let previous=performance.now(),frame=0,oldZoom=latest.current.zoom,lastLabels=0,lastThink=0;
     let previousAgents:Agent[]|undefined, previousOperations:Operation[]|undefined, previousPrices:Record<string,number>|undefined;
     let inView=true; const visibility=new IntersectionObserver(entries=>{inView=entries[0]?.isIntersecting??false;});visibility.observe(host);
@@ -52,8 +53,8 @@ export default function OfficeScene(props: Props) {
       const group=new THREE.Group();group.position.copy(world(nearestWalkable(a.pos)));group.userData['agentId']=a.id;scene.add(group);
       const body=new THREE.Group();group.add(body);const head=new THREE.Mesh();const arms:THREE.Mesh[]=[],legs:THREE.Mesh[]=[];
       const cup=new THREE.Mesh();cup.visible=false;const accent=box(.85,.025,.65,0,.01,0,'primary',group);
-      const label=document.createElement('div');label.className='office-agent-label';label.dataset['agentId']=a.id;host.append(label);const bubble=document.createElement('div');bubble.className='office-notice';host.append(bubble);
-      const f:Figure={group,head,cup,body,arms,legs,label,bubble,notices:[],noticeUntil:0,seen:new Set(),animation:initialAnimation(),route:[],target:'',accent,summary:agentTradeSummary(a,[],{}),destination:a.pos,walking:false,speed:0,blockedFor:0,mind:initialMind(),wander:null,seat:null,taskKey:'',coffeeDone:false};
+      const label=document.createElement('div');label.className='office-agent-label';label.dataset['agentId']=a.id;for(const name of ['name','activity','position','market','result']){const line=document.createElement('span');line.className=`office-label-${name}`;label.append(line);}host.append(label);const bubble=document.createElement('div');bubble.className='office-notice';host.append(bubble);
+      const f:Figure={group,head,cup,body,arms,legs,label,bubble,notices:[],noticeUntil:0,seen:new Set(),animation:initialAnimation(),route:[],target:'',accent,summary:agentTradeSummary(a,[],{}),destination:a.pos,walking:false,speed:0,blockedFor:0,yieldingTo:null,mind:initialMind(),wander:null,seat:null,taskKey:'',coffeeDone:false};
       if(latest.current.autonomous){const home=activityRoom(a,'work');if(home!=='corridor'&&home!=='reception'){const seat=reserveSeat(a.id,home,occupiedSeats);if(seat){group.position.copy(world(seat.approachPoint));group.rotation.y=seat.facing;f.seat=seat;}}}
       if(character)f.avatar=character.create(body,a.id,colors);figures.set(a.id,f);
     }
@@ -76,16 +77,17 @@ export default function OfficeScene(props: Props) {
       }
       const think=now-lastThink>1000; if(think) lastThink=now;
       for(const a of p.agents){const f=figures.get(a.id);if(!f)continue;const summary=f.summary;
-        if(think&&p.autonomous&&!p.paused){const next=decide(a,f.mind,now,summary.operating,Math.random);if(next.activity!==f.mind.activity||!f.wander){f.wander=nearestWalkable(pointIn(activityRoom(a,next.activity),Math.random));f.coffeeDone=false;}f.mind=next;}
-        const activity=p.autonomous?f.mind.activity:'chat';
+        if(think&&p.autonomous&&!p.paused&&!testRoutes.has(a.id)){const next=decide(a,f.mind,now,summary.operating,Math.random);if(next.activity!==f.mind.activity||!f.wander){f.wander=nearestWalkable(pointIn(activityRoom(a,next.activity),Math.random));f.coffeeDone=false;}f.mind=next;}
+        const fixture=testRoutes.get(a.id);const activity=fixture?'chat':p.autonomous?f.mind.activity:'chat';
         const previousSeat=f.group.userData['seatedAt'] as OfficeSeat|undefined;
         const leavingSeat=f.animation.seated>0?previousSeat?.id:undefined;
-        const room=summary.operating?'trading':!p.autonomous?null:activity==='work'?activityRoom(a,'work'):activity==='meeting'?'meeting':activity==='rest'||activity==='coffee'&&f.coffeeDone?'lounge':null;
+        const room=fixture?null:summary.operating?'trading':!p.autonomous?null:activity==='work'?activityRoom(a,'work'):activity==='meeting'?'meeting':activity==='rest'||activity==='coffee'&&f.coffeeDone?'lounge':null;
         f.seat=room&&room!=='corridor'&&room!=='reception'?reserveSeat(a.id,room,occupiedSeats,leavingSeat)??null:null;
         if(!room)for(const [id,owner]of occupiedSeats)if(owner===a.id&&id!==leavingSeat)occupiedSeats.delete(id);
-        f.destination=f.seat?.approachPoint??(activity==='coffee'&&!f.coffeeDone?{x:86,y:79}:p.autonomous&&f.wander?f.wander:nearestWalkable(a.pos));const destination=nearestWalkable(f.destination);
+        f.destination=fixture?.to??f.seat?.approachPoint??(activity==='coffee'&&!f.coffeeDone?{x:86,y:79}:p.autonomous&&f.wander?f.wander:nearestWalkable(a.pos));const destination=nearestWalkable(f.destination);
         const key=`${destination.x},${destination.y}`;
-        if(key!==f.target&&f.animation.seated===0){const from={x:f.group.position.x*5+50,y:f.group.position.z*6+50};f.route=officeRoute(from,destination).map(world);f.target=key;}
+        if(f.yieldingTo&&!f.route.length){const blocker=figures.get(f.yieldingTo);if(!blocker||f.group.position.distanceTo(blocker.group.position)>1.6||!blocker.route.length){f.yieldingTo=null;f.target='';}}
+        if(key!==f.target&&f.animation.seated===0&&!f.yieldingTo){const from={x:f.group.position.x*5+50,y:f.group.position.z*6+50};f.route=officeRoute(from,destination).map(world);f.target=key;}
         const target=f.route[0];let walking=false;
         const wantsMove=key!==f.target||f.route.length>0;
         const arrived=Math.hypot(f.group.position.x-world(destination).x,f.group.position.z-world(destination).z)<.04;
@@ -97,8 +99,19 @@ export default function OfficeScene(props: Props) {
           f.speed=smoothSpeed(f.speed,movementSpeed(remaining,angle),dt);
           const next=f.group.position.clone().add(movement.normalize().multiplyScalar(Math.min(dt*f.speed,distance)));
           const nextPoint={x:next.x*5+50,y:next.z*6+50};const others=[...figures.values()].filter(o=>o!==f&&o.animation.seated===0).map(o=>({x:o.group.position.x*5+50,y:o.group.position.z*6+50}));
-          if(distance<.03&&clearSegment(current,{x:target.x*5+50,y:target.z*6+50})){f.group.position.copy(target);f.route.shift();f.blockedFor=0;}else if(doorReady&&clearSegment(current,nextPoint)&&canAdvance(current,nextPoint,others)){walking=true;f.group.position.copy(next);f.blockedFor=0;}else if(doorReady){f.blockedFor+=dt;if(f.blockedFor>.8){const near=[...figures.entries()].filter(([,o])=>o!==f&&o.animation.seated===0&&Math.hypot(o.group.position.x*5+50-nextPoint.x,(o.group.position.z*6+50-nextPoint.y)*5/6)<4).map(([id])=>id);const detour=officeRoute(current,destination,others);const side=detour.length&&f.blockedFor<2?null:(shouldYield(a.id,near)||f.blockedFor>3?yieldPoint(current,nextPoint,others):null);if(side){const rest=officeRoute(side,destination);f.route=[world(side),...rest.map(world)];f.blockedFor=0;}else if(detour.length&&f.blockedFor<2){f.route=detour.map(world);f.blockedFor=.81;}}}}
-        f.walking=walking;const seated=f.animation.seated>.99;
+          if(distance<.03&&clearSegment(current,{x:target.x*5+50,y:target.z*6+50})&&canAdvance(current,{x:target.x*5+50,y:target.z*6+50},others)){f.group.position.copy(target);f.route.shift();f.blockedFor=0;}else if(doorReady&&clearSegment(current,nextPoint)&&canAdvance(current,nextPoint,others)){walking=true;f.group.position.copy(next);f.blockedFor=0;}else if(doorReady){
+            f.blockedFor+=dt;
+            if(f.blockedFor>.8&&!f.yieldingTo){
+              const near=[...figures.entries()].filter(([,o])=>o!==f&&o.animation.seated===0&&Math.hypot(o.group.position.x*5+50-nextPoint.x,(o.group.position.z*6+50-nextPoint.y)*5/6)<4).map(([id])=>id);
+              const blocker=figures.get(near.slice().sort()[0]??'');
+              const passage=blocker?[blocker.group.position,...blocker.route].map(v=>({x:v.x*5+50,y:v.z*6+50})):[];
+              const retreat=shouldYield(a.id,near)?yieldRoute(current,nextPoint,others,passage):[];
+              if(retreat.length){f.yieldingTo=near.slice().sort()[0]??null;f.route=retreat.map(world);f.blockedFor=0;}
+              else if(f.blockedFor>1.5&&f.blockedFor<1.5+dt){const detour=officeRoute(current,destination,others);if(detour.length)f.route=detour.map(world);}
+            }
+          }
+        }
+        f.walking=walking;if(!walking&&f.animation.state==='WALKING')f.animation={...f.animation,state:'IDLE'};const seated=f.animation.seated>.99;
         if(f.seat&&!wantsMove&&(arrived||f.animation.seated>0)&&!p.paused){f.group.userData['seatedAt']=f.seat;const at=world(f.seat.approachPoint).lerp(world(f.seat.seatPoint),f.animation.seated);f.group.position.copy(at);if(!p.paused)f.group.rotation.y=turnToward(f.group.rotation.y,f.seat.facing,dt);}
         if(!p.paused&&activity==='coffee'&&!f.coffeeDone&&!wantsMove&&arrived&&f.animation.elapsed>2){f.coffeeDone=true;f.cup.visible=true;}
         if(!walking&&!p.paused)f.speed=smoothSpeed(f.speed,0,dt);
@@ -125,8 +138,9 @@ export default function OfficeScene(props: Props) {
         for(const a of ordered){const f=figures.get(a.id);if(!f)continue;const summary=f.summary;
           const result=officeResult(summary,p.hideValues);
           f.label.dataset['operating']=String(summary.operating&&Boolean(summary.symbol)&&!summary.closed);
-          const text=`${a.name} · ${f.walking?'Caminhando':summary.operating?'💻 Operando':p.autonomous?ACTIVITY_LABEL[f.mind.activity]:STATUS_LABEL[a.status]}${!summary.hasPosition?'\n○ Sem posição':''}${summary.symbol?'\n'+summary.symbol+' · '+(summary.simulated?'SIMULADO':'BACKEND')+'\n'+(summary.closed?'Última operação · ':'')+result.text:''}`;
-          if(f.label.textContent!==text)f.label.textContent=text;
+          const activity=f.yieldingTo?'⇄ Dando passagem':f.blockedFor>.25?'◷ Aguardando passagem':f.walking?'↗ Caminhando':summary.hasPosition?'▣ Operando':p.autonomous?ACTIVITY_LABEL[f.mind.activity]:STATUS_LABEL[a.status]==='Operando'?'Monitorando mercado':STATUS_LABEL[a.status];
+          const lines=[a.name,activity,officePosition(summary),summary.symbol?`${summary.symbol.replace('USDT','')}/USDT · ${summary.simulated?'SIMULADO':'BACKEND'}`:'',summary.symbol?`${summary.closed?'Última operação · ':''}${result.text}`:''];
+          Array.from(f.label.children).forEach((line,i)=>{const text=lines[i]??'';if(line.textContent!==text)line.textContent=text;});
           const pnl=summary.hasPosition?result.kind:'neutral',selected=String(a.id===p.selected);
           if(f.label.dataset['pnl']!==pnl)f.label.dataset['pnl']=pnl;
           if(f.label.dataset['selected']!==selected)f.label.dataset['selected']=selected;
@@ -139,7 +153,7 @@ export default function OfficeScene(props: Props) {
           x=Math.max(w/2+4,Math.min(width-w/2-4,x));y=Math.max(h+4,Math.min(height-4,y));
           const operating=label.dataset['operating']==='true';
           const overlapsAt=(yy:number)=>occupied.some(r=>x-w/2<r.x+r.w+4&&x+w/2+4>r.x&&yy-h<r.y+r.h+4&&yy+4>r.y);
-          if(operating){for(let i=0;i<6&&overlapsAt(y);i++)y=Math.max(h+4,y-h-6);}
+          if(operating||selected){const anchorX=x,anchorY=y;let found=false;for(const yy of [anchorY,...occupied.flatMap(r=>[r.y-6,r.y+r.h+h+6]),h+4,height-4]){for(const xx of [anchorX,w/2+4,width-w/2-4]){x=Math.max(w/2+4,Math.min(width-w/2-4,xx));const candidate=Math.max(h+4,Math.min(height-4,yy));if(!overlapsAt(candidate)){y=candidate;found=true;break;}}if(found)break;}}
           const overlaps=overlapsAt(y);
           if(!overlaps||selected||operating)occupied.push({x:x-w/2,y:y-h,w,h});
           return {label,transform:`translate(-50%,-100%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`,visibility:overlaps&&!selected&&!operating?'hidden':'visible'};});
@@ -149,7 +163,7 @@ export default function OfficeScene(props: Props) {
       if(think){coffeeLight.visible=[...figures.values()].some(f=>f.animation.state==='INTERACTING');for(const [key,screen]of screens){const [x,z]=key.split(',').map(Number);const occupant=[...figures.entries()].find(([,f])=>f.seat&&Math.abs((f.seat.seatPoint.x-50)/5-x)<.1&&Math.abs((f.seat.seatPoint.y-50)/6-(z+1.1))<.1);const a=p.agents.find(a=>a.id===occupant?.[0]);const signature=`${a?.id}:${a?.task}:${p.connected}`;if(signature===screen.owner)continue;screen.owner=signature;const ctx=screen.ctx;ctx.fillStyle=colors['background'].getStyle();ctx.fillRect(0,0,256,160);ctx.fillStyle=colors['foreground'].getStyle();ctx.font='18px monospace';ctx.fillText(a?.name??'Estação livre',10,24);ctx.font='12px monospace';ctx.fillStyle=colors['info'].getStyle();ctx.fillText(p.connected?'BACKEND':'DEMONSTRAÇÃO',10,44);if(a){ctx.fillStyle=colors['foreground'].getStyle();const task=a.task;for(let i=0;i<3;i++)ctx.fillText(task.slice(i*27,(i+1)*27),10,72+i*22);ctx.fillStyle=colors['primary'].getStyle();ctx.fillText(a.status==='trading'?'Monitorando mercado':/cod|program|desenvolv/i.test(task)?'</> Desenvolvimento':a.status==='researching'?'Pesquisa / fontes':'Análise quantitativa',10,148);}screen.texture.needsUpdate=true;}}
       renderer.render(scene,camera);if(character&&host.dataset['sceneReady']!=='1')host.dataset['sceneReady']='1';
     }frame=requestAnimationFrame(animate);
-    if(import.meta.env.DEV){const debug={get state(){return [...figures.entries()].map(([id,f])=>({id,state:f.animation.state,seat:f.seat?.id,pos:{x:f.group.position.x*5+50,y:f.group.position.z*6+50},heading:f.group.rotation.y,speed:f.speed,route:f.route.length,destination:f.destination,walkable:clearSegment({x:f.group.position.x*5+50,y:f.group.position.z*6+50},{x:f.group.position.x*5+50,y:f.group.position.z*6+50}),seated:f.animation.seated}));},get render(){return renderer.info.render;}};(window as unknown as {__office?:typeof debug}).__office=debug;}
+    if(import.meta.env.DEV){const debug={get state(){return [...figures.entries()].map(([id,f])=>({id,state:f.animation.state,seat:f.seat?.id,pos:{x:f.group.position.x*5+50,y:f.group.position.z*6+50},heading:f.group.rotation.y,speed:f.speed,route:f.route.length,destination:f.destination,walkable:clearSegment({x:f.group.position.x*5+50,y:f.group.position.z*6+50},{x:f.group.position.x*5+50,y:f.group.position.z*6+50}),seated:f.animation.seated,yieldingTo:f.yieldingTo,blockedFor:f.blockedFor}));},scenario(routes:{id:string;from:Point;to:Point}[]){testRoutes.clear();for(const route of routes){const f=figures.get(route.id);if(!f||!clearSegment(route.from,route.from)||!clearSegment(route.to,route.to))throw Error('Invalid office fixture');for(const [seat,owner]of occupiedSeats)if(owner===route.id)occupiedSeats.delete(seat);f.group.position.copy(world(route.from));f.animation=initialAnimation();f.route=[];f.seat=null;f.target='';f.yieldingTo=null;f.blockedFor=0;delete f.group.userData['seatedAt'];testRoutes.set(route.id,route);}},clearScenario(){testRoutes.clear();for(const f of figures.values()){f.target='';f.yieldingTo=null;}},get render(){return renderer.info.render;}};(window as unknown as {__office?:typeof debug}).__office=debug;}
     return()=>{disposed=true;figures.forEach(f=>f.avatar?.dispose());character?.dispose();cancelAnimationFrame(frame);resize.disconnect();visibility.disconnect();controls.dispose();sceneTextures.forEach(t=>t.dispose());renderer.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());figures.forEach(f=>{f.label.remove();f.bubble.remove();});renderer.domElement.remove();if(import.meta.env.DEV)delete (window as unknown as {__office?:unknown}).__office;};
   },[]);
   return <div ref={mount} className="office-scene" />;

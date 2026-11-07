@@ -34,3 +34,4 @@ Português do Brasil, frases curtas. Toda simulação diz "simulada"/"demonstra�
 A imagem enviada orienta apenas o escritório 3D: madeira clara, vidro com caixilhos escuros, paredes claras, iluminação quente, sofá amarelo e poltronas coral. Tokens `--scene-*` em styles.css; as telas financeiras preservam o tema atual. Salas e móveis compartilham coordenadas com a navegação.
 
 Personagens: perfis individuais em agent-appearance.ts, cores semânticas `--agent-*` (líder azul, repórter coral, pesquisador mostarda, técnico ciano, quant violeta, risco verde-petróleo e executor claro), acessórios leves e proporções distintas. Lucro/prejuízo continuam exclusivamente `--bull`/`--bear`, sem confundir cor da roupa com resultado.
+Rótulos: nome em destaque, atividade secundária, posição separada por linha; ativo e origem acompanham o resultado líquido com ▲/▼. Sem posição permanece neutro; resultado encerrado é “Última operação”, sem colorir a exposição atual.

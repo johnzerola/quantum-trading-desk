@@ -127,15 +127,25 @@
 .office-scene { position: relative; width: 100%; height: 610px; overflow: hidden; touch-action: none; }
 .office-scene canvas { display: block; }
 .office-agent-label { position:absolute; top:0; left:0; pointer-events:none; font-family:var(--font-sans); font-weight:600; font-size:10px; line-height:1.35; padding:4px 8px; white-space:pre-line; max-width:220px; text-align:center; color:var(--foreground); background:color-mix(in oklab,var(--card) 90%,transparent); border-radius:6px; border:1px solid var(--border); box-shadow:var(--shadow-soft); }
-.office-agent-label[data-pnl="profit"] { border-color:var(--bull); color:var(--bull); }
-.office-agent-label[data-pnl="loss"] { border-color:var(--bear); color:var(--bear); }
+.office-agent-label > span { display:block; }
+.office-label-name { font-size:11px; font-weight:800; color:var(--foreground); }
+.office-label-activity { color:var(--muted-foreground); font-size:9px; font-weight:500; }
+.office-label-position { margin-top:3px; border-top:1px solid var(--border); padding-top:3px; color:var(--muted-foreground); }
+.office-label-market:empty,.office-label-result:empty { display:none; }
+.office-label-market { margin-top:3px; font-family:var(--font-mono); font-size:9px; color:var(--foreground); }
+.office-label-result { font-variant-numeric:tabular-nums; font-weight:700; }
+.office-agent-label[data-pnl="profit"] { border-color:var(--bull); }
+.office-agent-label[data-pnl="loss"] { border-color:var(--bear); }
+.office-agent-label[data-pnl="profit"] .office-label-result { color:var(--bull); }
+.office-agent-label[data-pnl="loss"] .office-label-result { color:var(--bear); }
+.office-agent-label[data-operating="false"] .office-label-result { color:var(--muted-foreground); font-size:9px; }
 .office-agent-label[data-selected="true"] { outline:1px solid var(--primary); outline-offset:2px; }
 .office-agent-label[data-operating="true"] { z-index:3; font-size:11px; background:var(--card); border-width:2px; }
 .office-agent-label[data-pnl="neutral"] { color:var(--foreground); }
 .office-notice { position:absolute; top:0; left:0; pointer-events:none; max-width:220px; white-space:pre-line; text-align:center; font-size:10px; line-height:1.4; color:var(--info); background:var(--card); border:1px solid var(--border); border-radius:8px; padding:5px 8px; opacity:0; }
 .office-notice[data-kind="profit"] { color:var(--bull); border-color:var(--bull); }
 .office-notice[data-kind="loss"] { color:var(--bear); border-color:var(--bear); }
-@media (max-width: 640px) { .office-scene { height:390px; } .office-agent-label {font-size:8px;} }
+@media (max-width: 640px) { .office-scene { height:390px; } .office-agent-label {font-size:9px; padding:3px 5px; max-width:175px;} .office-label-name {font-size:10px;} }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:0.01ms !important; transition-duration:0.01ms !important; } }
 
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
