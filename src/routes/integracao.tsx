@@ -29,7 +29,29 @@ const MCPS = [
   ["CoinGecko MCP", "Dados de mercado direto para seus agentes"],
   ["Brave Search MCP", "Busca web com plano gratuito"],
 ];
-const REPOS = ["Vibe-Trading", "FinceptTerminal", "TauricResearch/TradingAgents", "Self-improving AI trading machine"];
+const REPOS = [
+  ["freqtrade/freqtrade", "Bot cripto com backtest e otimização (56k ⭐)"],
+  ["HKUDS/Vibe-Trading", "Agente pessoal de trade (38k ⭐)"],
+  ["Fincept-Corporation/FinceptTerminal", "Terminal de análise de mercado (34k ⭐)"],
+  ["OpenByteInc/QuantDinger", "Sistema de trade com agentes, MCP, paper/live e risco (14k ⭐)"],
+  ["polakowo/vectorbt", "Milhares de backtests rápidos — ótimo par para Monte Carlo (10k ⭐)"],
+  ["atilaahmettaner/tradingview-mcp", "MCP de análise técnica e screeners (5k ⭐)"],
+  ["paperswithbacktest/awesome-systematic-trading", "Lista curada de estratégias e bibliotecas (15k ⭐)"],
+];
+const CLIS = [
+  ["Codex CLI / Claude Code / Hermes", "Leem AGENTS.md e docs/ai/ (banco de contexto). Ao terminar, gravam um handoff que aparece abaixo."],
+  ["Economia de tokens", "Contexto curto em docs/ai/CONTEXT.md, regras em funções testadas e handoffs de 5 linhas em vez de reler o chat."],
+  ["MCPs sugeridos", "GitHub MCP, Context7 (docs), tradingview-mcp, Brave/Exa (pesquisa), CoinGecko."],
+];
+
+interface Handoff { agent: string; date: string; title: string; status: string; body: string }
+const HANDOFFS: Handoff[] = Object.entries(import.meta.glob("/docs/ai/handoffs/*.md", { query: "?raw", import: "default", eager: true }) as Record<string, string>)
+  .map(([, raw]) => {
+    const m = raw.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+    const meta = Object.fromEntries((m?.[1] ?? "").split("\n").map((l) => { const [k, ...v] = l.split(":"); return [k!.trim(), v.join(":").replace(/#.*$/, "").trim()]; }));
+    return { agent: meta["agent"] ?? "?", date: meta["date"] ?? "", title: meta["title"] ?? "Sem título", status: meta["status"] ?? "done", body: (m?.[2] ?? raw).trim() };
+  })
+  .sort((a, b) => b.date.localeCompare(a.date));
 
 const SAMPLE = `{ "type": "agent_status", "agentId": "tech", "status": "analyzing", "task": "RSI 4h" }
 { "type": "event", "agentId": "ceo", "toAgentId": "web", "kind": "info", "message": "Pesquisar ETFs" }
@@ -53,10 +75,21 @@ function Integracao() {
       </section>
       <List title="APIs gratuitas" items={APIS} />
       <List title="MCPs para pesquisa" items={MCPS} />
-      <section className="panel p-5">
-        <p className="panel-title mb-2">Inspirações</p>
-        <p className="text-sm text-muted-foreground">{REPOS.join(" · ")} — layout tipo terminal, agentes com papéis (analista, risco, trader) e feedback de acertos para auto-melhoria.</p>
+      <List title="Codex, Claude Code, CLIs e MCPs" items={CLIS} />
+      <section className="panel space-y-3 p-5" aria-label="Diário das IAs">
+        <p className="panel-title">Diário das IAs (handoffs)</p>
+        <p className="text-xs text-muted-foreground">Cada IA que termina uma tarefa grava um resumo em docs/ai/handoffs/. Lido do repositório — não é inventado.</p>
+        <ol className="space-y-3">
+          {HANDOFFS.map((h) => (
+            <li key={h.date + h.title} className="rounded-2xl bg-muted p-4">
+              <p className="flex flex-wrap items-center gap-2 text-xs"><span className="rounded-full bg-primary/15 px-2 py-0.5 font-semibold text-primary">{h.agent}</span><span className="text-muted-foreground tabular">{h.date}</span><span className={h.status === "done" ? "text-bull" : h.status === "blocked" ? "text-bear" : "text-muted-foreground"}>{h.status === "done" ? "concluído" : h.status === "blocked" ? "bloqueado" : "parcial"}</span></p>
+              <p className="mt-1 font-semibold">{h.title}</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-muted-foreground">{h.body.split("\n").filter((l) => l.startsWith("- ")).map((l) => <li key={l}>{l.slice(2)}</li>)}</ul>
+            </li>
+          ))}
+        </ol>
       </section>
+      <List title="Repositórios úteis (consultados no GitHub)" items={REPOS} />
     </main>
   );
 }

@@ -30,3 +30,27 @@ create table if not exists feed_cache (
   failures int not null default 0
 );
 -- Enable row level security and per-user policies on paper_operations and risk_limits when activating.
+
+-- Banco de contexto das IAs e de assets de design (pré-programado, não aplicado)
+create table if not exists ai_handoffs (
+  id uuid primary key default gen_random_uuid(),
+  agent text not null check (agent in ('codex','claude-code','hermes','lovable','humano')),
+  title text not null,
+  status text not null default 'done' check (status in ('done','partial','blocked')),
+  body text not null,
+  files text[] not null default '{}',
+  created_at timestamptz not null default now()
+);
+create table if not exists design_assets (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  url text not null,
+  kind text not null check (kind in ('image','icon','font','video','other')),
+  used_in text,
+  created_at timestamptz not null default now()
+);
+create table if not exists context_entries (
+  key text primary key,
+  content text not null,
+  updated_at timestamptz not null default now()
+);

@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Building2, CandlestickChart, Eye, EyeOff, Newspaper, Plug, Shuffle, Zap, Wallet } from "lucide-react";
-import { fetchTickers, type Ticker } from "@/lib/market";
+import { PriceTape, NewsTape } from "./Tapes";
 import { QUALITY_LABEL } from "@/lib/performance";
 import { useAgentsCtx } from "./AgentsProvider";
 import { usePrefs } from "./PrefsProvider";
@@ -35,13 +35,6 @@ export function TopBar() {
   const { connected } = useAgentsCtx();
   const { hideValues, setHideValues, quality, setQuality } = usePrefs();
   useShortcuts();
-  const [tickers, setTickers] = useState<Ticker[]>([]);
-  useEffect(() => {
-    const load = () => { if (!document.hidden) fetchTickers().then(setTickers).catch(() => {}); };
-    load();
-    const t = setInterval(load, 15000);
-    return () => clearInterval(t);
-  }, []);
 
   return (
     <header className="glass sticky top-0 z-40 border-b">
@@ -70,18 +63,8 @@ export function TopBar() {
           </span>
         </div>
       </div>
-      <div className="flex gap-6 overflow-x-auto border-t px-4 py-1.5 text-xs tabular">
-        {tickers.map((t) => {
-          const ch = +t.priceChangePercent;
-          return (
-            <span key={t.symbol} className="flex shrink-0 gap-2">
-              <span className="font-semibold text-muted-foreground">{t.symbol.replace("USDT", "")}</span>
-              <span>{(+t.lastPrice).toLocaleString("en-US", { maximumFractionDigits: 4 })}</span>
-              <span className={ch >= 0 ? "text-bull" : "text-bear"}>{ch >= 0 ? "+" : ""}{ch.toFixed(2)}%</span>
-            </span>
-          );
-        })}
-      </div>
+      <PriceTape />
+      <NewsTape />
     </header>
   );
 }

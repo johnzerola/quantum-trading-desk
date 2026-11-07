@@ -1,18 +1,17 @@
 import { useEffect, useState } from "react";
-import { fetchTickers } from "@/lib/market";
+import { subscribeLive, type LiveState } from "@/lib/live-prices";
 import type { Marks } from "@/lib/trading";
 
-/** Real Binance last prices, polled while `active`. */
-export function useMarks(active: boolean, everyMs = 10_000) {
-  const [marks, setMarks] = useState<Marks>({});
-  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
-  useEffect(() => {
-    if (!active) return;
-    let dead = false;
-    const load = () => fetchTickers().then((ts) => { if (!dead) { setMarks(Object.fromEntries(ts.map((t) => [t.symbol, +t.lastPrice]))); setUpdatedAt(Date.now()); } }).catch(() => {});
-    load();
-    const id = setInterval(load, everyMs);
-    return () => { dead = true; clearInterval(id); };
-  }, [active, everyMs]);
-  return { marks, updatedAt };
+/** Real-time live state from the shared Binance stream. */
+export function useLive(active = true) {
+  const [s, setS] = useState<LiveState>({ prices: {}, live: false, updatedAt: null });
+  useEffect(() => (active ? subscribeLive(setS) : undefined), [active]);
+  return s;
+}
+
+/** Real Binance last prices, streamed (no polling stutter). */
+export function useMarks(active: boolean) {
+  const s = useLive(active);
+  const marks: Marks = Object.fromEntries(Object.values(s.prices).map((p) => [p.symbol, p.price]));
+  return { marks, updatedAt: s.updatedAt, live: s.live };
 }
