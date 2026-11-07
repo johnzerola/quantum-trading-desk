@@ -4,7 +4,6 @@ import { OfficeMap } from "@/components/OfficeMap";
 import { EventFeed } from "@/components/EventFeed";
 import { CryptoChart } from "@/components/CryptoChart";
 import { useAgentsCtx } from "@/components/AgentsProvider";
-import { STATUS_LABEL } from "@/lib/agents";
 import { AgentDetail } from "@/components/AgentDetail";
 import { OperationsPanel } from "@/components/OperationsPanel";
 import { Button } from "@/components/ui/button";

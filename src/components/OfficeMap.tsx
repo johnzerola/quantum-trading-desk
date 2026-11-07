@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import { ClientOnly } from "@tanstack/react-router";
 import { Coffee, Move, Pause, Play, Plus, Minus, Users, Crosshair } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ROOMS, randomPosIn, type Agent, type RoomId } from "@/lib/agents";
+import { randomPosIn, type Agent, type RoomId } from "@/lib/agents";
 import { useAgentsCtx } from "./AgentsProvider";
 const OfficeScene = lazy(() => import("./OfficeScene"));
 
