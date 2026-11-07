@@ -17,6 +17,11 @@
 - [x] Testes: notícias e lucro/prejuízo
 - [x] Persistência pré-programada para banco futuro (sem login/banco agora)
 # Office upgrade
+## Trace Office 2.0 — referência enviada
+- [ ] Navegação com obstáculos e passagem de portas; transições suaves de aproximação, sentar e levantar.
+- [ ] Computadores e interações de reunião/café ligados aos estados, sem inventar resultados.
+- [ ] Ambiente corporativo inspirado na referência e notificações discretas por eventos.
+- [ ] Testes das regras, verificação desktop/celular e handoff; preservar controles e modos leves.
 - [x] Reduce office rendering and label-update overhead; verified walking, pause/resume, zoom and navigation on desktop/mobile.
 - [x] Build interactive 3D office with walking characters, opening doors and idle lounge.
 - [x] Add external-backend task delegation, conversations and operation results; disconnected actions are demonstrations.
