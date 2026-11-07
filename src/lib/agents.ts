@@ -62,6 +62,12 @@ export interface Operation {
   simulated: boolean;
   openedAt?: number;
   closedAt?: number;
+  /** Paper costs: market prices before slippage, fee rate (%) and fees paid in USDT. */
+  entryMarket?: number;
+  exitMarket?: number;
+  feePct?: number;
+  feeIn?: number;
+  feeOut?: number;
 }
 
 export function operationPnl(op: Operation, mark: number) {

@@ -10,6 +10,24 @@ export function pnlOf(op: Pick<Operation, "entry" | "exit" | "quantity" | "side"
   return (px - op.entry) * op.quantity * (op.side === "LONG" ? 1 : -1);
 }
 
+// ---- Paper trading costs (fees + slippage) ----
+export interface Costs { feePct: number; slippagePct: number }
+/** Fill price after slippage: buying (LONG open / SHORT close) pays more, selling receives less. */
+export function fillPrice(market: number, side: "LONG" | "SHORT", action: "open" | "close", slippagePct: number): number {
+  const buying = (side === "LONG") === (action === "open");
+  return market * (1 + (buying ? 1 : -1) * slippagePct / 100);
+}
+export const feeOf = (price: number, qty: number, feePct: number) => price * qty * feePct / 100;
+
+/** Net P&L = gross price move between fills minus entry fee and exit fee (estimated at the mark while open). */
+export function netPnlOf(op: Operation, mark?: number): number | null {
+  const gross = pnlOf(op, op.exit ?? (mark === undefined ? undefined : fillPrice(mark, op.side, "close", 0)));
+  if (gross === null) return null;
+  const px = op.exit ?? mark!;
+  const out = op.feeOut ?? feeOf(px, op.quantity, op.feePct ?? 0);
+  return gross - (op.feeIn ?? 0) - out;
+}
+
 export interface AgentScore { agentId: string; closed: number; open: number; wins: number; winRate: number | null; realized: number; unrealized: number; total: number; maxDrawdown: number }
 
 /** Per-agent score: win rate on closed trades, cumulative P&L and max drawdown of the realized equity curve. */
@@ -20,17 +38,17 @@ export function scoreAgents(ops: Operation[], marks: Marks): AgentScore[] {
     const closed = list.filter((o) => o.status === "closed" && o.exit !== undefined).sort((a, b) => (a.closedAt ?? 0) - (b.closedAt ?? 0));
     let equity = 0, peak = 0, maxDrawdown = 0, wins = 0;
     for (const o of closed) {
-      const p = pnlOf(o) ?? 0;
+      const p = netPnlOf(o) ?? 0;
       if (p > 0) wins++;
       equity += p; peak = Math.max(peak, equity); maxDrawdown = Math.max(maxDrawdown, peak - equity);
     }
-    const unrealized = list.filter((o) => o.status === "open").reduce((s, o) => s + (pnlOf(o, marks[o.symbol]) ?? 0), 0);
+    const unrealized = list.filter((o) => o.status === "open").reduce((s, o) => s + (netPnlOf(o, marks[o.symbol]) ?? 0), 0);
     return { agentId, closed: closed.length, open: list.length - closed.length, wins, winRate: closed.length ? wins / closed.length : null, realized: equity, unrealized, total: equity + unrealized, maxDrawdown };
   }).sort((a, b) => b.total - a.total);
 }
 
-export interface RiskLimits { maxOrderUsd: number; maxDailyLossUsd: number; killSwitch: boolean }
-export const DEFAULT_LIMITS: RiskLimits = { maxOrderUsd: 1000, maxDailyLossUsd: 200, killSwitch: false };
+export interface RiskLimits extends Costs { maxOrderUsd: number; maxDailyLossUsd: number; killSwitch: boolean }
+export const DEFAULT_LIMITS: RiskLimits = { maxOrderUsd: 1000, maxDailyLossUsd: 200, killSwitch: false, feePct: 0.1, slippagePct: 0.05 };
 
 const startOfDay = (now: number) => { const d = new Date(now); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
@@ -38,8 +56,8 @@ const startOfDay = (now: number) => { const d = new Date(now); d.setHours(0, 0, 
 export function dailyPnl(ops: Operation[], marks: Marks, now: number): number {
   const sod = startOfDay(now);
   return ops.reduce((s, o) => {
-    if (o.status === "closed") return (o.closedAt ?? 0) >= sod ? s + (pnlOf(o) ?? 0) : s;
-    return s + (pnlOf(o, marks[o.symbol]) ?? 0);
+    if (o.status === "closed") return (o.closedAt ?? 0) >= sod ? s + (netPnlOf(o) ?? 0) : s;
+    return s + (netPnlOf(o, marks[o.symbol]) ?? 0);
   }, 0);
 }
 
@@ -59,12 +77,16 @@ export function checkOrder(input: { notionalUsd: number; dailyPnlUsd: number; li
 
 export const PAPER_START_USD = 10_000;
 
-/** Paper account: cash reserves the notional of open positions; equity adds unrealized P&L. */
+/** Paper account (net of fees): cash reserves open notional and pays entry fees; equity marks open positions net of the exit fee. */
 export function paperAccount(ops: Operation[], marks: Marks, start = PAPER_START_USD) {
   const paper = ops.filter((o) => o.simulated);
-  const realized = paper.filter((o) => o.status === "closed").reduce((s, o) => s + (pnlOf(o) ?? 0), 0);
+  const closed = paper.filter((o) => o.status === "closed");
+  const realized = closed.reduce((s, o) => s + (netPnlOf(o) ?? 0), 0);
+  const realizedGross = closed.reduce((s, o) => s + (pnlOf(o) ?? 0), 0);
   const open = paper.filter((o) => o.status === "open");
   const reserved = open.reduce((s, o) => s + o.entry * o.quantity, 0);
-  const unrealized = open.reduce((s, o) => s + (pnlOf(o, marks[o.symbol]) ?? 0), 0);
-  return { start, realized, unrealized, reserved, cash: start + realized - reserved, equity: start + realized + unrealized };
+  const openFeesIn = open.reduce((s, o) => s + (o.feeIn ?? 0), 0);
+  const unrealized = open.reduce((s, o) => s + (netPnlOf(o, marks[o.symbol]) ?? -(o.feeIn ?? 0)), 0);
+  const fees = paper.reduce((s, o) => s + (o.feeIn ?? 0) + (o.feeOut ?? 0), 0);
+  return { start, realized, realizedGross, unrealized, reserved, fees, cash: start + realized - reserved - openFeesIn, equity: start + realized + unrealized };
 }
