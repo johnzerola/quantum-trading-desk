@@ -23,6 +23,7 @@ export const Route = createFileRoute("/carteira")({
 });
 
 const usd = (n: number, hide: boolean) => mask(hide, `${n >= 0 ? "" : "-"}${Math.abs(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT`);
+const hm = (ms: number) => new Date(ms).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 const tone = (n: number) => (n > 0 ? "text-bull" : n < 0 ? "text-bear" : "");
 
 function Carteira() {
@@ -103,7 +104,7 @@ function Carteira() {
             <thead className="text-xs text-muted-foreground"><tr><th className="py-2">Ativo</th><th>Agente</th><th>Entrada</th><th>Preço atual</th><th className="text-right">Resultado</th><th /></tr></thead>
             <tbody>{open.map((o) => { const m = marks[o.symbol]; const p = pnlOf(o, m); return (
               <tr key={o.id} className="border-t">
-                <td className="py-3"><span className="font-medium">{o.symbol}</span> <span className={o.side === "LONG" ? "text-bull" : "text-bear"}>{o.side}</span><p className="text-[10px] text-muted-foreground">{o.simulated ? "SIMULADA · saldo virtual" : "BACKEND"}</p></td>
+                <td className="py-3"><span className="font-medium">{o.symbol}</span> <span className={o.side === "LONG" ? "text-bull" : "text-bear"}>{o.side}</span><p className="text-[10px] text-muted-foreground">{o.simulated ? "SIMULADA · saldo virtual" : "BACKEND"}{o.openedAt ? ` · aberta ${hm(o.openedAt)}` : ""}</p></td>
                 <td>{name(o.agentId)}</td><td className="tabular">{fmt(o.entry)}</td><td className="tabular">{m ? fmt(m) : "…"}</td>
                 <td className={`text-right font-semibold tabular ${p === null ? "" : tone(p)}`}>{p === null ? "…" : usd(p, h)}</td>
                 <td className="text-right">{o.simulated && <Button size="sm" variant="outline" disabled={!m} onClick={() => m && closeOperation(o.id, m)}>Fechar</Button>}</td>
@@ -111,6 +112,22 @@ function Carteira() {
           </table></div>
         )}
       </section>
+
+      {operations.some((o) => o.status === "closed") && (
+        <section className="panel space-y-3 p-5" aria-label="Operações fechadas">
+          <h2 className="font-semibold">Operações fechadas</h2>
+          <div className="overflow-x-auto"><table className="w-full text-left text-sm">
+            <thead className="text-xs text-muted-foreground"><tr><th className="py-2">Ativo</th><th>Entrada</th><th>Saída</th><th>Abertura → fechamento</th><th className="text-right">Resultado</th></tr></thead>
+            <tbody>{operations.filter((o) => o.status === "closed").map((o) => { const p = pnlOf(o); return (
+              <tr key={o.id} className="border-t" data-closed-op>
+                <td className="py-3"><span className="font-medium">{o.symbol}</span> <span className={o.side === "LONG" ? "text-bull" : "text-bear"}>{o.side}</span><p className="text-[10px] text-muted-foreground">{o.simulated ? "SIMULADA" : "BACKEND"} · {name(o.agentId)}</p></td>
+                <td className="tabular" data-entry>{fmt(o.entry)}</td><td className="tabular" data-exit>{o.exit ? fmt(o.exit) : "—"}</td>
+                <td className="tabular text-xs text-muted-foreground">{o.openedAt ? hm(o.openedAt) : "—"} → {o.closedAt ? hm(o.closedAt) : "—"}</td>
+                <td className={`text-right font-semibold tabular ${p === null ? "" : tone(p)}`} data-pnl>{p === null ? "—" : usd(p, h)}</td>
+              </tr>); })}</tbody>
+          </table></div>
+        </section>
+      )}
     </main>
   );
 }
