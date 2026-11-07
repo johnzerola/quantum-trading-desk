@@ -186,7 +186,7 @@ export function MonteCarloRunner() {
             </div>
             {phase === "done" && (
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1 text-sm"><span className="text-muted-foreground">Tamanho da ordem (USDT) · máx. {limits.maxOrderUsd}</span>
+                <label className="space-y-1 text-sm"><span className="text-muted-foreground">Tamanho da ordem (USDT) · máx. {limits.maxOrderUsd} · custos: taxa {limits.feePct}% + slippage {limits.slippagePct}% por lado</span>
                   <input type="number" min={1} step={10} value={sizeUsd} onChange={(e) => setSizeUsd(+e.target.value)} className="h-10 w-full rounded-xl border bg-background px-3 tabular" /></label>
                 <label className="space-y-1 text-sm"><span className="text-muted-foreground">Agente responsável (placar)</span>
                   <select value={agentId} onChange={(e) => setAgentId(e.target.value)} className="h-10 w-full rounded-xl border bg-background px-3">{agents.map((a) => <option key={a.id} value={a.id}>{a.emoji} {a.name}</option>)}</select></label>
