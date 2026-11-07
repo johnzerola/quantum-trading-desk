@@ -48,28 +48,60 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
 
     let ws: WebSocket | null = null;
     let cancelled = false;
+    let stopExtra = () => {};
     fetchKlines(symbol, interval)
       .then((data) => {
         if (cancelled) return;
         candles.setData(data.map((c) => ({ ...c, time: c.time as UTCTimestamp })));
         vol.setData(data.map((c) => ({ time: c.time as UTCTimestamp, value: c.volume, color: c.close >= c.open ? bull + "" : bear })));
         setLast(data[data.length - 1]?.close ?? null);
-        ws = new WebSocket(klineStream(symbol, interval));
-        ws.onopen = () => { if (!cancelled) setLive(true); };
-        ws.onclose = () => { if (!cancelled) setLive(false); };
-        ws.onerror = () => { if (!cancelled) setLive(false); };
-        ws.onmessage = (m) => {
-          const k = JSON.parse(m.data).k;
-          const t = Math.floor(k.t / 1000) as UTCTimestamp;
-          candles.update({ time: t, open: +k.o, high: +k.h, low: +k.l, close: +k.c });
-          vol.update({ time: t, value: +k.v, color: +k.c >= +k.o ? bull : bear });
-          setLast(+k.c);
+        // Current candle, updated by every trade tick and corrected by kline frames.
+        const lastC = data[data.length - 1];
+        let cur = lastC ? { time: lastC.time as UTCTimestamp, open: lastC.open, high: lastC.high, low: lastC.low, close: lastC.close } : null;
+        let frame = 0;
+        const flush = () => {
+          frame = 0;
+          if (!cur || cancelled) return;
+          candles.update(cur);
+          setLast(cur.close);
         };
+        const schedule = () => { if (!frame) frame = requestAnimationFrame(flush); };
+        let retry = 0;
+        const connect = () => {
+          if (cancelled) return;
+          ws = new WebSocket(klineStream(symbol, interval));
+          ws.onopen = () => { retry = 0; if (!cancelled) setLive(true); };
+          ws.onerror = () => ws?.close();
+          ws.onclose = () => {
+            if (cancelled) return;
+            setLive(false);
+            setTimeout(connect, Math.min(10000, 1000 * 2 ** retry++));
+          };
+          ws.onmessage = (m) => {
+            const { stream, data: d } = JSON.parse(m.data);
+            if (stream.endsWith("@aggTrade")) {
+              const p = +d.p;
+              if (cur) { cur.close = p; cur.high = Math.max(cur.high, p); cur.low = Math.min(cur.low, p); }
+              schedule();
+              return;
+            }
+            const k = d.k;
+            const t = Math.floor(k.t / 1000) as UTCTimestamp;
+            cur = { time: t, open: +k.o, high: +k.h, low: +k.l, close: +k.c };
+            vol.update({ time: t, value: +k.v, color: +k.c >= +k.o ? bull : bear });
+            schedule();
+          };
+        };
+        const onVis = () => { if (!document.hidden && ws && ws.readyState > 1) connect(); };
+        document.addEventListener("visibilitychange", onVis);
+        connect();
+        stopExtra = () => { cancelAnimationFrame(frame); document.removeEventListener("visibilitychange", onVis); };
       })
       .catch((e) => { if (!cancelled) setError(e.message); });
 
     cleanup = () => {
       cancelled = true;
+      stopExtra();
       ws?.close();
       chart.remove();
     };
