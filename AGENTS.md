@@ -39,3 +39,4 @@ use the editor.
 - User display preferences (quality, autonomy, hidden values) live in PrefsProvider, read from localStorage only in useEffect to avoid hydration mismatches.
 - The office summary is a createServerFn calling the AI Gateway SDK with descriptive-only instructions; it never recommends or executes trades and labels its source as backend or demo.
 - Mount the 3D office and charts only when near the viewport (useInViewOnce) to cut initial load; charts flag prices older than 15s as stale.
+- Reddit is read via one combined keyless RSS request gated by src/lib/backoff.ts (min interval + exponential backoff honouring reset hints); never call per-subreddit in parallel.
