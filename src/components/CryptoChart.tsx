@@ -64,6 +64,7 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
       .then((data) => {
         if (cancelled) return;
         candles.setData(data.map((c) => ({ ...c, time: c.time as UTCTimestamp })));
+        chart.timeScale().applyOptions({ rightOffset: 8 }); chart.timeScale().scrollToRealTime();
         seriesRef.current = candles; setReady((n) => n + 1);
         vol.setData(data.map((c) => ({ time: c.time as UTCTimestamp, value: c.volume, color: c.close >= c.open ? bull + "" : bear })));
         setLast(data[data.length - 1]?.close ?? null);
