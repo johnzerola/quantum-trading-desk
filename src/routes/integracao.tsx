@@ -8,6 +8,8 @@ export const Route = createFileRoute("/integracao")({
       { name: "description", content: "Como conectar seu backend de agentes, APIs gratuitas e MCPs ao Trade Office." },
       { property: "og:title", content: "Integração com backend — Trade Office" },
       { property: "og:description", content: "WebSocket de agentes, APIs grátis e MCPs." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Integracao,
@@ -17,7 +19,8 @@ const APIS = [
   ["Binance Market Data", "Candles e WebSocket ao vivo, sem chave (já em uso)"],
   ["CoinGecko", "Preços, market cap, trending — plano grátis"],
   ["RSS CoinDesk / Cointelegraph / Decrypt", "Notícias do dia (já em uso)"],
-  ["CryptoPanic", "Agregador de notícias com sentimento — chave grátis"],
+  ["CryptoPanic", "Agregador de notícias com sentimento — conferir disponibilidade e limites do plano"],
+  ["X API", "Não conectado. Exige acesso oficial e pode ter cobrança por uso; buscas externas disponíveis em Notícias."],
   ["Alternative.me Fear & Greed", "Índice de medo e ganância, sem chave"],
   ["DefiLlama", "TVL e dados DeFi, sem chave"],
 ];
@@ -29,6 +32,8 @@ const MCPS = [
 const REPOS = ["Vibe-Trading", "FinceptTerminal", "TauricResearch/TradingAgents", "Self-improving AI trading machine"];
 
 const SAMPLE = `{ "type": "agent_status", "agentId": "tech", "status": "analyzing", "task": "RSI 4h" }
+{ "type": "event", "agentId": "ceo", "toAgentId": "web", "kind": "info", "message": "Pesquisar ETFs" }
+{ "type": "operation", "operation": { "id": "op-1", "symbol": "BTCUSDT", "side": "LONG", "entry": 76000, "exit": 77000, "quantity": 0.05, "status": "closed", "agentId": "exec" } }
 { "type": "event", "agentId": "exec", "kind": "hit", "message": "TP atingido BTC +2.1%" }
 { "type": "agent_upsert", "agent": { "id": "macro", "name": "Macro", "role": "Juros e DXY", "emoji": "🌐", "status": "researching", "task": "FOMC" } }`;
 
@@ -43,6 +48,7 @@ function Integracao() {
           Defina <code className="text-primary">VITE_AGENTS_WS_URL</code> e <code className="text-primary">VITE_AGENTS_API_URL</code>. As entradas confirmadas são enviadas via <code>POST /orders</code>.
         </p>
         <pre className="overflow-x-auto rounded bg-muted p-3 font-mono text-xs">{SAMPLE}</pre>
+        <p className="text-sm text-muted-foreground">Delegação: POST /tasks com fromAgentId, toAgentId e task. Mensagens e resultados reais vêm do seu sistema; sem conexão, a delegação é demonstrativa. Movimento de personagens é apenas visual.</p>
       </section>
       <List title="APIs gratuitas" items={APIS} />
       <List title="MCPs para pesquisa" items={MCPS} />

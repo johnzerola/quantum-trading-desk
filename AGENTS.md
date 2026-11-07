@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application rules
+- Load the Three.js office lazily behind ClientOnly; keep room routing in the browser-safe agents module to avoid SSR WebGL work and duplicate movement rules.
+- Treat agent communications, task execution and operation results as external-backend data; label disconnected demonstrations and never manufacture live fills.
+- Render P&L from entry, exit/market price, quantity and side; X search links are external discovery, not an ingested X feed.

@@ -10,6 +10,8 @@ export const Route = createFileRoute("/mercado")({
       { name: "description", content: "Gráficos de criptomoedas em tempo real com dados públicos da Binance." },
       { property: "og:title", content: "Mercado ao vivo — Trade Office" },
       { property: "og:description", content: "Candles cripto em tempo real." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Mercado,
