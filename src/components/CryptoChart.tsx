@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { IChartApi, ISeriesApi, UTCTimestamp } from "lightweight-charts";
+import { useInViewOnce } from "@/hooks/use-in-view";
 import { fetchKlines, klineStream, fmt, type Interval } from "@/lib/market";
 
 function cssVar(name: string) {
@@ -23,10 +24,15 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
   const [last, setLast] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [live, setLive] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const [wrapRef, visible] = useInViewOnce<HTMLDivElement>();
+
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
 
   useEffect(() => {
-    if (!ref.current) return;
-    setLast(null); setError(null); setLive(false);
+    if (!visible || !ref.current) return;
+    setLast(null); setError(null); setLive(false); setUpdatedAt(null);
     let cleanup = () => {};
     let dead = false;
     import("lightweight-charts").then(({ createChart }) => {
@@ -55,6 +61,7 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
         candles.setData(data.map((c) => ({ ...c, time: c.time as UTCTimestamp })));
         vol.setData(data.map((c) => ({ time: c.time as UTCTimestamp, value: c.volume, color: c.close >= c.open ? bull + "" : bear })));
         setLast(data[data.length - 1]?.close ?? null);
+        setUpdatedAt(Date.now());
         // Current candle, updated by every trade tick and corrected by kline frames.
         const lastC = data[data.length - 1];
         let cur = lastC ? { time: lastC.time as UTCTimestamp, open: lastC.open, high: lastC.high, low: lastC.low, close: lastC.close } : null;
@@ -64,6 +71,7 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
           if (!cur || cancelled) return;
           candles.update(cur);
           setLast(cur.close);
+          setUpdatedAt(Date.now());
         };
         const schedule = () => { if (!frame) frame = requestAnimationFrame(flush); };
         let retry = 0;
@@ -107,13 +115,22 @@ export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string
     };
     }).catch((e) => { if (!dead) setError(e instanceof Error ? e.message : "Falha ao carregar gráfico"); });
     return () => { dead = true; cleanup(); };
-  }, [symbol, interval, height]);
+  }, [symbol, interval, height, visible]);
+
+  const age = updatedAt ? Math.max(0, Math.round((now - updatedAt) / 1000)) : null;
+  const stale = updatedAt !== null && age !== null && age >= 15;
+  const status = !updatedAt ? "Conectando…" : stale ? "Preço desatualizado" : live ? "Ao vivo" : "Reconectando…";
+  const dot = stale ? "bg-destructive" : live ? "animate-pulse bg-bull" : "bg-muted-foreground";
+  const time = updatedAt ? new Date(updatedAt).toLocaleTimeString("pt-BR") : "—";
 
   return (
-    <div className="relative">
-      <div className="absolute left-3 top-2 z-10 font-mono text-sm">
-        <span className="text-muted-foreground">{symbol}</span> <span className="text-foreground">{last ? fmt(last) : "…"}</span>
-        <span title={live ? "Binance ao vivo" : "Sem conexão ao vivo"} className={`ml-2 inline-block h-1.5 w-1.5 rounded-full ${live ? "animate-pulse bg-bull" : "bg-muted-foreground"}`} />
+    <div ref={wrapRef} className="relative">
+      <div className="absolute left-3 top-2 z-10 flex flex-wrap items-center gap-2 font-mono text-sm">
+        <span><span className="text-muted-foreground">{symbol}</span> <span data-price className="text-foreground">{last ? fmt(last) : "…"}</span></span>
+        <span role="status" aria-live="polite" data-stale={stale} className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-sans text-[11px] ${stale ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-border bg-card/80 text-muted-foreground"}`}>
+          <span className={`inline-block h-1.5 w-1.5 rounded-full ${dot}`} />
+          {status} · {time}{stale && age !== null ? ` (há ${age}s)` : ""}
+        </span>
       </div>
       {error && <p role="alert" className="pt-10 text-sm text-destructive">{error}</p>}
       <div ref={ref} style={{ height }} />

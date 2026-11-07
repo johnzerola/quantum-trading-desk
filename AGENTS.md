@@ -38,3 +38,4 @@ use the editor.
 - Keep render quality presets in src/lib/performance.ts and agent autonomy decisions in src/lib/autonomy.ts (pure, tested); the scene only reads them, and remounts on quality change because antialias cannot change live.
 - User display preferences (quality, autonomy, hidden values) live in PrefsProvider, read from localStorage only in useEffect to avoid hydration mismatches.
 - The office summary is a createServerFn calling the AI Gateway SDK with descriptive-only instructions; it never recommends or executes trades and labels its source as backend or demo.
+- Mount the 3D office and charts only when near the viewport (useInViewOnce) to cut initial load; charts flag prices older than 15s as stale.
