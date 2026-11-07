@@ -1,13 +1,13 @@
 import { type Agent, type Operation } from './agents';
 import { netPnlOf } from './trading';
 import type { Point } from './office-navigation';
-import { OFFICE_STATIONS } from './office-layout';
+import { OFFICE_STATIONS, OFFICE_MEETING_CHAIRS } from './office-layout';
 export const TRADING_SEATS = [{x:10,y:17.6},{x:25,y:17.6}];
 export function tradingSeat(index:number) { return TRADING_SEATS[index]; }
 export interface OfficeSeat { id:string; room:'research'|'trading'|'risk'|'meeting'|'lounge'|'development'|'quant'|'quality'; approachPoint:Point; seatPoint:Point; exitPoint:Point; facing:number }
 const station=(id:string,x:number,z:number,room:OfficeSeat['room'],facing=Math.PI):OfficeSeat=>{const approach={x:(x-Math.sin(facing)*1.1)*5+50,y:(z-Math.cos(facing)*1.1)*6+50};return {id,room,seatPoint:{x:x*5+50,y:z*6+50},approachPoint:approach,exitPoint:approach,facing};};
-export const OFFICE_SEATS:OfficeSeat[]=[...OFFICE_STATIONS.map(s=>station(s.id,s.x,s.z+1.1,s.room)),station('meeting-1',5.6,-6,'meeting',Math.PI/2),station('meeting-2',8.2,-6,'meeting',-Math.PI/2),station('meeting-3',7.3,-4.1,'meeting'),station('lounge-1',3,6.8,'lounge'),station('lounge-2',5,6.8,'lounge')];
-export function reserveSeat(agentId:string,room:OfficeSeat['room'],occupied:Map<string,string>){const own=OFFICE_SEATS.find(s=>s.room===room&&occupied.get(s.id)===agentId);if(own)return own;for(const [id,owner] of occupied)if(owner===agentId)occupied.delete(id);const free=OFFICE_SEATS.find(s=>s.room===room&&!occupied.has(s.id));if(free)occupied.set(free.id,agentId);return free;}
+export const OFFICE_SEATS:OfficeSeat[]=[...OFFICE_STATIONS.map(s=>station(s.id,s.x,s.z+1.1,s.room)),...OFFICE_MEETING_CHAIRS.map(([x,z],i)=>station(`meeting-${i+1}`,x,z,'meeting',i===0?Math.PI/2:i===1?-Math.PI/2:Math.PI)),station('lounge-1',3,6.8,'lounge',Math.PI/2),station('lounge-2',5,6.8,'lounge',-Math.PI/2)];
+export function reserveSeat(agentId:string,room:OfficeSeat['room'],occupied:Map<string,string>,leavingSeat?:string){const own=OFFICE_SEATS.find(s=>s.room===room&&occupied.get(s.id)===agentId);if(own)return own;for(const [id,owner] of occupied)if(owner===agentId&&id!==leavingSeat)occupied.delete(id);const free=OFFICE_SEATS.find(s=>s.room===room&&!occupied.has(s.id));if(free)occupied.set(free.id,agentId);return free;}
 export function agentTradeSummary(agent: Agent, operations: Operation[], prices: Record<string,number>) {
   const own = operations.filter(o=>o.agentId===agent.id);
   const active = own.find(o=>o.status==='open');

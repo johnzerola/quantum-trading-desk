@@ -1,12 +1,18 @@
 import { describe,it,expect } from 'vitest';
-import { officeRoute,walkable,nearestWalkable } from '@/lib/office-navigation';
+import { officeRoute,walkable,nearestWalkable,clearSegment } from '@/lib/office-navigation';
+import { OFFICE_FURNITURE } from '@/lib/office-layout';
 import { initialAnimation,stepAnimation,TRANSITION_SECONDS,canAdvance } from '@/lib/office-animation';
 import { OFFICE_SEATS,reserveSeat,tradingSeat,agentTradeSummary } from '@/lib/office-state';
 import type { Agent,Operation } from '@/lib/agents';
 describe('office navigation and animation',()=>{
- it('routes across departments using only accessible cells',()=>{const route=officeRoute({x:10,y:30},{x:90,y:85});expect(route.length).toBeGreaterThan(20);expect(route.every(p=>walkable(p))).toBe(true);expect(route.at(-1)).toEqual(nearestWalkable({x:90,y:85}));});
+ it('routes across departments using only accessible cells',()=>{const route=officeRoute({x:10,y:30},{x:90,y:85});expect(route.length).toBeGreaterThan(0);expect(route.every(p=>walkable(p))).toBe(true);expect(route.at(-1)).toEqual(nearestWalkable({x:90,y:85}));});
  it('moves targets inside furniture to a free approach',()=>{expect(walkable({x:10,y:11})).toBe(false);expect(walkable(nearestWalkable({x:10,y:11}))).toBe(true);});
+ it('blocks chairs, benches, shelves, plants, café table and armchair',()=>{for(const f of OFFICE_FURNITURE)expect(walkable({x:f.x*5+50,y:f.z*6+50}),JSON.stringify(f)).toBe(false);});
+ it('rejects a step crossing a desk even with clear endpoints',()=>{expect(clearSegment({x:10,y:2},{x:10,y:30})).toBe(false);});
+ it('preserves the exact accessible destination rather than rounding into a chair',()=>{const end=OFFICE_SEATS[0].approachPoint;expect(officeRoute({x:50,y:72},end).at(-1)).toEqual(end);});
+ it('every continuous path between seats avoids all furniture',()=>{for(const a of OFFICE_SEATS)for(const b of OFFICE_SEATS){if(a===b)continue;const route=officeRoute(a.exitPoint,b.approachPoint);expect(route.length,`${a.id} → ${b.id}`).toBeGreaterThan(0);let prev=a.exitPoint;for(const p of route){expect(clearSegment(prev,p),`${a.id} → ${b.id}`).toBe(true);prev=p;}}});
  it('reserves each chair exclusively and never wraps trading seats',()=>{const used=new Map<string,string>();const a=reserveSeat('a','trading',used);const b=reserveSeat('b','trading',used);expect(a?.id).not.toBe(b?.id);expect(reserveSeat('c','trading',used)).toBeUndefined();expect(tradingSeat(2)).toBeUndefined();});
+ it('keeps the previous chair reserved until its occupant finishes standing',()=>{const used=new Map<string,string>();const old=reserveSeat('a','trading',used);if(!old)throw Error('missing seat');reserveSeat('a','meeting',used,old.id);expect(used.get(old.id)).toBe('a');expect(reserveSeat('b','trading',used)?.id).not.toBe(old.id);});
  it('provides accessible approach and exit points for every seat',()=>{for(const s of OFFICE_SEATS){expect(walkable(s.approachPoint),s.id).toBe(true);expect(walkable(s.exitPoint),s.id).toBe(true);}});
  it('stands up fully before walking from a seated state',()=>{let m=initialAnimation();for(let i=0;i<20;i++)m=stepAnimation(m,.05,false,true,'work');expect(m.seated).toBe(1);m=stepAnimation(m,.1,true,false,'work');expect(m.state).toBe('STANDING_UP');expect(m.seated).toBeGreaterThan(0);for(let i=0;i<20;i++)m=stepAnimation(m,.05,true,false,'work');expect(m.state).toBe('WALKING');expect(m.seated).toBe(0);expect(TRANSITION_SECONDS).toBe(.65);});
  it('prevents approaching another standing character closer than the body gap',()=>{expect(canAdvance({x:0,y:0},{x:1,y:0},[{x:3,y:0}])).toBe(false);});

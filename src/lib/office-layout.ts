@@ -19,6 +19,21 @@ export const OFFICE_PARTITIONS = [
   {x:-7.5,z:7.2,w:.12,d:5}, {x:.7,z:7,w:.12,d:4.6},
 ];
 export const OFFICE_PORTALS = [{x:-3,z:-3.2},{x:4,z:-3.2},{x:-3,z:2.2},{x:3.2,z:2.2},{x:.7,z:4}];
+export const OFFICE_MEETING_CHAIRS = [[5.6,-6],[9,-6],[7.3,-4.1]] as const;
+export const OFFICE_PLANTS = [[-10,-8],[3,-8],[-10,1],[2.9,3],[10,-8],[-10,10],[1,10],[10,3],[-2.1,-2.8]] as const;
+export const OFFICE_SHELVES = [[-3.7,-8.5],[-9,2],[9.6,-2.4],[-6,3.6]] as const;
+/** All ground-level footprints, including optional decorations, stay blocked in every quality mode. */
+export const OFFICE_FURNITURE = [
+ {x:7.3,z:-6,w:2.3,d:2}, {x:0,z:.3,w:2.2,d:2.2},
+ ...[[-1.65,.3],[1.65,.3],[0,1.9]].map(([x,z])=>({x,z,w:.9,d:.8})),
+ {x:4,z:7,w:3.6,d:1.2}, {x:4,z:9,w:1.8,d:1.8}, {x:7,z:9.25,w:1.2,d:1.5},
+ {x:9.5,z:6.5,w:1.5,d:4.1}, {x:9.8,z:9.5,w:.9,d:.85}, {x:-9.1,z:7.4,w:2.45,d:1.1},
+ ...[5.6,7.2,8.5].map(z=>({x:8.2,z,w:.56,d:.56})),
+ ...OFFICE_PLANTS.map(([x,z])=>({x,z,w:.6,d:.6})),
+ ...OFFICE_SHELVES.map(([x,z])=>({x,z:z+.1,w:1.4,d:.6})),
+ ...OFFICE_STATIONS.map(s=>({x:s.x,z:s.z+1.1,w:.85,d:.8})),
+ ...OFFICE_MEETING_CHAIRS.map(([x,z])=>({x,z,w:.85,d:.8})),
+];
 export const OFFICE_PLAQUES = [
  ['Trading & Operações',-7,-8.85], ['Desenvolvimento & Automação',.5,-8.85], ['Sala de Decisão',7.5,-8.85],
  ['Pesquisa & Notícias',-7,-2.9], ['Laboratório de Risco',4.9,-2.9], ['Quant & Modelagem',8.7,-2.9],
