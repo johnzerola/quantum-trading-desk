@@ -9,7 +9,8 @@ import { QUALITY_LABEL, type Quality } from "@/lib/performance";
 import { Bot, Gauge } from "lucide-react";
 import { fetchTickers } from "@/lib/market";
 import { useInViewOnce } from "@/hooks/use-in-view";
-const OfficeScene = lazy(() => import("./OfficeScene"));
+// Retry the chunk once if the first download fails, so the office doesn't hang on "Preparando".
+const OfficeScene = lazy(() => import("./OfficeScene").catch(() => new Promise<typeof import("./OfficeScene")>((res, rej) => setTimeout(() => import("./OfficeScene").then(res, rej), 800))));
 
 export function OfficeMap({ agents, selected, onSelect }: { agents: Agent[]; selected?: string; onSelect: (id: string) => void }) {
   const { moveAgent, operations } = useAgentsCtx();
