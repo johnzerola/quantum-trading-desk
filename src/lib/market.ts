@@ -40,4 +40,4 @@ export function klineStream(symbol: string, interval: Interval) {
 }
 
 export const fmt = (n: number) =>
-  n >= 1000 ? n.toLocaleString("en-US", { maximumFractionDigits: 2 }) : n.toLocaleString("en-US", { maximumFractionDigits: 4 });
+  n.toLocaleString("en-US", { maximumFractionDigits: n >= 1000 ? 2 : n !== 0 && Math.abs(n) < 0.001 ? 10 : 4 });
