@@ -103,13 +103,15 @@ export default function OfficeScene(props: Props) {
             f.blockedFor+=dt;
             if(f.blockedFor>.8&&!f.yieldingTo){
               const near=[...figures.entries()].filter(([,o])=>o!==f&&o.animation.seated===0&&Math.hypot(o.group.position.x*5+50-nextPoint.x,(o.group.position.z*6+50-nextPoint.y)*5/6)<4).map(([id])=>id);
-              const side=shouldYield(a.id,near)?yieldPoint(current,nextPoint,others):null;
+              const blocker=figures.get(near.slice().sort()[0]??'');
+              const passage=blocker?[blocker.group.position,...blocker.route].map(v=>({x:v.x*5+50,y:v.z*6+50})):[];
+              const side=shouldYield(a.id,near)?yieldPoint(current,nextPoint,others,undefined,passage):null;
               if(side&&canAdvance(current,side,others)){f.yieldingTo=near.slice().sort()[0]??null;f.route=[world(side)];f.blockedFor=0;}
               else if(f.blockedFor>1.5&&f.blockedFor<1.5+dt){const detour=officeRoute(current,destination,others);if(detour.length)f.route=detour.map(world);}
             }
           }
         }
-        f.walking=walking;const seated=f.animation.seated>.99;
+        f.walking=walking;if(!walking&&f.animation.state==='WALKING')f.animation={...f.animation,state:'IDLE'};const seated=f.animation.seated>.99;
         if(f.seat&&!wantsMove&&(arrived||f.animation.seated>0)&&!p.paused){f.group.userData['seatedAt']=f.seat;const at=world(f.seat.approachPoint).lerp(world(f.seat.seatPoint),f.animation.seated);f.group.position.copy(at);if(!p.paused)f.group.rotation.y=turnToward(f.group.rotation.y,f.seat.facing,dt);}
         if(!p.paused&&activity==='coffee'&&!f.coffeeDone&&!wantsMove&&arrived&&f.animation.elapsed>2){f.coffeeDone=true;f.cup.visible=true;}
         if(!walking&&!p.paused)f.speed=smoothSpeed(f.speed,0,dt);
