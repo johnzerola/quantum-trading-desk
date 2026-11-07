@@ -5,3 +5,5 @@
 - [x] Add navigation preloading, periodic RSS refresh and external X market searches.
 - [x] Verify office, simulation and real market updates on desktop/mobile.
 - [ ] Live X feed and actual AI execution: blocked by official X access and the user's agent-system connection.
+- [ ] Test Market charts and complete Monte Carlo without real orders; repair observed failures.
+- [ ] Connect official X market news with source/time and access requirements; connection card declined.
