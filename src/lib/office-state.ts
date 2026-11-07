@@ -25,3 +25,7 @@ export function officeResult(summary:ReturnType<typeof agentTradeSummary>,hideVa
  const value=hideValues?'••••':`${rounded>0?'+':''}${(rounded===0?0:rounded).toFixed(2)} USDT`;
  return {kind,text:`${kind==='profit'?'▲ Lucro':kind==='loss'?'▼ Prejuízo':'● No zero'} ${value} líquido`};
 }
+/** Activity and exposure are separate: a trading task does not prove an open position. */
+export function officePosition(summary:ReturnType<typeof agentTradeSummary>){
+ return summary.hasPosition?'● Posição aberta':'○ Sem posição';
+}
