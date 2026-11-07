@@ -75,7 +75,7 @@ function Carteira() {
                 </tr>))}</tbody>
             </table></div>
           )}
-          <p className="text-xs text-muted-foreground">Acerto e maior queda contam só operações fechadas; o lucro acumulado inclui as abertas a preço de mercado.</p>
+          <p className="text-xs text-muted-foreground">Acerto e maior queda contam só operações fechadas; o lucro acumulado é líquido de taxas e slippage e inclui as abertas a preço de mercado.</p>
         </section>
 
         <section className="panel space-y-4 p-5" aria-label="Controle de risco">
