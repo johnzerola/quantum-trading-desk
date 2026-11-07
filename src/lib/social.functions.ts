@@ -17,7 +17,7 @@ async function mastodon(tag: string): Promise<SocialPost[]> {
 
 const SUBS = ["CryptoCurrency", "Bitcoin", "investimentos", "BitcoinBrasil"];
 // One combined request for all subreddits (keyless limit is ~1 req/min), cached per server instance.
-let redditCache: { posts: SocialPost[]; ok: boolean } = { posts: [], ok: false };
+let redditCache: { posts: (SocialPost & { sub: string })[]; ok: boolean } = { posts: [], ok: false };
 let redditGate: Gate = { nextAllowed: 0, failures: 0 };
 let inflight: Promise<void> | null = null;
 
@@ -63,7 +63,7 @@ async function redditSources() {
   return SUBS.map((sub) => ({
     source: `r/${sub}`,
     ok: redditCache.ok,
-    posts: redditCache.ok ? redditCache.posts.filter((p) => (p as { sub?: string }).sub?.toLowerCase() === sub.toLowerCase()).map(({ sub: _s, ...p }) => p).slice(0, 15) : [],
+    posts: redditCache.ok ? redditCache.posts.filter((p) => p.sub.toLowerCase() === sub.toLowerCase()).map(({ sub: _s, ...p }) => p).slice(0, 15) : [],
   }));
 }
 
