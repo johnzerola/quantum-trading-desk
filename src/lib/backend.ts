@@ -16,6 +16,8 @@ import {
   type Agent,
   type AgentEvent,
   type AgentStatus,
+  type RoomId,
+  type Operation,
 } from "./agents";
 
 export const WS_URL = import.meta.env['VITE_AGENTS_WS_URL'] as string | undefined;
@@ -50,9 +52,10 @@ const STATUSES: AgentStatus[] = ["researching", "analyzing", "simulating", "trad
 
 export function useAgents() {
   const [agents, setAgents] = useState<Agent[]>(() =>
-    INITIAL_AGENTS.map((a) => ({ ...a, pos: randomPosIn(STATUS_ROOM[a.status]) })),
+    INITIAL_AGENTS.map((a, i) => ({ ...a, pos: { x: a.status === "researching" ? 20 + i * 4 : a.status === "trading" || a.status === "meeting" ? 72 : 24 + i * 3, y: a.status === "researching" || a.status === "trading" ? 30 : 68 } })),
   );
   const [events, setEvents] = useState<AgentEvent[]>([]);
+  const [operations, setOperations] = useState<Operation[]>([]);
   const [connected, setConnected] = useState<"live" | "sim" | "connecting">(WS_URL ? "connecting" : "sim");
   const wsRef = useRef<WebSocket | null>(null);
 
@@ -72,6 +75,19 @@ export function useAgents() {
       prev.map((a) => (a.id === agentId ? { ...a, status, task: task ?? a.task, pos: randomPosIn(STATUS_ROOM[status]) } : a)),
     );
 
+  const moveAgent = (agentId: string, pos: Agent["pos"], room?: RoomId) => {
+    setAgents(prev => prev.map(a => a.id === agentId ? { ...a, pos, ...(room === "lounge" ? { status: "idle" as const, task: "Em descanso" } : {}) } : a));
+  };
+  const delegate = async (from: string, to: string, task: string) => {
+    if (API_URL) {
+      const res = await fetch(`${API_URL}/tasks`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fromAgentId: from, toAgentId: to, task }) });
+      if (!res.ok) throw new Error(`Não foi possível delegar (${res.status})`);
+    }
+    pushEvent({ agentId: from, toAgentId: to, kind: "info", message: `Delegou: ${task}${API_URL ? "" : " · demonstração"}` });
+    setStatus(to, "researching", task);
+  };
+  const recordOperation = (operation: Omit<Operation, "id">) => setOperations(prev => [{ ...operation, id: uid() }, ...prev]);
+
   // live backend
   useEffect(() => {
     if (!WS_URL) return;
@@ -83,7 +99,9 @@ export function useAgents() {
       try {
         const d = JSON.parse(m.data);
         if (d.type === "agent_status") setStatus(d.agentId, d.status, d.task);
-        else if (d.type === "event") pushEvent({ agentId: d.agentId, kind: d.kind, message: d.message });
+        else if (d.type === "event") pushEvent({ agentId: d.agentId, toAgentId: d.toAgentId, kind: d.kind, message: d.message });
+        else if (d.type === "operation" && d.operation?.id && Number.isFinite(d.operation.entry) && Number.isFinite(d.operation.quantity))
+          setOperations(prev => [{ ...d.operation, simulated: false }, ...prev.filter(o => o.id !== d.operation.id)]);
         else if (d.type === "agent_upsert")
           setAgents((prev) => {
             const a = { hits: 0, misses: 0, ...d.agent, pos: randomPosIn(STATUS_ROOM[d.agent.status as AgentStatus] ?? "corridor") };
@@ -113,5 +131,5 @@ export function useAgents() {
     return () => clearInterval(t);
   }, [connected]);
 
-  return { agents, events, connected, pushEvent, setStatus };
+  return { agents, events, operations, connected, pushEvent, setStatus, moveAgent, delegate, recordOperation };
 }

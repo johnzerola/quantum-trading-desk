@@ -59,6 +59,10 @@
   --border: oklch(0.3 0.02 60);
   --input: oklch(0.3 0.02 60);
   --ring: oklch(0.78 0.16 70);
+  --scene-floor: oklch(0.35 0.025 220);
+  --scene-wall: oklch(0.55 0.025 220);
+  --scene-wood: oklch(0.55 0.06 70);
+  --scene-skin: oklch(0.8 0.065 65);
   --glow-primary: 0 0 24px -4px color-mix(in oklab, var(--primary) 60%, transparent);
   --glow-bull: 0 0 18px -2px color-mix(in oklab, var(--bull) 70%, transparent);
 }
@@ -92,3 +96,11 @@
 @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 @utility animate-scan { animation: scan 2.2s linear infinite; }
 @utility animate-bob { animation: bob 1.4s ease-in-out infinite; }
+
+.office-workspace { border: 1px solid var(--border); background: var(--background); border-radius: 6px; overflow: hidden; }
+.office-scene { position: relative; width: 100%; height: 510px; overflow: hidden; touch-action: none; }
+.office-scene canvas { display: block; }
+.office-agent-label { position:absolute; top:0; left:0; pointer-events:none; font-family:var(--font-mono); font-size:9px; padding:3px 5px; white-space:nowrap; color:var(--foreground); background:color-mix(in oklab,var(--background) 88%,transparent); border-radius:3px; border:1px solid var(--border); }
+.office-agent-label[data-selected="true"] { color:var(--primary); border-color:var(--primary); }
+@media (max-width: 640px) { .office-scene { height:390px; } .office-agent-label {font-size:8px;} }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:0.01ms !important; transition-duration:0.01ms !important; } }

@@ -68,7 +68,14 @@ export function operationPnl(op: Operation, mark: number) {
 
 export function walkingRoute(from: { x: number; y: number }, to: { x: number; y: number }) {
   const sameRoom = Object.values(ROOMS).some((r) => [from, to].every((p) => p.x >= r.x[0] && p.x <= r.x[1] && p.y >= r.y[0] && p.y <= r.y[1]));
-  return sameRoom ? [to] : [{ x: 50, y: from.y }, { x: 50, y: to.y }, to];
+  if (sameRoom) return [to];
+  const doorY = (p: { x: number; y: number }) => p.y < 50 ? 26 : 74;
+  const route: { x: number; y: number }[] = [];
+  if (from.x < 40 || from.x > 60) route.push({ x: from.x, y: doorY(from) }, { x: 50, y: doorY(from) });
+  else route.push({ x: 50, y: from.y });
+  if (to.x < 40 || to.x > 60) route.push({ x: 50, y: doorY(to) }, { x: to.x, y: doorY(to) });
+  else route.push({ x: 50, y: to.y });
+  return [...route, to];
 }
 
 export const INITIAL_AGENTS: Omit<Agent, "pos">[] = [

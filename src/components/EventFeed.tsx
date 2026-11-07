@@ -15,11 +15,9 @@ export function EventFeed({ events, agents }: { events: AgentEvent[]; agents: Ag
     <div className="max-h-[520px] space-y-1 overflow-y-auto font-mono text-xs">
       {events.length === 0 && <p className="text-muted-foreground">Aguardando agentes…</p>}
       {events.map((e) => (
-        <div key={e.id} className="flex gap-2 border-b border-border/50 py-1.5 animate-in fade-in slide-in-from-top-1">
-          <span className="shrink-0 text-muted-foreground">{new Date(e.ts).toLocaleTimeString("pt-BR")}</span>
-          <span className={`w-14 shrink-0 ${KIND[e.kind]}`}>{TAG[e.kind]}</span>
-          <span className="shrink-0 text-primary">{name(e.agentId)}</span>
-          <span className="text-foreground/90">{e.message}</span>
+        <div key={e.id} className="space-y-1 border-b border-border/50 py-2.5 animate-in fade-in">
+          <div className="flex flex-wrap items-center gap-2"><span className="text-[10px] text-muted-foreground">{new Date(e.ts).toLocaleTimeString("pt-BR")}</span><span className={`text-[10px] ${KIND[e.kind]}`}>{TAG[e.kind]}</span><span className="text-primary">{name(e.agentId)}{e.toAgentId ? ` → ${name(e.toAgentId)}` : ''}</span></div>
+          <p className="break-words leading-relaxed text-foreground/90">{e.message}</p>
         </div>
       ))}
     </div>
