@@ -27,7 +27,8 @@ export async function loadOfficeCharacter() {
       const idleAction=idle?mixer.clipAction(idle):undefined,walkAction=walk?mixer.clipAction(walk):undefined;
       idleAction?.play();walkAction?.play();
       const upper=[root.getObjectByName('UpperLeg.L'),root.getObjectByName('UpperLeg.R')],lower=[root.getObjectByName('LowerLeg.L'),root.getObjectByName('LowerLeg.R')],arms=[root.getObjectByName('UpperArm.L'),root.getObjectByName('UpperArm.R')];
-      return {update(dt:number,m:AnimationMind,moving:boolean,paused:boolean){if(paused)return;mixer.update(dt);idleAction?.setEffectiveWeight(moving?0:1);walkAction?.setEffectiveWeight(moving?1:0);if(m.seated>0){upper.forEach(b=>{if(b)b.rotation.x-=1.4*m.seated;});lower.forEach(b=>{if(b)b.rotation.x+=1.35*m.seated;});arms.forEach((b,i)=>{if(b)b.rotation.x-=.75*m.seated+(m.state==='TYPING'?Math.sin(m.elapsed*9+i)*.05:0);});}root.position.y=-bounds.min.y*scale-.28*m.seated;},dispose(){mixer.stopAllAction();mixer.uncacheRoot(root);parent.remove(root);ownedMaterials.forEach(m=>m.dispose());ownedGeometry.forEach(g=>g.dispose());}};
+      let walkWeight=0;
+      return {update(dt:number,m:AnimationMind,moving:boolean,paused:boolean,speed=2.5){if(paused)return;walkWeight+=((moving?Math.min(1,speed/.8):0)-walkWeight)*(1-Math.exp(-10*dt));idleAction?.setEffectiveWeight(1-walkWeight);walkAction?.setEffectiveWeight(walkWeight);walkAction?.setEffectiveTimeScale(Math.max(.15,Math.min(1.3,speed/2.5)));mixer.update(dt);if(m.seated>0){upper.forEach(b=>{if(b)b.rotation.x-=1.4*m.seated;});lower.forEach(b=>{if(b)b.rotation.x+=1.35*m.seated;});arms.forEach((b,i)=>{if(b)b.rotation.x-=.75*m.seated+(m.state==='TYPING'?Math.sin(m.elapsed*9+i)*.05:0);});}root.position.y=-bounds.min.y*scale-.28*m.seated;},dispose(){mixer.stopAllAction();mixer.uncacheRoot(root);parent.remove(root);ownedMaterials.forEach(m=>m.dispose());ownedGeometry.forEach(g=>g.dispose());}};
     },
   };
 }

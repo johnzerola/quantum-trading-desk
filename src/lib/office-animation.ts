@@ -17,6 +17,7 @@ export function stepAnimation(m:AnimationMind,dt:number,moving:boolean,seat:bool
   const seated=Math.max(0,Math.min(1,m.seated+(seat&&!moving?1:-1)*dt/TRANSITION_SECONDS));
   return {state,elapsed,seated};
 }
-export function turnToward(current:number,target:number,dt:number){const delta=Math.atan2(Math.sin(target-current),Math.cos(target-current));return current+delta*Math.min(1,Math.max(0,dt)*7);}
+export function turnToward(current:number,target:number,dt:number){const delta=Math.atan2(Math.sin(target-current),Math.cos(target-current)),time=Math.max(0,dt);const step=delta*(1-Math.exp(-6*time)),limit=2.8*time;return current+Math.max(-limit,Math.min(limit,step));}
+export function smoothSpeed(current:number,target:number,dt:number){const limit=Math.max(0,dt)*(target>current?4:6);return Math.max(0,current+Math.max(-limit,Math.min(limit,target-current)));}
 export function movementSpeed(distance:number,turn:number){return 2.5*Math.max(.25,Math.min(1,distance/.5))*Math.max(.35,1-Math.abs(turn)/Math.PI*.65);}
 export function canAdvance(position:Point,next:Point,others:Point[]){return !others.some(o=>Math.hypot(next.x-o.x,(next.y-o.y)*5/6)<3&&Math.hypot(next.x-o.x,(next.y-o.y)*5/6)<Math.hypot(position.x-o.x,(position.y-o.y)*5/6));}
