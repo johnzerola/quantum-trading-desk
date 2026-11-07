@@ -44,3 +44,5 @@ use the editor.
 - Paper orders fill at a freshly fetched real Binance price and are labeled simulated; never fill without a real price.
 - Persistence goes through src/lib/persistence.ts Store (localStorage today); docs/database-schema.sql is the pre-programmed DB target, not applied.
 - News sentiment/agent attribution is keyword/rule based in src/lib/sentiment.ts and must stay labeled descriptive.
+- Live prices for tape/wallet come from the single shared stream in src/lib/live-prices.ts; don't open extra per-component tickers or poll REST for marks.
+- AI coding agents (Codex, Claude Code, Hermes) read docs/ai/ for context and log each finished task as a docs/ai/handoffs/*.md entry, which Integração renders; style comes only from docs/DESIGN-SYSTEM.md tokens.
