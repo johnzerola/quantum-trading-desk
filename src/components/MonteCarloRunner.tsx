@@ -6,7 +6,7 @@ import { useAgentsCtx } from "./AgentsProvider";
 import { Button } from "@/components/ui/button";
 import { Play, Check, X } from "lucide-react";
 import { API_URL } from "@/lib/backend";
-import { checkOrder, dailyPnl, paperAccount, type RiskCheck } from "@/lib/trading";
+import { checkOrder, dailyPnl, openPaper, paperAccount, type RiskCheck } from "@/lib/trading";
 import { useMarks } from "@/hooks/use-marks";
 import { fetchTickers } from "@/lib/market";
 import { BacktestPanel } from "./BacktestPanel";
@@ -92,8 +92,9 @@ export function MonteCarloRunner() {
       const t = (await fetchTickers()).find((x) => x.symbol === symbol);
       const px = t ? +t.lastPrice : NaN;
       if (!Number.isFinite(px) || px <= 0) throw new Error("Sem preço real agora; ordem simulada não registrada");
-      recordOperation({ symbol, side, entry: px, quantity: sizeUsd / px, agentId, status: "open", simulated: true });
-      pushEvent({ agentId: "exec", kind: "trade", message: `Simulado: ${side} ${symbol} ${sizeUsd} USDT @ ${fmt(px)}` });
+      const fill = openPaper(px, side, sizeUsd, limits);
+      recordOperation({ symbol, side, ...fill, agentId, status: "open", simulated: true });
+      pushEvent({ agentId: "exec", kind: "trade", message: `Simulado: ${side} ${symbol} ${sizeUsd} USDT @ ${fmt(fill.entry)} (mercado ${fmt(px)}, taxa ${fill.feeIn.toFixed(2)} USDT)` });
     }
     setPhase("sent");
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível enviar a ordem"); setPhase("done"); }
@@ -185,7 +186,7 @@ export function MonteCarloRunner() {
             </div>
             {phase === "done" && (
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1 text-sm"><span className="text-muted-foreground">Tamanho da ordem (USDT) · máx. {limits.maxOrderUsd}</span>
+                <label className="space-y-1 text-sm"><span className="text-muted-foreground">Tamanho da ordem (USDT) · máx. {limits.maxOrderUsd} · custos: taxa {limits.feePct}% + slippage {limits.slippagePct}% por lado</span>
                   <input type="number" min={1} step={10} value={sizeUsd} onChange={(e) => setSizeUsd(+e.target.value)} className="h-10 w-full rounded-xl border bg-background px-3 tabular" /></label>
                 <label className="space-y-1 text-sm"><span className="text-muted-foreground">Agente responsável (placar)</span>
                   <select value={agentId} onChange={(e) => setAgentId(e.target.value)} className="h-10 w-full rounded-xl border bg-background px-3">{agents.map((a) => <option key={a.id} value={a.id}>{a.emoji} {a.name}</option>)}</select></label>
