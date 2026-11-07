@@ -1,0 +1,10 @@
+// Curated primary-source references, not connected engines or a profitability ranking.
+export const RESEARCH_ENGINES = [
+  { id: 'freqtrade', name: 'Freqtrade', repo: 'freqtrade/freqtrade', license: 'GPL-3.0', focus: 'Cripto · backtest, otimização e dry-run', limits: 'Estratégias precisam de validação fora da amostra; dry-run não reproduz toda a liquidez real.' },
+  { id: 'tradingagents', name: 'TradingAgents', repo: 'TauricResearch/TradingAgents', license: 'Apache-2.0', focus: 'Agentes de análise de notícias, fundamentos e técnica', limits: 'Modelos e dados podem exigir serviços pagos. Análises de LLM não comprovam vantagem econômica.' },
+  { id: 'qlib', name: 'Qlib', repo: 'microsoft/qlib', license: 'MIT', focus: 'Pesquisa quantitativa com fatores e modelos de aprendizado', limits: 'Exige preparação de dados e validação temporal; não é um motor cripto pronto para executar.' },
+  { id: 'finrl', name: 'FinRL', repo: 'AI4Finance-Foundation/FinRL', license: 'MIT', focus: 'Pesquisa com aprendizado por reforço', limits: 'Ambientes simulados e recompensas podem não representar custos e condições reais.' },
+  { id: 'vectorbt', name: 'vectorbt', repo: 'polakowo/vectorbt', license: 'Apache-2.0 + Commons Clause · revisar restrições', focus: 'Backtests vetorizados e comparação de parâmetros', limits: 'Revisar licença da versão adotada, uso comercial e viés de otimização.' },
+  { id: 'quantdinger', name: 'QuantDinger', repo: 'OpenByteInc/QuantDinger', license: 'Apache-2.0', focus: 'Referência de fluxo de agentes, pesquisa e paper trading', limits: 'Dependências, segurança e provedores externos precisam de revisão antes de conectar.' },
+  { id: 'vibetrading', name: 'Vibe-Trading', repo: 'HKUDS/Vibe-Trading', license: 'MIT · inclui aviso de atribuição', focus: 'Agente pessoal com pesquisa e integrações', limits: 'Recursos descritos podem depender de serviços externos. Popularidade não equivale a lucro.' },
+] as const;

@@ -9,6 +9,9 @@ import { OfficeSummary } from "@/components/OfficeSummary";
 import { OperationsPanel } from "@/components/OperationsPanel";
 import { Button } from "@/components/ui/button";
 import { ArrowUpRight, MessagesSquare, Shuffle } from "lucide-react";
+import { usePrefs } from "@/components/PrefsProvider";
+import { SYMBOLS, type Interval } from "@/lib/market";
+import { ResearchPanel } from "@/components/ResearchPanel";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -25,6 +28,8 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const { symbol, setSymbol } = usePrefs();
+  const [interval, setInterval_] = useState<Interval>('1m');
   const { agents, events, connected } = useAgentsCtx();
   const [view, setView] = useState<"all" | "conversations">("all");
   const [sel, setSel] = useState<string>("ceo");
@@ -37,7 +42,8 @@ function Index() {
       <section className="min-w-0 space-y-4">
         <OfficeMap agents={agents} selected={sel} onSelect={setSel} />
         <OperationsPanel />
-        <section className="border-t pt-3"><div className="mb-2 flex items-center justify-between"><h2 className="text-sm font-semibold">Bitcoin · mercado real</h2><Button asChild size="sm" variant="ghost"><Link to="/mercado">Mercado<ArrowUpRight /></Link></Button></div><CryptoChart symbol="BTCUSDT" interval="1m" height={240} /></section>
+        <section className="border-t pt-3" aria-label="Mercado do escritório"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-semibold">Acompanhar mercado · Binance</h2><div className="flex flex-wrap items-center gap-2"><select aria-label="Criptoativo do escritório" value={symbol} onChange={e => setSymbol(e.target.value)} className="h-9 rounded-lg border bg-background px-2 text-sm">{SYMBOLS.map(s => <option key={s} value={s}>{s.replace('USDT','')}/USDT</option>)}</select><select aria-label="Tempo gráfico do escritório" value={interval} onChange={e => setInterval_(e.target.value as Interval)} className="h-9 rounded-lg border bg-background px-2 text-sm">{(['1m','15m','1h','4h','1d'] as Interval[]).map(i => <option key={i}>{i}</option>)}</select><Button asChild size="sm" variant="ghost"><Link to="/mercado">Mercado<ArrowUpRight /></Link></Button></div></div><CryptoChart symbol={symbol} interval={interval} height={280} /></section>
+        <ResearchPanel />
       </section>
 
       <aside className="min-w-0 space-y-4">

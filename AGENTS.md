@@ -45,4 +45,6 @@ use the editor.
 - Persistence goes through src/lib/persistence.ts Store (localStorage today); docs/database-schema.sql is the pre-programmed DB target, not applied.
 - News sentiment/agent attribution is keyword/rule based in src/lib/sentiment.ts and must stay labeled descriptive.
 - Live prices for tape/wallet come from the single shared stream in src/lib/live-prices.ts; don't open extra per-component tickers or poll REST for marks.
+- Share the tracked analysis asset through PrefsProvider across office, market and simulation; include it in explicit research tasks, never overwrite received operation assets.
+- Monte Carlo uses mean log-return without a second variance correction and supports IID historical-return bootstrap; keep the path count in montecarlo.ts and research references in research-catalog.ts, separate from connected engines and measured agent results.
 - AI coding agents (Codex, Claude Code, Hermes) read docs/ai/ for context and log each finished task as a docs/ai/handoffs/*.md entry, which Integração renders; style comes only from docs/DESIGN-SYSTEM.md tokens.
