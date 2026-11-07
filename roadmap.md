@@ -17,6 +17,8 @@
 - [x] Testes: notícias e lucro/prejuízo
 - [x] Persistência pré-programada para banco futuro (sem login/banco agora)
 # Office upgrade
+## Correção de circulação
+- [ ] Sincronizar obstáculos com móveis, corrigir chegada/saída dos assentos e validar circulação sem atravessar objetos.
 ## Identidade dos personagens e resultado
 - [x] Diferenciar personagens com roupas, proporções e acessórios, preservando modelo compartilhado.
 - [x] Destacar resultados líquidos de operações abertas, sem inventar números; testes positivo, negativo, zero e sem preço passaram.
