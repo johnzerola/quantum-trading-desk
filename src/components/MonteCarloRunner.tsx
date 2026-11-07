@@ -27,7 +27,7 @@ export function MonteCarloRunner() {
   const [sizeUsd, setSizeUsd] = useState(100);
   const [agentId, setAgentId] = useState("quant");
   const [blocked, setBlocked] = useState<RiskCheck | null>(null);
-  const { marks } = useMarks(true, 15_000);
+  const { marks } = useMarks(true);
   const [error, setError] = useState("");
   const [symbol, setSymbol] = useState<string>("BTCUSDT");
   const [interval, setInterval_] = useState<Interval>("1h");
