@@ -8,7 +8,13 @@ function cssVar(name: string) {
   document.body.appendChild(el);
   const c = getComputedStyle(el).color;
   el.remove();
-  return c;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 1;
+  const ctx = cv.getContext("2d")!;
+  ctx.fillStyle = c;
+  ctx.fillRect(0, 0, 1, 1);
+  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+  return `rgb(${r}, ${g}, ${b})`;
 }
 
 export function CryptoChart({ symbol, interval, height = 420 }: { symbol: string; interval: Interval; height?: number }) {
