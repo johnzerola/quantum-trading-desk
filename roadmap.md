@@ -1,6 +1,6 @@
 # Roadmap — rodada "sistema de trade completo (sem Cloud)"
 ## Faixas, acompanhamento e análise
-- [ ] Revalidar faixas e ativos no navegador; corrigir inconsistências mantendo stream e sem ordens.
+- [x] Revalidar faixas e ativos no navegador; corrigidas reabertura ao rolar e distância do loop, stream preservado e zero ordens.
 - [x] Faixas contínuas, manchetes recolhidas após um tempo e ambas ocultas ao rolar; permitir reabrir.
 - [x] Escolher criptoativo no escritório e compartilhar contexto com Mercado/Monte Carlo sem fabricar operações.
 - [x] Monte Carlo com 10.000 caminhos, revisão matemática e testes.
