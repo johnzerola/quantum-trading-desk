@@ -6,7 +6,7 @@ import { useAgentsCtx } from "./AgentsProvider";
 import { Button } from "@/components/ui/button";
 import { Play, Check, X } from "lucide-react";
 import { API_URL } from "@/lib/backend";
-import { checkOrder, dailyPnl, paperAccount, type RiskCheck } from "@/lib/trading";
+import { checkOrder, dailyPnl, openPaper, paperAccount, type RiskCheck } from "@/lib/trading";
 import { useMarks } from "@/hooks/use-marks";
 import { fetchTickers } from "@/lib/market";
 import { BacktestPanel } from "./BacktestPanel";
@@ -92,8 +92,9 @@ export function MonteCarloRunner() {
       const t = (await fetchTickers()).find((x) => x.symbol === symbol);
       const px = t ? +t.lastPrice : NaN;
       if (!Number.isFinite(px) || px <= 0) throw new Error("Sem preço real agora; ordem simulada não registrada");
-      recordOperation({ symbol, side, entry: px, quantity: sizeUsd / px, agentId, status: "open", simulated: true });
-      pushEvent({ agentId: "exec", kind: "trade", message: `Simulado: ${side} ${symbol} ${sizeUsd} USDT @ ${fmt(px)}` });
+      const fill = openPaper(px, side, sizeUsd, limits);
+      recordOperation({ symbol, side, ...fill, agentId, status: "open", simulated: true });
+      pushEvent({ agentId: "exec", kind: "trade", message: `Simulado: ${side} ${symbol} ${sizeUsd} USDT @ ${fmt(fill.entry)} (mercado ${fmt(px)}, taxa ${fill.feeIn.toFixed(2)} USDT)` });
     }
     setPhase("sent");
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível enviar a ordem"); setPhase("done"); }

@@ -21,9 +21,11 @@ export const feeOf = (price: number, qty: number, feePct: number) => price * qty
 
 /** Net P&L = gross price move between fills minus entry fee and exit fee (estimated at the mark while open). */
 export function netPnlOf(op: Operation, mark?: number): number | null {
-  const gross = pnlOf(op, op.exit ?? (mark === undefined ? undefined : fillPrice(mark, op.side, "close", 0)));
+  // While open, value the exit at the slipped price you would actually get now.
+  const px = op.exit ?? (mark === undefined ? undefined : fillPrice(mark, op.side, "close", op.slippagePct ?? 0));
+  if (px === undefined) return null;
+  const gross = pnlOf(op, px);
   if (gross === null) return null;
-  const px = op.exit ?? mark!;
   const out = op.feeOut ?? feeOf(px, op.quantity, op.feePct ?? 0);
   return gross - (op.feeIn ?? 0) - out;
 }
@@ -76,6 +78,18 @@ export function checkOrder(input: { notionalUsd: number; dailyPnlUsd: number; li
 }
 
 export const PAPER_START_USD = 10_000;
+
+/** Build a paper fill (open) from a real market price. */
+export function openPaper(market: number, side: "LONG" | "SHORT", notionalUsd: number, costs: Costs) {
+  const entry = fillPrice(market, side, "open", costs.slippagePct);
+  const quantity = notionalUsd / entry;
+  return { entry, entryMarket: market, quantity, feePct: costs.feePct, slippagePct: costs.slippagePct, feeIn: feeOf(entry, quantity, costs.feePct) };
+}
+/** Close a paper fill at a real market price, applying the position's own cost settings. */
+export function closePaper(op: Operation, market: number) {
+  const exit = fillPrice(market, op.side, "close", op.slippagePct ?? 0);
+  return { exit, exitMarket: market, feeOut: feeOf(exit, op.quantity, op.feePct ?? 0) };
+}
 
 /** Paper account (net of fees): cash reserves open notional and pays entry fees; equity marks open positions net of the exit fee. */
 export function paperAccount(ops: Operation[], marks: Marks, start = PAPER_START_USD) {

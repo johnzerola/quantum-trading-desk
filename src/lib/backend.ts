@@ -20,7 +20,7 @@ import {
   type Operation,
 } from "./agents";
 import { createStore, STORE_KEYS } from "./persistence";
-import { DEFAULT_LIMITS, type RiskLimits } from "./trading";
+import { closePaper, DEFAULT_LIMITS, type RiskLimits } from "./trading";
 
 export const WS_URL = import.meta.env['VITE_AGENTS_WS_URL'] as string | undefined;
 export const API_URL = import.meta.env['VITE_AGENTS_API_URL'] as string | undefined;
@@ -90,8 +90,8 @@ export function useAgents() {
   };
   const recordOperation = (operation: Omit<Operation, "id">) => setOperations(prev => [{ openedAt: Date.now(), ...operation, id: uid() }, ...prev]);
   /** Close a paper (simulated) position at a real market price. Backend positions are closed by the backend. */
-  const closeOperation = (id: string, exit: number) =>
-    setOperations(prev => prev.map(o => o.id === id && o.simulated && o.status === "open" ? { ...o, status: "closed", exit, closedAt: Date.now() } : o));
+  const closeOperation = (id: string, marketPrice: number) =>
+    setOperations(prev => prev.map(o => o.id === id && o.simulated && o.status === "open" ? { ...o, ...closePaper(o, marketPrice), status: "closed", closedAt: Date.now() } : o));
   const resetPaper = () => setOperations(prev => prev.filter(o => !o.simulated));
 
   // Paper positions and risk limits persist locally (swap createStore for a DB later).

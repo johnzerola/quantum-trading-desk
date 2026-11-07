@@ -66,6 +66,7 @@ export interface Operation {
   entryMarket?: number;
   exitMarket?: number;
   feePct?: number;
+  slippagePct?: number;
   feeIn?: number;
   feeOut?: number;
 }
