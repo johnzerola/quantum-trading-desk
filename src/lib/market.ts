@@ -27,6 +27,15 @@ async function loadKlines(symbol: string, interval: Interval, limit: number): Pr
 }
 
 export interface Ticker { symbol: string; lastPrice: string; priceChangePercent: string }
+/** Fresh execution quote; never use a stale screen mark for a virtual fill. */
+export async function fetchExecutionPrice(symbol: string): Promise<number> {
+  const res = await fetch(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${encodeURIComponent(symbol)}`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error('Preço de execução indisponível; nenhuma operação realizada.');
+  const data = await res.json() as { price?: string };
+  const price = Number(data.price);
+  if (!Number.isFinite(price) || price <= 0) throw new Error('Preço inválido; nenhuma operação realizada.');
+  return price;
+}
 export async function fetchTickers(): Promise<Ticker[]> {
   const q = encodeURIComponent(JSON.stringify(SYMBOLS));
   const res = await fetch(`https://data-api.binance.vision/api/v3/ticker/24hr?symbols=${q}`);

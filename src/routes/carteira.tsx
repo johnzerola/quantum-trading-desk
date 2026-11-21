@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAgentsCtx } from "@/components/AgentsProvider";
 import { usePrefs, mask } from "@/components/PrefsProvider";
 import { useMarks } from "@/hooks/use-marks";
@@ -7,6 +7,7 @@ import { dailyPnl, netPnlOf, paperAccount, pnlOf, scoreAgents, fillPrice, PAPER_
 import { fmt } from "@/lib/market";
 import { Button } from "@/components/ui/button";
 import { OctagonX, ShieldCheck, Trophy, Wallet } from "lucide-react";
+import { PaperBotPanel } from '@/components/PaperBotPanel';
 
 export const Route = createFileRoute("/carteira")({
   head: () => ({
@@ -22,7 +23,8 @@ export const Route = createFileRoute("/carteira")({
   component: Carteira,
 });
 
-const usd = (raw: number, hide: boolean) => { const n = Math.abs(raw) < 0.005 ? 0 : raw; return mask(hide, `${n >= 0 ? "" : "-"}${Math.abs(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT`); };
+const usd = (raw: number, hide: boolean) => { const n = Math.abs(raw) < 0.005 ? 0 : raw; return mask(hide, `${n >= 0 ? "" : "−"}${Math.abs(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT`); };
+const result = (n: number, hide: boolean) => `${Math.abs(n) < 0.005 ? '●' : n > 0 ? '▲ +' : '▼ '}${usd(n, hide)}`;
 const hm = (ms: number) => new Date(ms).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 const tone = (n: number) => (Math.abs(n) < 0.005 ? "" : n > 0 ? "text-bull" : n < 0 ? "text-bear" : "");
 
@@ -33,12 +35,18 @@ function Carteira() {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   const stale = !updatedAt || !live || now - updatedAt > 15_000;
-  const acct = paperAccount(operations, marks);
-  const today = dailyPnl(operations, marks, Date.now());
-  const scores = scoreAgents(operations, marks);
+  const acct = useMemo(() => paperAccount(operations, marks), [operations, marks]);
+  const day = new Date(now).toDateString();
+  const today = useMemo(() => dailyPnl(operations, marks, Date.now()), [operations, marks, day]);
+  const scores = useMemo(() => scoreAgents(operations, marks), [operations, marks]);
   const name = (id: string) => { const a = agents.find((x) => x.id === id); return a ? `${a.emoji} ${a.name}` : id; };
   const open = operations.filter((o) => o.status === "open");
   const [draft, setDraft] = useState(limits);
+  useEffect(() => setDraft(limits), [limits]);
+  const [closing, setClosing] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [historyCount, setHistoryCount] = useState(20);
+  const closed = useMemo(() => operations.filter(o => o.status === 'closed'), [operations]);
   const lossUsed = Math.min(1, Math.max(0, -today / limits.maxDailyLossUsd));
 
   return (
@@ -59,6 +67,9 @@ function Carteira() {
         ))}
       </section>
 
+      <PaperBotPanel />
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+
       <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
         <section className="panel space-y-3 p-5" aria-label="Placar dos agentes">
           <h2 className="flex items-center gap-2 font-semibold"><Trophy className="size-4 text-primary" />Placar dos agentes</h2>
@@ -70,7 +81,7 @@ function Carteira() {
                   <td className="py-3 font-medium">{name(s.agentId)}</td>
                   <td className="tabular">{s.winRate === null ? "—" : `${(s.winRate * 100).toFixed(0)}% (${s.wins}/${s.closed})`}</td>
                   <td className="tabular text-muted-foreground">{s.closed} fechadas · {s.open} abertas</td>
-                  <td className={`text-right font-semibold tabular ${tone(s.total)}`}>{usd(s.total, h)}</td>
+                  <td className={`text-right font-semibold tabular ${tone(s.total)}`}>{result(s.total, h)}</td>
                   <td className="text-right tabular text-bear">{s.maxDrawdown ? usd(-s.maxDrawdown, h) : "—"}</td>
                 </tr>))}</tbody>
             </table></div>
@@ -115,8 +126,8 @@ function Carteira() {
                 <td className="py-3"><span className="font-medium">{o.symbol}</span> <span className={o.side === "LONG" ? "text-bull" : "text-bear"}>{o.side}</span><p className="text-[10px] text-muted-foreground">{o.simulated ? "SIMULADA · saldo virtual" : "BACKEND"}{o.openedAt ? ` · aberta ${hm(o.openedAt)}` : ""}</p></td>
                 <td>{name(o.agentId)}</td><td className="tabular">{fmt(o.entry)}{o.entryMarket ? <p className="text-[10px] text-muted-foreground">mercado {fmt(o.entryMarket)}</p> : null}</td><td className="tabular">{m ? fmt(m) : "…"}</td>
                 <td className={`text-right tabular ${p === null ? "" : tone(p)}`}>{p === null ? "…" : usd(p, h)}</td>
-                <td className={`text-right font-semibold tabular ${n === null ? "" : tone(n)}`} data-net>{n === null ? "…" : usd(n, h)}</td>
-                <td className="text-right">{o.simulated && <Button size="sm" variant="outline" disabled={!m} onClick={() => m && closeOperation(o.id, m)}>Fechar</Button>}</td>
+                <td className={`text-right font-semibold tabular ${n === null ? "" : tone(n)}`} data-net>{n === null ? "…" : result(n, h)}</td>
+                <td className="text-right">{o.simulated && <Button size="sm" variant="outline" disabled={Boolean(closing)} onClick={async () => { setClosing(o.id); setError(''); try { await closeOperation(o.id); } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível fechar. Posição mantida.'); } finally { setClosing(null); } }}>{closing === o.id ? 'Fechando…' : 'Fechar'}</Button>}</td>
               </tr>); })}</tbody>
           </table></div>
         )}
@@ -127,16 +138,17 @@ function Carteira() {
           <h2 className="font-semibold">Operações fechadas</h2>
           <div className="overflow-x-auto"><table className="w-full text-left text-sm">
             <thead className="text-xs text-muted-foreground"><tr><th className="py-2">Ativo</th><th>Entrada</th><th>Saída</th><th>Abertura → fechamento</th><th className="text-right">Bruto</th><th className="text-right">Taxas</th><th className="text-right">Líquido</th></tr></thead>
-            <tbody>{operations.filter((o) => o.status === "closed").map((o) => { const p = pnlOf(o); const n = netPnlOf(o); return (
+            <tbody>{closed.slice(0, historyCount).map((o) => { const p = pnlOf(o); const n = netPnlOf(o); return (
               <tr key={o.id} className="border-t" data-closed-op>
-                <td className="py-3"><span className="font-medium">{o.symbol}</span> <span className={o.side === "LONG" ? "text-bull" : "text-bear"}>{o.side}</span><p className="text-[10px] text-muted-foreground">{o.simulated ? "SIMULADA" : "BACKEND"} · {name(o.agentId)}</p></td>
+                <td className="py-3"><span className="font-medium">{o.symbol}</span> <span className={o.side === "LONG" ? "text-bull" : "text-bear"}>{o.side}</span><p className="text-[10px] text-muted-foreground">{o.simulated ? "SIMULADA" : "BACKEND"} · {name(o.agentId)}{o.exitReason ? ` · ${o.exitReason}` : ''}</p></td>
                 <td className="tabular" data-entry>{fmt(o.entry)}{o.entryMarket ? <p className="text-[10px] text-muted-foreground">mercado {fmt(o.entryMarket)}</p> : null}</td><td className="tabular" data-exit>{o.exit ? fmt(o.exit) : "—"}{o.exitMarket ? <p className="text-[10px] text-muted-foreground">mercado {fmt(o.exitMarket)}</p> : null}</td>
                 <td className="tabular text-xs text-muted-foreground">{o.openedAt ? hm(o.openedAt) : "—"} → {o.closedAt ? hm(o.closedAt) : "—"}</td>
                 <td className={`text-right tabular ${p === null ? "" : tone(p)}`} data-pnl>{p === null ? "—" : usd(p, h)}</td>
                 <td className="text-right tabular text-muted-foreground" data-fees>{usd((o.feeIn ?? 0) + (o.feeOut ?? 0), h)}</td>
-                <td className={`text-right font-semibold tabular ${n === null ? "" : tone(n)}`} data-net>{n === null ? "—" : usd(n, h)}</td>
+                <td className={`text-right font-semibold tabular ${n === null ? "" : tone(n)}`} data-net>{n === null ? "—" : result(n, h)}</td>
               </tr>); })}</tbody>
           </table></div>
+          {closed.length > historyCount && <Button variant="ghost" size="sm" onClick={() => setHistoryCount(n => n + 20)}>Mais operações ({closed.length - historyCount})</Button>}
         </section>
       )}
     </main>

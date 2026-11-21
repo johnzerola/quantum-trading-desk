@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { subscribeLive, type LiveState } from "@/lib/live-prices";
 import type { Marks } from "@/lib/trading";
 
@@ -12,6 +12,6 @@ export function useLive(active = true) {
 /** Real Binance last prices, streamed (no polling stutter). */
 export function useMarks(active: boolean) {
   const s = useLive(active);
-  const marks: Marks = Object.fromEntries(Object.values(s.prices).map((p) => [p.symbol, p.price]));
+  const marks: Marks = useMemo(() => Object.fromEntries(Object.values(s.prices).map((p) => [p.symbol, p.price])), [s.prices]);
   return { marks, updatedAt: s.updatedAt, live: s.live };
 }

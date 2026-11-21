@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Application rules
+- Keep the optional virtual executor in use-paper-bot.ts and pure signal/exit rules in paper-bot.ts; batch shared price notifications, never send exchange orders, recheck risk after fresh quotes, and never auto-resume on reload because execution only exists while the browser is open.
 - Load the Three.js office lazily behind ClientOnly; keep room routing in the browser-safe agents module to avoid SSR WebGL work and duplicate movement rules.
 - Treat agent communications, task execution and operation results as external-backend data; label disconnected demonstrations and never manufacture live fills.
 - Render P&L from entry, exit/market price, quantity and side; X search links are external discovery, not an ingested X feed.

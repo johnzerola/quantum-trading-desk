@@ -20,7 +20,9 @@ import {
   type Operation,
 } from "./agents";
 import { createStore, STORE_KEYS } from "./persistence";
-import { closePaper, DEFAULT_LIMITS, type RiskLimits } from "./trading";
+import { checkOrder, closePaper, dailyPnl, netPnlOf, openPaper, paperAccount, DEFAULT_LIMITS, type RiskLimits } from "./trading";
+import { fetchExecutionPrice } from './market';
+import { type BotSettings, validBot } from './paper-bot';
 
 export const WS_URL = import.meta.env['VITE_AGENTS_WS_URL'] as string | undefined;
 export const API_URL = import.meta.env['VITE_AGENTS_API_URL'] as string | undefined;
@@ -60,6 +62,10 @@ export function useAgents() {
   const [operations, setOperations] = useState<Operation[]>([]);
   const [connected, setConnected] = useState<"live" | "sim" | "connecting">(WS_URL ? "connecting" : "sim");
   const wsRef = useRef<WebSocket | null>(null);
+  const operationsRef = useRef(operations);
+  const limitsRef = useRef(DEFAULT_LIMITS);
+  const executionLock = useRef(false);
+  operationsRef.current = operations;
 
   const pushEvent = (e: Omit<AgentEvent, "id" | "ts">) => {
     setEvents((prev) => [{ ...e, id: uid(), ts: Date.now() }, ...prev].slice(0, 80));
@@ -90,13 +96,49 @@ export function useAgents() {
   };
   const recordOperation = (operation: Omit<Operation, "id">) => setOperations(prev => [{ openedAt: Date.now(), ...operation, id: uid() }, ...prev]);
   /** Close a paper (simulated) position at a real market price. Backend positions are closed by the backend. */
-  const closeOperation = (id: string, marketPrice: number) =>
-    setOperations(prev => prev.map(o => o.id === id && o.simulated && o.status === "open" ? { ...o, ...closePaper(o, marketPrice), status: "closed", closedAt: Date.now() } : o));
+  const closeOperation = async (id: string, _displayPrice?: number, reason = 'Fechamento manual') => {
+    if (executionLock.current) throw new Error('Aguarde a operação em andamento.');
+    const op = operationsRef.current.find(o => o.id === id && o.simulated && o.status === 'open');
+    if (!op) return;
+    executionLock.current = true;
+    try {
+      const market = await fetchExecutionPrice(op.symbol);
+      const closed: Operation = { ...op, ...closePaper(op, market), status: 'closed', closedAt: Date.now(), exitReason: reason };
+      const next = operationsRef.current.map(o => o.id === id ? closed : o);
+      operationsRef.current = next;
+      setOperations(next);
+      const pnl = netPnlOf(closed) ?? 0;
+      pushEvent({ agentId: op.agentId, kind: pnl > 0 ? 'hit' : pnl < 0 ? 'miss' : 'info', message: `SIMULADA · ${reason} · ${op.symbol} · líquido ${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USDT` });
+      if (connected !== 'live') setStatus(op.agentId, 'analyzing', `SIMULADA · ${reason}`);
+    } finally { executionLock.current = false; }
+  };
+  const openVirtual = async (symbol: string, side: 'LONG' | 'SHORT', settings: BotSettings, marks: Record<string, number>, allowed: () => boolean = () => true) => {
+    if (!validBot(settings)) throw new Error('Configuração virtual inválida.');
+    if (executionLock.current) throw new Error('Aguarde a operação em andamento.');
+    if (operationsRef.current.some(o => o.paperBot && o.status === 'open')) throw new Error('Feche a posição do executor antes de abrir outra.');
+    executionLock.current = true;
+    try {
+      const market = await fetchExecutionPrice(symbol);
+      if (!allowed()) return;
+      const current = operationsRef.current;
+      const l = limitsRef.current;
+      const account = paperAccount(current, { ...marks, [symbol]: market });
+      const check = checkOrder({ notionalUsd: settings.notional, dailyPnlUsd: dailyPnl(current, { ...marks, [symbol]: market }, Date.now()), limits: l, cashUsd: account.cash - settings.notional * l.feePct / 100 });
+      if (!check.ok) throw new Error(check.reasons.join(' '));
+      const operation: Operation = { id: uid(), agentId: 'exec', symbol, side, simulated: true, paperBot: true, status: 'open', openedAt: Date.now(), ...openPaper(market, side, settings.notional, l), takeProfitPct: settings.takeProfitPct, stopLossPct: settings.stopLossPct, maxHoldMs: settings.maxMinutes * 60_000 };
+      const next = [operation, ...current];
+      operationsRef.current = next;
+      setOperations(next);
+      pushEvent({ agentId: 'exec', kind: 'trade', message: `SIMULADA · ${side} ${symbol} · entrada ${operation.entry.toFixed(4)} · ${settings.notional} USDT virtuais` });
+      if (connected !== 'live') setStatus('exec', 'trading', `SIMULADA · ${side} ${symbol}`);
+    } finally { executionLock.current = false; }
+  };
   const resetPaper = () => setOperations(prev => prev.filter(o => !o.simulated));
 
   // Paper positions and risk limits persist locally (swap createStore for a DB later).
   const [limits, setLimitsState] = useState<RiskLimits>(DEFAULT_LIMITS);
   const [hydrated, setHydrated] = useState(false);
+  limitsRef.current = limits;
   useEffect(() => {
     const ops = createStore<Operation[]>(STORE_KEYS.paperOps).load();
     if (ops?.length) setOperations(prev => [...prev.filter(o => !o.simulated), ...ops]);
@@ -133,22 +175,24 @@ export function useAgents() {
     return () => ws.close();
   }, []);
 
-  // simulation
+  // Ambient demonstrations never invent fills or scoreboard outcomes.
   useEffect(() => {
     if (connected === "live") return;
     const t = setInterval(() => {
+      if (document.hidden) return;
       const a = INITIAL_AGENTS[Math.floor(Math.random() * INITIAL_AGENTS.length)];
+      if (!a || operationsRef.current.some(o => o.agentId === a.id && o.status === 'open')) return;
       const msgs = SIM_MESSAGES[a.id];
+      if (!msgs) return;
       const msg = msgs[Math.floor(Math.random() * msgs.length)];
-      if (Math.random() < 0.35) setStatus(a.id, STATUSES[Math.floor(Math.random() * STATUSES.length)], msg);
-      let kind: AgentEvent["kind"] = a.id === "exec" ? "trade" : a.id === "tech" || a.id === "quant" ? "signal" : "info";
-      if (a.id === "exec" && msg.includes("Take")) kind = "hit";
-      if (a.id === "exec" && msg.includes("Stop")) kind = "miss";
-      if (kind === "hit" || kind === "miss") pushEvent({ agentId: "ceo", kind, message: `Resultado: ${msg}` });
-      pushEvent({ agentId: a.id, kind, message: msg });
-    }, 2600);
+      const status = STATUSES[Math.floor(Math.random() * STATUSES.length)];
+      if (!msg || !status) return;
+      if (a.id === 'exec') return;
+      if (Math.random() < 0.35) setStatus(a.id, status, `DEMONSTRAÇÃO · ${msg}`);
+      pushEvent({ agentId: a.id, kind: 'info', message: `DEMONSTRAÇÃO · ${msg}` });
+    }, 10_000);
     return () => clearInterval(t);
   }, [connected]);
 
-  return { agents, events, operations, connected, pushEvent, setStatus, moveAgent, delegate, recordOperation, closeOperation, resetPaper, limits, setLimits };
+  return { agents, events, operations, connected, pushEvent, setStatus, moveAgent, delegate, recordOperation, closeOperation, openVirtual, resetPaper, limits, setLimits, hydrated };
 }

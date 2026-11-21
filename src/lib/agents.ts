@@ -73,6 +73,11 @@ export interface Operation {
   slippagePct?: number;
   feeIn?: number;
   feeOut?: number;
+  paperBot?: boolean;
+  takeProfitPct?: number;
+  stopLossPct?: number;
+  maxHoldMs?: number;
+  exitReason?: string;
 }
 
 export function operationPnl(op: Operation, mark: number) {

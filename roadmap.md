@@ -1,4 +1,8 @@
 # Roadmap — rodada "sistema de trade completo (sem Cloud)"
+## Desempenho e executor virtual — 2026-11-21
+- [ ] Reduzir trabalho repetido de preços, placar e demonstrações.
+- [ ] Executor virtual opcional com sinais de candles reais, entradas/saídas, risco e custos, sem ordens reais.
+- [ ] Testar regras e operação completa no navegador, conferir celular e registrar handoff.
 ## Faixas, acompanhamento e análise
 - [x] Revalidar faixas e ativos no navegador; corrigidas reabertura ao rolar e distância do loop, stream preservado e zero ordens.
 - [x] Faixas contínuas, manchetes recolhidas após um tempo e ambas ocultas ao rolar; permitir reabrir.

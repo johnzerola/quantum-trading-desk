@@ -1,5 +1,5 @@
 // One shared Binance miniTicker WebSocket for every live price on screen (tape, wallet, marks).
-// Browser-only; free and keyless. Subscribers are notified at most ~4x/second to keep the UI smooth.
+// Browser-only; free and keyless. UI snapshots are batched once per second.
 export const TAPE = ["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT", "XRPUSDT", "DOGEUSDT", "ADAUSDT", "AVAXUSDT", "LINKUSDT", "DOTUSDT", "TRXUSDT", "LTCUSDT", "TONUSDT", "SUIUSDT", "PEPEUSDT", "NEARUSDT"] as const;
 
 export interface LivePrice { symbol: string; price: number; open: number; changePct: number; at: number }
@@ -11,12 +11,13 @@ let ws: WebSocket | null = null;
 let retry = 0;
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 let started = false;
+let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
 const emit = () => { flushTimer = null; state = { ...state, prices: { ...state.prices } }; subs.forEach((f) => f(state)); };
-const schedule = () => { if (!flushTimer) flushTimer = setTimeout(emit, 250); };
+const schedule = () => { if (!flushTimer) flushTimer = setTimeout(emit, 1000); };
 
 function put(symbol: string, price: number, open: number) {
-  if (!(price > 0)) return;
+  if (!(price > 0) || !Number.isFinite(price) || !Number.isFinite(open)) return;
   state.prices[symbol] = { symbol, price, open, changePct: open ? (price / open - 1) * 100 : 0, at: Date.now() };
   state.updatedAt = Date.now();
 }
@@ -32,12 +33,15 @@ async function snapshot() {
 }
 
 function connect() {
-  if (typeof window === "undefined") return;
+  reconnectTimer = null;
+  if (typeof window === "undefined" || !subs.size || ws) return;
   const streams = TAPE.map((s) => `${s.toLowerCase()}@miniTicker`).join("/");
   ws = new WebSocket(`wss://stream.binance.com:9443/stream?streams=${streams}`);
   ws.onmessage = (e) => {
-    const d = JSON.parse(e.data as string)?.data as { s: string; c: string; o: string } | undefined;
+    let d: { s: string; c: string; o: string } | undefined;
+    try { d = JSON.parse(e.data as string)?.data; } catch { return; }
     if (!d) return;
+    if (!TAPE.some(s => s === d?.s) || !Number.isFinite(+d.c) || +d.c <= 0) return;
     retry = 0;
     put(d.s, +d.c, +d.o);
     if (!state.live) state.live = true;
@@ -46,7 +50,7 @@ function connect() {
   ws.onclose = () => {
     ws = null; state.live = false; schedule();
     if (!subs.size) { started = false; return; }
-    setTimeout(connect, Math.min(30_000, 1000 * 2 ** retry++));
+    reconnectTimer = setTimeout(connect, Math.min(30_000, 1000 * 2 ** retry++));
   };
 }
 
@@ -54,5 +58,12 @@ export function subscribeLive(fn: (s: LiveState) => void) {
   subs.add(fn);
   fn(state);
   if (!started) { started = true; snapshot(); connect(); }
-  return () => { subs.delete(fn); if (!subs.size && ws) ws.close(); };
+  return () => {
+    subs.delete(fn);
+    if (subs.size) return;
+    if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+    if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
+    if (ws) { ws.onclose = null; ws.close(); ws = null; }
+    state = { ...state, live: false }; started = false;
+  };
 }
