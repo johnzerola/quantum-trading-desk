@@ -1,10 +1,12 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, type Context, type ReactNode } from "react";
 import { useAgents } from "@/lib/backend";
 import { usePaperBot } from '@/hooks/use-paper-bot';
 import { useStrategyLibrary } from '@/hooks/use-strategies';
 
 type Ctx = ReturnType<typeof useAgents> & { bot: ReturnType<typeof usePaperBot>; strategyLibrary: ReturnType<typeof useStrategyLibrary> };
-const AgentsCtx = createContext<Ctx | null>(null);
+// Singleton so hot reloads of this module (or its hooks) keep the same context identity as the mounted provider.
+const ctxHolder = globalThis as typeof globalThis & { __agentsCtx?: Context<Ctx | null> };
+const AgentsCtx = ctxHolder.__agentsCtx ??= createContext<Ctx | null>(null);
 
 export function AgentsProvider({ children }: { children: ReactNode }) {
   const value = useAgents();
