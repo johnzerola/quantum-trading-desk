@@ -59,3 +59,4 @@ use the editor.
 - Keep room/furniture coordinates in office-layout.ts, shared by office-environment.ts and navigation, so visual remodelling cannot desynchronize obstacle paths and seats. Load the CC0 civilian character once through office-character.ts and clone its skeleton per agent; never attach combat props or animations.
 
 - Keep stable agent appearance profiles in agent-appearance.ts and clone only customized GLB materials per character, leaving shared source materials untouched; operation label state uses officeResult in office-state.ts to preserve net costs and unavailable-price handling.
+- Team strategy evolution lives in strategy-evolution.ts (evolveTeam) shared by runner and browser; RAG corpus/lessons/BM25 in knowledge-rag.ts, persisted by the runner volume, so both executors learn the same way.

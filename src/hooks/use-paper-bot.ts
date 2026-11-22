@@ -5,7 +5,7 @@ import { subscribeLive, type LiveState } from '@/lib/live-prices';
 import { botExit, type BotSettings } from '@/lib/paper-bot';
 import { fetchKlines } from '@/lib/market';
 import { evaluateLatestStrategy, strategySettings, type TradingStrategy } from '@/lib/strategies';
-import { isPoor, pickReplacement, statsFor } from '@/lib/strategy-evolution';
+import { evolveTeam } from '@/lib/strategy-evolution';
 import type { useStrategyLibrary } from './use-strategies';
 
 const initialMessage = 'Pausado · somente saldo virtual';
@@ -97,10 +97,11 @@ export function usePaperBot(engine: ReturnType<typeof useAgents>, strategyLibrar
             }
             continue;
           }
-          const stats = statsFor(c.engine.operations, strategy.id, id);
-          if (isPoor(stats)) {
-            const next = pickReplacement(c.engine.operations, c.strategyLibrary.strategies, strategy.id);
-            if (next) { c.strategyLibrary.assign(id, next.id); note(id, `${strategy.name} ruim (${stats.trades} ops, ${Math.round(stats.winRate * 100)}% acerto) · trocando para ${next.name}`); continue; }
+          const evolved = evolveTeam(c.engine.operations, c.strategyLibrary.strategies, c.strategyLibrary.assignments, [id], Date.now());
+          const event = evolved.events[0];
+          if (event) {
+            const target = evolved.library.find(item => item.id === event.to);
+            if (target) { c.strategyLibrary.upsert(target); c.strategyLibrary.assignMany([id], target.id); note(id, `Estratégia ruim (${event.reason}) · ${event.refined ? 'refinando para' : 'adotando a melhor da equipe:'} ${target.name}`); continue; }
           }
           if (Date.now() - (lastEntry.current[id] ?? 0) < 60_000) continue;
           if (decision.entry) await enterRef.current(id, strategy.side, c.configs[id] ?? strategySettings(strategy), true, strategy);

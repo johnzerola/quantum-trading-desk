@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as BancoRouteImport } from './routes/banco'
 import { Route as CarteiraRouteImport } from './routes/carteira'
 import { Route as ComparacaoRouteImport } from './routes/comparacao'
+import { Route as ConhecimentoRouteImport } from './routes/conhecimento'
 import { Route as EstrategiasRouteImport } from './routes/estrategias'
 import { Route as IntegracaoRouteImport } from './routes/integracao'
 import { Route as MercadoRouteImport } from './routes/mercado'
@@ -39,6 +40,11 @@ const CarteiraRoute = CarteiraRouteImport.update({
 const ComparacaoRoute = ComparacaoRouteImport.update({
   id: '/comparacao',
   path: '/comparacao',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConhecimentoRoute = ConhecimentoRouteImport.update({
+  id: '/conhecimento',
+  path: '/conhecimento',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EstrategiasRoute = EstrategiasRouteImport.update({
@@ -82,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/banco': typeof BancoRoute
   '/carteira': typeof CarteiraRoute
   '/comparacao': typeof ComparacaoRoute
+  '/conhecimento': typeof ConhecimentoRoute
   '/estrategias': typeof EstrategiasRoute
   '/integracao': typeof IntegracaoRoute
   '/mercado': typeof MercadoRoute
@@ -95,6 +102,7 @@ export interface FileRoutesByTo {
   '/banco': typeof BancoRoute
   '/carteira': typeof CarteiraRoute
   '/comparacao': typeof ComparacaoRoute
+  '/conhecimento': typeof ConhecimentoRoute
   '/estrategias': typeof EstrategiasRoute
   '/integracao': typeof IntegracaoRoute
   '/mercado': typeof MercadoRoute
@@ -109,6 +117,7 @@ export interface FileRoutesById {
   '/banco': typeof BancoRoute
   '/carteira': typeof CarteiraRoute
   '/comparacao': typeof ComparacaoRoute
+  '/conhecimento': typeof ConhecimentoRoute
   '/estrategias': typeof EstrategiasRoute
   '/integracao': typeof IntegracaoRoute
   '/mercado': typeof MercadoRoute
@@ -124,6 +133,7 @@ export interface FileRouteTypes {
     | '/banco'
     | '/carteira'
     | '/comparacao'
+    | '/conhecimento'
     | '/estrategias'
     | '/integracao'
     | '/mercado'
@@ -137,6 +147,7 @@ export interface FileRouteTypes {
     | '/banco'
     | '/carteira'
     | '/comparacao'
+    | '/conhecimento'
     | '/estrategias'
     | '/integracao'
     | '/mercado'
@@ -150,6 +161,7 @@ export interface FileRouteTypes {
     | '/banco'
     | '/carteira'
     | '/comparacao'
+    | '/conhecimento'
     | '/estrategias'
     | '/integracao'
     | '/mercado'
@@ -164,6 +176,7 @@ export interface RootRouteChildren {
   BancoRoute: typeof BancoRoute
   CarteiraRoute: typeof CarteiraRoute
   ComparacaoRoute: typeof ComparacaoRoute
+  ConhecimentoRoute: typeof ConhecimentoRoute
   EstrategiasRoute: typeof EstrategiasRoute
   IntegracaoRoute: typeof IntegracaoRoute
   MercadoRoute: typeof MercadoRoute
@@ -201,6 +214,13 @@ declare module '@tanstack/react-router' {
       path: '/comparacao'
       fullPath: '/comparacao'
       preLoaderRoute: typeof ComparacaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conhecimento': {
+      id: '/conhecimento'
+      path: '/conhecimento'
+      fullPath: '/conhecimento'
+      preLoaderRoute: typeof ConhecimentoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/estrategias': {
@@ -260,6 +280,7 @@ const rootRouteChildren: RootRouteChildren = {
   BancoRoute: BancoRoute,
   CarteiraRoute: CarteiraRoute,
   ComparacaoRoute: ComparacaoRoute,
+  ConhecimentoRoute: ConhecimentoRoute,
   EstrategiasRoute: EstrategiasRoute,
   IntegracaoRoute: IntegracaoRoute,
   MercadoRoute: MercadoRoute,

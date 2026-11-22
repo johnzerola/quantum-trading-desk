@@ -7,6 +7,8 @@ import { botExit } from '../src/lib/paper-bot';
 import { evaluateLatestStrategy, StrategySchema, strategySettings, type TradingStrategy } from '../src/lib/strategies';
 import { checkOrder, closePaper, dailyPnl, DEFAULT_LIMITS, openPaper, paperAccount, type RiskLimits } from '../src/lib/trading';
 import { toBankOrder } from '../src/lib/bank-sync';
+import { evolveTeam, type EvolutionEvent } from '../src/lib/strategy-evolution';
+import { BASE_CORPUS, lessonsFrom, searchKnowledge, type KnowledgeDoc } from '../src/lib/knowledge-rag';
 
 const DATA_FILE = process.env.DATA_FILE ?? './data/paper-state.json';
 const PORT = Number(process.env.PORT ?? 8787);
@@ -22,6 +24,8 @@ interface RunnerState {
   automation: boolean;
   lastRunAt: number | null;
   lastError: string | null;
+  evolution: EvolutionEvent[];
+  notes: KnowledgeDoc[];
 }
 
 const defaults = (): RunnerState => ({
@@ -29,7 +33,7 @@ const defaults = (): RunnerState => ({
   strategies: PLAYBOOKS.map(playbook => playbook.strategy),
   assignments: Object.fromEntries(PLAYBOOKS.map(playbook => [playbook.agentId, playbook.strategy.id])),
   limits: { ...DEFAULT_LIMITS }, symbol: 'BTCUSDT', agentIds: PLAYBOOKS.map(playbook => playbook.agentId),
-  automation: false, lastRunAt: null, lastError: null,
+  automation: false, lastRunAt: null, lastError: null, evolution: [], notes: [],
 });
 
 function parseOperation(value: unknown): Operation | null {
@@ -60,6 +64,8 @@ async function load(): Promise<RunnerState> {
       automation: saved.automation === true,
       lastRunAt: typeof saved.lastRunAt === 'number' ? saved.lastRunAt : null,
       lastError: typeof saved.lastError === 'string' ? saved.lastError : null,
+      evolution: Array.isArray(saved.evolution) ? saved.evolution.slice(0, 500) : [],
+      notes: Array.isArray(saved.notes) ? saved.notes.slice(0, 2000) : [],
     };
   } catch (error) {
     console.error('state_load_failed', error instanceof Error ? error.message : error);
@@ -138,6 +144,12 @@ async function cycle(forceEntries = false) {
     }
 
     if (state.automation) {
+      const evolved = evolveTeam(state.operations, state.strategies, state.assignments, state.agentIds, now);
+      if (evolved.events.length) {
+        state.strategies = evolved.library; state.assignments = evolved.assignments;
+        state.evolution = [...evolved.events, ...state.evolution].slice(0, 500);
+        for (const e of evolved.events) console.log('strategy_switch', e.agentId, e.from, '->', e.to, e.reason);
+      }
       const candles = forceEntries ? [] : await fetchKlines(state.symbol, '1m', 250);
       for (const agentId of state.agentIds) {
         if (state.operations.some(operation => operation.agentId === agentId && operation.status === 'open')) continue;
@@ -190,6 +202,20 @@ Bun.serve({
       const account = paperAccount(state.operations, marks);
       return json({ balance: account.equity, cash: account.cash, realized: account.realized, currency: 'USDT' });
     }
+    if (request.method === 'GET' && url.pathname === '/evolution') return json({ events: state.evolution, assignments: state.assignments, strategies: state.strategies });
+    if (request.method === 'GET' && url.pathname === '/knowledge') {
+      const docs = [...state.notes, ...lessonsFrom(state.operations), ...BASE_CORPUS];
+      return json({ total: docs.length, results: searchKnowledge(docs, url.searchParams.get('q') ?? '', 20) });
+    }
+    if (request.method === 'POST' && url.pathname === '/knowledge') {
+      try {
+        const body = await request.json() as { title?: unknown; text?: unknown; tags?: unknown };
+        if (typeof body.title !== 'string' || typeof body.text !== 'string' || !body.title.trim() || body.text.length > 4000) return json({ error: 'title e text obrigatórios (até 4000 caracteres).' }, 400);
+        const doc: KnowledgeDoc = { id: `u-${crypto.randomUUID()}`, title: body.title.slice(0, 120), text: body.text, source: 'usuário', at: Date.now(), tags: Array.isArray(body.tags) ? body.tags.filter((t): t is string => typeof t === 'string').slice(0, 10) : [] };
+        state.notes = [doc, ...state.notes].slice(0, 2000); await save();
+        return json({ ok: true, doc });
+      } catch { return json({ error: 'JSON inválido.' }, 400); }
+    }
     if (request.method === 'POST' && (url.pathname === '/paper/sync' || url.pathname === '/paper/automation')) {
       const length = Number(request.headers.get('content-length') ?? 0);
       if (length > 2_000_000) return json({ error: 'Payload muito grande.' }, 413);
@@ -200,7 +226,7 @@ Bun.serve({
           if (typeof body.enabled !== 'boolean') return json({ error: 'enabled deve ser booleano.' }, 400);
           state.automation = body.enabled;
           if (state.automation) await cycle(true); else await save();
-        } else await save();
+        } else { await save(); void cycle(false); }
         return json({ ok: true, health: health(), operations: state.operations.length });
       } catch (error) { return json({ error: error instanceof Error ? error.message : 'JSON inválido.' }, 400); }
     }
