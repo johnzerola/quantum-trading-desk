@@ -30,21 +30,24 @@ export function usePaperBot(engine: ReturnType<typeof useAgents>, strategyLibrar
   const settingsFor = (id: string) => configs[id] ?? strategySettings(strategyLibrary.strategyFor(id));
   const setSettingsFor = (id: string, settings: BotSettings) => setConfigs(previous => ({ ...previous, [id]: settings }));
 
-  const enterFor = async (id: string, side: 'LONG' | 'SHORT', override?: BotSettings, automatic = false, explicitStrategy?: TradingStrategy) => {
+  const enterFor = async (id: string, side: 'LONG' | 'SHORT', override?: BotSettings, automatic = false, explicitStrategy?: TradingStrategy): Promise<boolean> => {
     const c = current.current;
-    if (working.current.has(id) || !c.engine.hydrated) return;
+    if (working.current.has(id) || !c.engine.hydrated) return false;
     const strategy = explicitStrategy ?? (automatic ? c.strategyLibrary.strategyFor(id) : undefined);
     const settings = override ?? c.configs[id] ?? strategySettings(c.strategyLibrary.strategyFor(id));
     const quote = live.current.prices[c.symbol];
-    if (!live.current.live || !quote || Date.now() - quote.at > 15_000) { note(id, 'Aguardando preço ao vivo atualizado'); return; }
+    // Automatic entries reuse the shared stream; explicit entries use openVirtual's fresh Binance REST fill.
+    if (automatic && (!live.current.live || !quote || Date.now() - quote.at > 15_000)) { note(id, 'Aguardando preço ao vivo atualizado'); return false; }
     working.current.add(id); setBusy(id, true);
     try {
       const marks = Object.fromEntries(Object.values(live.current.prices).map(price => [price.symbol, price.price]));
       await c.engine.openVirtual(c.symbol, side, settings, marks, () => c.symbol === current.current.symbol && (!automatic || current.current.enabledIds.includes(id)), id, automatic, strategy);
       lastEntry.current[id] = Date.now();
       note(id, `Posição virtual ${side} · ${c.symbol}`);
+      return true;
     } catch (error) {
       note(id, error instanceof Error ? error.message : 'Falha na entrada virtual');
+      return false;
     } finally { working.current.delete(id); setBusy(id, false); }
   };
   const enterRef = useRef(enterFor); enterRef.current = enterFor;
@@ -111,6 +114,20 @@ export function usePaperBot(engine: ReturnType<typeof useAgents>, strategyLibrar
     return () => { cancelled = true; clearInterval(timer); };
   }, [enabledIds, symbol, strategyLibrary.strategies, strategyLibrary.assignments]);
 
+  /** Explicit collective start: one fresh-priced virtual entry per agent, never duplicates an open position. */
+  const enterAllNow = async (ids: string[]) => {
+    setEnabledIds(previous => [...new Set([...previous, ...ids])]);
+    let opened = 0, alreadyOpen = 0, failed = 0;
+    for (const id of ids) {
+      const c = current.current;
+      if (c.engine.operations.some(o => o.simulated && o.agentId === id && o.status === 'open')) { alreadyOpen++; continue; }
+      const strategy = c.strategyLibrary.strategyFor(id);
+      const ok = await enterRef.current(id, strategy.side, c.configs[id] ?? strategySettings(strategy), false, strategy);
+      if (ok) opened++; else failed++;
+    }
+    return { opened, alreadyOpen, failed };
+  };
+
   const setAgentEnabled = (id: string, enabled: boolean, settings?: BotSettings) => {
     if (settings) setSettingsFor(id, settings);
     setEnabledIds(previous => enabled ? [...new Set([...previous, id])] : previous.filter(item => item !== id));
@@ -126,7 +143,7 @@ export function usePaperBot(engine: ReturnType<typeof useAgents>, strategyLibrar
     setSettings: (value: BotSettings) => setSettingsFor(agentId, value), setEnabled: (value: boolean) => setAgentEnabled(agentId, value),
     enter: (side: 'LONG' | 'SHORT') => { const strategy = strategyLibrary.strategyFor(agentId); return enterFor(agentId, side, undefined, false, strategy.side === side ? strategy : undefined); }, settingsFor, setSettingsFor,
     isEnabled: (id: string) => enabledIds.includes(id), setAgentEnabled, enabledIds,
-    setAllEnabled: (ids: string[], value: boolean) => { setEnabledIds(value ? ids : []); for (const id of ids) note(id, value ? `Analisando ${strategyLibrary.strategyFor(id).name} · saldo virtual` : 'Automação pausada'); }, enterFor,
+    setAllEnabled: (ids: string[], value: boolean) => { setEnabledIds(value ? ids : []); for (const id of ids) note(id, value ? `Analisando ${strategyLibrary.strategyFor(id).name} · saldo virtual` : 'Automação pausada'); }, enterFor, enterAllNow,
     messageFor: (id: string) => messages[id] ?? initialMessage, busyFor: (id: string) => busyIds.includes(id),
   };
 }

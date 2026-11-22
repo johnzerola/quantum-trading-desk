@@ -21,3 +21,8 @@
 
 ## Persistência
 `persistence.ts` (localStorage hoje) → `docs/database-schema.sql` quando ativar banco. `hooks/use-strategies.ts` mantém biblioteca e vínculos versionados; aplicar não liga automação.
+
+## Motor virtual 24 horas
+- `runner/paper-server.ts` + `docker-compose.paper.yml`: Bun/Docker externo ao runtime web, somente virtual, com Binance, stops/metas/tempo e estado JSON em volume.
+- `/banco` separa saldo local e servidor, sincroniza operações/estratégias/limites e controla `POST /paper/automation`.
+- Ao ligar, o runner abre todos sem posição com preço real fresco e risco; não contém credenciais/rotas de corretora. O executor da aba continua sem retomar após reload.

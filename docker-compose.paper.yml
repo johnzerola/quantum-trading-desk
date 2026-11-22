@@ -1,0 +1,23 @@
+services:
+  paper-runner:
+    build:
+      context: .
+      dockerfile: runner/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATA_FILE: /data/paper-state.json
+      PORT: 8787
+      CORS_ORIGIN: ${APP_ORIGIN:-*}
+    ports:
+      - "8787:8787"
+    volumes:
+      - paper-data:/data
+    healthcheck:
+      test: ["CMD", "bun", "-e", "const r=await fetch('http://localhost:8787/health');if(!r.ok)process.exit(1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  paper-data:

@@ -50,6 +50,7 @@ export function StrategyComparison() {
   const [allocation, setAllocation] = useState(10);
   const [selectedAgentIds, setSelectedAgentIds] = useState<string[] | null>(null);
   const [selectedStrategyIds, setSelectedStrategyIds] = useState<string[] | null>(null);
+  const [pairedOnly, setPairedOnly] = useState(true);
   const [completed, setCompleted] = useState<CompletedComparison | null>(null);
   const [chartKeys, setChartKeys] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -69,7 +70,9 @@ export function StrategyComparison() {
   }, [agents, strategyLibrary]);
   const effectiveAgentIds = selectedAgentIds ?? agents.map(agent => agent.id);
   const effectiveStrategyIds = selectedStrategyIds ?? assignedStrategyIds;
-  const combinationCount = effectiveAgentIds.length * effectiveStrategyIds.length;
+  const combinationCount = pairedOnly
+    ? agents.filter(agent => effectiveAgentIds.includes(agent.id) && effectiveStrategyIds.includes(strategyLibrary.strategyFor(agent.id).id)).length
+    : effectiveAgentIds.length * effectiveStrategyIds.length;
 
   const preset = (days: number) => {
     const until = end ? Date.parse(`${end}T00:00:00Z`) : Date.now();
@@ -107,7 +110,13 @@ export function StrategyComparison() {
     try {
       const candles = await loadHistory(symbol, settings.start, settings.end, abort.signal);
       if (abort.signal.aborted) return;
-      const pairs = chosenAgents.flatMap(agent => chosenStrategies.map(strategy => ({ agent, strategy })));
+      const pairs = pairedOnly
+        ? chosenAgents.flatMap(agent => {
+            const assigned = chosenStrategies.find(strategy => strategy.id === strategyLibrary.strategyFor(agent.id).id);
+            return assigned ? [{ agent, strategy: assigned }] : [];
+          })
+        : chosenAgents.flatMap(agent => chosenStrategies.map(strategy => ({ agent, strategy })));
+      if (!pairs.length) throw new Error('Nenhum par agente/estratégia vinculado foi selecionado.');
       const runs = runStrategyComparison(candles, settings, pairs);
       const first = runs[0];
       if (!first) throw new Error('Nenhuma combinação foi calculada.');
@@ -217,6 +226,7 @@ export function StrategyComparison() {
         <div className="flex flex-wrap items-center gap-3">
           <Button disabled={busy || !start || !end || !strategyLibrary.hydrated} onClick={() => void run()}><Play className="size-4" />{busy ? 'Calculando com preços reais…' : 'Comparar desempenho'}</Button>
           {busy && <Button variant="outline" onClick={() => { controller.current?.abort(); setBusy(false); }}><Square className="size-4" />Cancelar</Button>}
+          <label className="flex items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={pairedOnly} disabled={busy} onChange={event => setPairedOnly(event.target.checked)} className="size-4 accent-primary" />Cada agente só com sua tática vinculada</label>
           <p className="text-xs text-muted-foreground">{combinationCount} combinações · máximo {MAX_COMBINATIONS} · taxa {limits.feePct}% · slippage {limits.slippagePct}% por lado</p>
         </div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

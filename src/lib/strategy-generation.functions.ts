@@ -2,6 +2,17 @@ import { createServerFn } from '@tanstack/react-start';
 import { AiStrategySchema } from './strategies';
 import { knowledgePrompt } from './trading-knowledge';
 import { AnalysisInput } from './analysis.functions';
+import { z } from 'zod';
+
+const StrategyGenerationInput = AnalysisInput.extend({
+  brief: z.object({
+    agentName: z.string().max(60),
+    book: z.string().max(120),
+    author: z.string().max(120),
+    focus: z.string().max(500),
+    rule: z.string().max(120),
+  }).optional(),
+});
 
 const responseFormat = {
   type: 'json_schema', name: 'crypto_virtual_strategy', strict: true,
@@ -28,10 +39,11 @@ const instructions = `Você cria configurações educacionais de estratégias pa
 Use somente o contexto JSON de candles fechados, indicadores, Monte Carlo, validação holdout e notícias fornecido.
 Escolha UMA família: sma (fast < slow), rsi (rsiEntry < rsiExit) ou breakout (breakoutExit <= breakoutEntry). Preencha todos os campos mesmo os não usados.
 Defina LONG ou SHORT, valor virtual, stop-loss, take-profit e tempo máximo em minutos. Seja conservador e cético; não prometa lucro nem transforme backtest em garantia.
-Em rationale e evidence, cite apenas dados e identificadores realmente presentes no contexto, sem inventar execuções, fontes, notícias ou resultados. Não envie ordens e não ative automação. Responda apenas no schema.\nBase de conhecimento (princípios de livros clássicos; cite pelo nome do livro quando usar):\n${knowledgePrompt()}`;
+Quando houver brief, use o livro indicado como ponto de partida para aquele agente e adapte seus princípios aos dados, sem copiar parâmetros cegamente nem alegar que o livro garante resultado.
+Em rationale e evidence, cite apenas dados e identificadores realmente presentes no contexto ou no brief, sem inventar execuções, fontes, notícias ou resultados. Não envie ordens e não ative automação. Responda apenas no schema.\nBase de conhecimento (princípios de livros clássicos; cite pelo nome do livro quando usar):\n${knowledgePrompt()}`;
 
 export const generateCryptoStrategy = createServerFn({ method: 'POST' })
-  .inputValidator((input: unknown) => AnalysisInput.parse(input))
+  .inputValidator((input: unknown) => StrategyGenerationInput.parse(input))
   .handler(async ({ data }) => {
     const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
     try {
