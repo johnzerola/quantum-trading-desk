@@ -30,7 +30,7 @@ export function usePaperBot(engine: ReturnType<typeof useAgents>) {
     const token = generation.current;
     try {
       const marks = Object.fromEntries(Object.values(live.current.prices).map(p => [p.symbol, p.price]));
-      await c.engine.openVirtual(c.symbol, side, c.settings, marks, () => token === generation.current && (!automatic || current.current.enabled));
+      await c.engine.openVirtual(c.symbol, side, c.settings, marks, () => token === generation.current && c.symbol === current.current.symbol && (!automatic || current.current.enabled));
       if (token === generation.current) { lastEntry.current = Date.now(); setMessage(`Posição virtual ${side} · ${c.symbol}`); }
     } catch (e) { setMessage(e instanceof Error ? e.message : 'Falha na entrada virtual'); }
     finally { working.current = false; setBusy(false); }
@@ -78,7 +78,9 @@ export function usePaperBot(engine: ReturnType<typeof useAgents>) {
     return () => { cancelled = true; clearInterval(timer); };
   }, [enabled, symbol]);
 
-  return { enabled, settings, setSettings, message, busy, enter: (side: 'LONG' | 'SHORT') => enter(side), setEnabled: (v: boolean) => {
+  const position = engine.operations.find(o => o.paperBot && o.status === 'open');
+  const status = !position && message.startsWith('Posição virtual') ? 'Posição encerrada · saldo e resultado atualizados' : message;
+  return { enabled, settings, setSettings, message: status, busy, enter: (side: 'LONG' | 'SHORT') => enter(side), setEnabled: (v: boolean) => {
     generation.current++;
     current.current.enabled = v;
     setEnabled(v);

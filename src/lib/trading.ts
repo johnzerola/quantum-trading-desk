@@ -35,7 +35,11 @@ export interface AgentScore { agentId: string; closed: number; open: number; win
 /** Per-agent score: win rate on closed trades, cumulative P&L and max drawdown of the realized equity curve. */
 export function scoreAgents(ops: Operation[], marks: Marks): AgentScore[] {
   const by = new Map<string, Operation[]>();
-  for (const o of ops) by.set(o.agentId, [...(by.get(o.agentId) ?? []), o]);
+  for (const o of ops) {
+    const list = by.get(o.agentId);
+    if (list) list.push(o);
+    else by.set(o.agentId, [o]);
+  }
   return [...by.entries()].map(([agentId, list]) => {
     const closed = list.filter((o) => o.status === "closed" && o.exit !== undefined).sort((a, b) => (a.closedAt ?? 0) - (b.closedAt ?? 0));
     let equity = 0, peak = 0, maxDrawdown = 0, wins = 0;
@@ -69,6 +73,7 @@ export interface RiskCheck { ok: boolean; reasons: string[] }
 export function checkOrder(input: { notionalUsd: number; dailyPnlUsd: number; limits: RiskLimits; cashUsd?: number | undefined }): RiskCheck {
   const { notionalUsd, dailyPnlUsd, limits, cashUsd } = input;
   const reasons: string[] = [];
+  if (![notionalUsd, dailyPnlUsd, limits.maxOrderUsd, limits.maxDailyLossUsd, limits.feePct, limits.slippagePct].every(Number.isFinite) || limits.maxOrderUsd <= 0 || limits.maxDailyLossUsd <= 0 || limits.feePct < 0 || limits.feePct > 5 || limits.slippagePct < 0 || limits.slippagePct > 5 || (cashUsd !== undefined && !Number.isFinite(cashUsd))) reasons.push('Valores ou limites de risco inválidos: ordem bloqueada.');
   if (limits.killSwitch) reasons.push("Trava de emergência ativada: nenhuma ordem pode sair.");
   if (!(notionalUsd > 0)) reasons.push("Informe um tamanho de ordem maior que zero.");
   if (notionalUsd > limits.maxOrderUsd) reasons.push(`Ordem de ${notionalUsd.toFixed(2)} USDT acima do máximo de ${limits.maxOrderUsd.toFixed(2)} USDT.`);

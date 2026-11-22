@@ -1,8 +1,8 @@
 # Roadmap — rodada "sistema de trade completo (sem Cloud)"
 ## Desempenho e executor virtual — 2026-11-21
-- [ ] Reduzir trabalho repetido de preços, placar e demonstrações.
-- [ ] Executor virtual opcional com sinais de candles reais, entradas/saídas, risco e custos, sem ordens reais.
-- [ ] Testar regras e operação completa no navegador, conferir celular e registrar handoff.
+- [x] Reduzir trabalho repetido: preços agrupados a 1 Hz, cálculos memorizados, agrupamento linear do placar, histórico em lotes de 20 e demonstrações a cada 10s.
+- [x] Executor virtual opcional com médias 5/20 em candles reais, entradas/saídas, risco e custos, sem ordens reais; pausa e recarga não retomam automaticamente.
+- [x] Testes das regras, LONG manual e SHORT automático no navegador com Binance real, falha de preço sem fechar posição, celular sem overflow e handoff.
 ## Faixas, acompanhamento e análise
 - [x] Revalidar faixas e ativos no navegador; corrigidas reabertura ao rolar e distância do loop, stream preservado e zero ordens.
 - [x] Faixas contínuas, manchetes recolhidas após um tempo e ambas ocultas ao rolar; permitir reabrir.

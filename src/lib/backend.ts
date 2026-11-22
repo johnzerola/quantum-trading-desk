@@ -133,7 +133,12 @@ export function useAgents() {
       if (connected !== 'live') setStatus('exec', 'trading', `SIMULADA · ${side} ${symbol}`);
     } finally { executionLock.current = false; }
   };
-  const resetPaper = () => setOperations(prev => prev.filter(o => !o.simulated));
+  const resetPaper = () => {
+    if (executionLock.current) return;
+    const next = operationsRef.current.filter(o => !o.simulated);
+    operationsRef.current = next;
+    setOperations(next);
+  };
 
   // Paper positions and risk limits persist locally (swap createStore for a DB later).
   const [limits, setLimitsState] = useState<RiskLimits>(DEFAULT_LIMITS);

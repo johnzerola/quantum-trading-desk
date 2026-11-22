@@ -27,4 +27,6 @@ describe('virtual executor', () => {
     expect(scoreAgents([closed], {})[0]?.realized).toBe(net);
   });
   it('kill switch blocks virtual entries', () => expect(checkOrder({ notionalUsd: 100, dailyPnlUsd: 0, limits: { ...DEFAULT_LIMITS, killSwitch: true } }).ok).toBe(false));
+  it('invalid stored risk limits cannot bypass checks', () => expect(checkOrder({ notionalUsd: 100, dailyPnlUsd: 0, limits: { ...DEFAULT_LIMITS, maxDailyLossUsd: NaN } }).ok).toBe(false));
+  it('nonfinite capital cannot bypass checks', () => expect(checkOrder({ notionalUsd: Infinity, dailyPnlUsd: 0, limits: DEFAULT_LIMITS }).ok).toBe(false));
 });
