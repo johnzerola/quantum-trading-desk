@@ -10,6 +10,7 @@ import { strategySettings } from '@/lib/strategies';
 import { validBot, type BotSettings } from '@/lib/paper-bot';
 import { OperationLedger, money } from './OperationLedger';
 import { Button } from './ui/button';
+import { OpenPositionCharts } from './OpenPositionCharts';
 
 const usd = (value: number) => `${value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT`;
 
@@ -77,6 +78,8 @@ export function BankPaperOperations() {
     </div>
 
     {paper.some(operation => operation.status === 'open') && <div className="panel overflow-x-auto p-0"><table className="w-full text-left text-sm"><thead className="text-xs text-muted-foreground"><tr>{['Agente / ativo', 'Entrada', 'Preço atual', 'Líquido aberto', ''].map(label => <th key={label} className="px-3 py-3">{label}</th>)}</tr></thead><tbody>{paper.filter(operation => operation.status === 'open').map(operation => { const pnl = netPnlOf(operation, marks[operation.symbol]); return <tr key={operation.id} className="border-t"><td className="px-3 py-3 font-medium">{names[operation.agentId] ?? operation.agentId}<p className="text-xs text-muted-foreground">{operation.symbol} · {operation.side} · {operation.strategyName ?? 'manual'}</p></td><td className="tabular">{fmt(operation.entry)}</td><td className="tabular">{marks[operation.symbol] ? fmt(marks[operation.symbol]) : '…'}</td><td className={`font-semibold tabular ${pnl === null ? '' : pnl >= 0 ? 'text-bull' : 'text-bear'}`}>{pnl === null ? '…' : mask(hideValues, money(pnl))}</td><td className="pr-3 text-right"><Button size="sm" variant="outline" disabled={Boolean(closing)} onClick={() => { setAgentId(operation.agentId); setSymbol(operation.symbol); }}>Selecionar</Button></td></tr>; })}</tbody></table></div>}
+
+    <OpenPositionCharts positions={paper.filter(operation => operation.status === 'open')} marks={marks} names={names} />
 
     <div className="panel space-y-2 p-5"><h2 className="text-lg font-semibold">Ordens e histórico deste navegador</h2><p className="text-xs text-muted-foreground">Entradas, saídas, custos e resultado líquido. Use “Gravar no banco” abaixo para enviar ao motor/banco conectado.</p><OperationLedger operations={paper} marks={marks} names={names} /></div>
   </section>;

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Database, Play, RefreshCw, Server, Square, Upload } from 'lucide-react';
 import { BankPaperOperations } from '@/components/BankPaperOperations';
+import { RunnerMonthly } from '@/components/RunnerMonthly';
 import { useAgentsCtx } from '@/components/AgentsProvider';
 import { usePrefs } from '@/components/PrefsProvider';
 import { Button } from '@/components/ui/button';
@@ -88,6 +89,7 @@ function BankPage() {
       {(orders.error || account.error || health.error) && <p role="alert" className="text-xs text-destructive">{(orders.error ?? account.error ?? health.error)?.message}</p>}
     </section>
 
+    {API_URL && <RunnerMonthly orders={rows} account={account.data} updatedAt={account.dataUpdatedAt} />}
     {API_URL && <section className="panel space-y-3 p-5"><h2 className="text-lg font-semibold">Ordens e histórico do servidor</h2><p className="text-xs text-muted-foreground">Origem separada do saldo local. O serviço Docker grava tudo como virtual.</p><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-xs text-muted-foreground"><tr>{['Agente', 'Ativo', 'Lado', 'Estado', 'Entrada', 'Saída', 'Líquido', 'Aberta', 'Origem'].map(h => <th key={h} className="px-3 py-2">{h}</th>)}</tr></thead>
       <tbody>{rows.length ? rows.map(o => <tr key={o.id} className="border-t tabular"><td className="px-3 py-2">{names[o.agentId] ?? o.agentId}<p className="text-xs text-muted-foreground">{o.strategyName ?? ''}</p></td><td className="px-3 py-2">{o.symbol}</td><td className="px-3 py-2">{o.side}</td><td className="px-3 py-2">{o.status}</td><td className="px-3 py-2">{o.entry}</td><td className="px-3 py-2">{o.exit ?? '—'}</td><td className={`px-3 py-2 ${(o.netPnl ?? 0) >= 0 ? 'text-bull' : 'text-bear'}`}>{o.netPnl == null ? '—' : `${o.netPnl >= 0 ? '▲' : '▼'} ${o.netPnl.toFixed(2)}`}</td><td className="px-3 py-2">{new Date(o.openedAt).toLocaleString('pt-BR')}</td><td className="px-3 py-2">{o.simulated ? 'Virtual' : 'Real (seu backend)'}</td></tr>) : <tr><td colSpan={9} className="px-3 py-6 text-center text-muted-foreground">{orders.isLoading ? 'Carregando…' : 'Nenhuma ordem no servidor ainda.'}</td></tr>}</tbody></table></div></section>}
   </main>;

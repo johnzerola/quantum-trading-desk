@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { StrategyComparison } from '@/components/StrategyComparison';
+import { PairHorizonLab } from '@/components/PairHorizonLab';
 
 export const Route = createFileRoute('/comparacao')({
   head: () => ({
@@ -24,6 +25,7 @@ function ComparisonPage() {
           Coloque agentes e estratégias no mesmo período, com o mesmo saldo inicial e os mesmos custos.
         </p>
       </header>
+      <PairHorizonLab />
       <StrategyComparison />
     </main>
   );

@@ -74,3 +74,8 @@
 - [ ] Connect official X market news with source/time and access requirements; connection card declined.
 - [x] Improve office decoration and animation: seated typing agents, received asset/P&L above characters, explicit DEMO labels and uncluttered mobile labels.- [x] Economy render mode, Nubank/Apple-style visual refresh, mobile bottom nav, hide-values toggle, keyboard shortcuts, autonomous agents with operating balloons.
 - [x] On-demand AI office summary (descriptive only, real vs demo labelled); refreshed typography, icons, bars and buttons; Mercado/Notícias/Monte Carlo/Integração cards match the office.
+## Pares, horizontes e posições
+- [x] Laboratório BTC/ETH/BNB × day/swing com IA aplicada por agente e comparação 1/3/6/12 meses com saldo mensal.
+- [x] Saldo acumulado mensal do motor 24h atualizado sem recarregar (aparece quando o motor estiver conectado).
+- [x] Gráficos das posições abertas com stop-loss e take-profit no Banco.
+- [ ] Motor 24h na VPS: aguarda o usuário implantar e configurar o endereço.
