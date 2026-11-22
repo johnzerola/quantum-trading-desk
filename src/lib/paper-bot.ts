@@ -28,3 +28,8 @@ export function botExit(op: Operation, price: number, now: number): string | nul
   if (op.openedAt !== undefined && now - op.openedAt >= (op.maxHoldMs ?? DEFAULT_BOT.maxMinutes * 60_000)) return 'Tempo máximo';
   return null;
 }
+/** Continuous mode: an idle agent with no fresh signal re-enters in its strategy direction after this pause. */
+export const CONTINUOUS_REENTRY_MS = 5 * 60_000;
+export function shouldReenter(lastActivityAt: number | undefined, now: number): boolean {
+  return now - (lastActivityAt ?? 0) >= CONTINUOUS_REENTRY_MS;
+}

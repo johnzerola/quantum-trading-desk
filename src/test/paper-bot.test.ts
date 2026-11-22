@@ -51,3 +51,8 @@ describe('virtual executor', () => {
   it('invalid stored risk limits cannot bypass checks', () => expect(checkOrder({ notionalUsd: 100, dailyPnlUsd: 0, limits: { ...DEFAULT_LIMITS, maxDailyLossUsd: NaN } }).ok).toBe(false));
   it('nonfinite capital cannot bypass checks', () => expect(checkOrder({ notionalUsd: Infinity, dailyPnlUsd: 0, limits: DEFAULT_LIMITS }).ok).toBe(false));
 });
+import { shouldReenter as reenter } from '@/lib/paper-bot';
+describe('continuous mode', () => {
+  it('re-enters after 5 idle minutes', () => { expect(reenter(0, 5 * 60_000)).toBe(true); });
+  it('waits before 5 idle minutes', () => { expect(reenter(1_000, 4 * 60_000)).toBe(false); });
+});

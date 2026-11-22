@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePrefs } from '@/components/PrefsProvider';
 import { type useAgents } from '@/lib/backend';
 import { subscribeLive, type LiveState } from '@/lib/live-prices';
-import { botExit, type BotSettings } from '@/lib/paper-bot';
+import { botExit, shouldReenter, type BotSettings } from '@/lib/paper-bot';
 import { fetchKlines } from '@/lib/market';
 import { evaluateLatestStrategy, strategySettings, type TradingStrategy } from '@/lib/strategies';
 import { evolveTeam } from '@/lib/strategy-evolution';
@@ -10,7 +10,9 @@ import type { useStrategyLibrary } from './use-strategies';
 
 const initialMessage = 'Pausado · somente saldo virtual';
 
-/** Browser-only virtual executors. No exchange orders and no automatic resume after reload. */
+const ENABLED_KEY = 'trade-office:bot-enabled:v1';
+
+/** Browser-only virtual executors. No exchange orders; enabled agents resume after reload (continuous mode). */
 export function usePaperBot(engine: ReturnType<typeof useAgents>, strategyLibrary: ReturnType<typeof useStrategyLibrary>) {
   const { symbol } = usePrefs();
   const [agentId, setAgentId] = useState('exec');
@@ -24,6 +26,13 @@ export function usePaperBot(engine: ReturnType<typeof useAgents>, strategyLibrar
   const working = useRef(new Set<string>());
   const lastEntry = useRef<Record<string, number>>({});
   const lastCheck = useRef(0);
+  const restored = useRef(false);
+
+  useEffect(() => {
+    try { const saved = JSON.parse(localStorage.getItem(ENABLED_KEY) ?? '[]'); if (Array.isArray(saved) && saved.every(x => typeof x === 'string') && saved.length) setEnabledIds(saved); } catch { /* ignore */ }
+    restored.current = true;
+  }, []);
+  useEffect(() => { if (restored.current) localStorage.setItem(ENABLED_KEY, JSON.stringify(enabledIds)); }, [enabledIds]);
 
   const note = (id: string, message: string) => setMessages(previous => ({ ...previous, [id]: message }));
   const setBusy = (id: string, busy: boolean) => setBusyIds(previous => busy ? [...new Set([...previous, id])] : previous.filter(item => item !== id));
@@ -76,7 +85,7 @@ export function usePaperBot(engine: ReturnType<typeof useAgents>, strategyLibrar
     let cancelled = false, analyzing = false;
     const analyze = async () => {
       const c = current.current;
-      if (cancelled || analyzing || document.hidden) return;
+      if (cancelled || analyzing) return;
       if (c.engine.limits.killSwitch) { for (const id of c.enabledIds) note(id, 'Trava de emergência · entradas bloqueadas'); return; }
       analyzing = true;
       try {
@@ -105,7 +114,8 @@ export function usePaperBot(engine: ReturnType<typeof useAgents>, strategyLibrar
           }
           if (Date.now() - (lastEntry.current[id] ?? 0) < 60_000) continue;
           if (decision.entry) await enterRef.current(id, strategy.side, c.configs[id] ?? strategySettings(strategy), true, strategy);
-          else note(id, `${strategy.name} · aguardando entrada ${strategy.side}`);
+          else if (shouldReenter(lastEntry.current[id], Date.now())) { note(id, `${strategy.name} · modo contínuo, reentrando ${strategy.side}`); await enterRef.current(id, strategy.side, c.configs[id] ?? strategySettings(strategy), true, strategy); }
+          else note(id, `${strategy.name} · aguardando sinal ${strategy.side} (reentra sozinho em até 5 min)`);
         }
       } catch { if (!cancelled) for (const id of c.enabledIds) note(id, 'Candles indisponíveis · nenhuma entrada'); }
       finally { analyzing = false; }

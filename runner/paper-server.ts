@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import type { Operation } from '../src/lib/agents';
 import { PLAYBOOKS } from '../src/lib/agent-playbooks';
 import { fetchExecutionPrice, fetchKlines } from '../src/lib/market';
-import { botExit } from '../src/lib/paper-bot';
+import { botExit, shouldReenter } from '../src/lib/paper-bot';
 import { evaluateLatestStrategy, StrategySchema, strategySettings, type TradingStrategy } from '../src/lib/strategies';
 import { checkOrder, closePaper, dailyPnl, DEFAULT_LIMITS, openPaper, paperAccount, type RiskLimits } from '../src/lib/trading';
 import { toBankOrder } from '../src/lib/bank-sync';
@@ -155,7 +155,8 @@ async function cycle(forceEntries = false) {
         if (state.operations.some(operation => operation.agentId === agentId && operation.status === 'open')) continue;
         const strategy = strategyFor(agentId);
         const decision = forceEntries ? { entry: true, exit: false } : evaluateLatestStrategy(candles, strategy);
-        if (!decision?.entry) continue;
+        const lastActivity = Math.max(0, ...state.operations.filter(o => o.agentId === agentId).map(o => o.closedAt ?? o.openedAt ?? 0));
+        if (!decision?.entry && !(decision && shouldReenter(lastActivity, now))) continue;
         const market = marks[state.symbol];
         if (!market) continue;
         const settings = strategySettings(strategy);
