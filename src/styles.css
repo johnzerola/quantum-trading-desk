@@ -138,7 +138,7 @@
 .office-agent-label[data-pnl="loss"] { border-color:var(--bear); }
 .office-agent-label[data-pnl="profit"] .office-label-result { color:var(--bull); }
 .office-agent-label[data-pnl="loss"] .office-label-result { color:var(--bear); }
-.office-agent-label[data-operating="false"] .office-label-result { color:var(--muted-foreground); font-size:9px; }
+.office-agent-label[data-operating="false"] .office-label-result { font-size:9px; }
 .office-agent-label[data-selected="true"] { outline:1px solid var(--primary); outline-offset:2px; }
 .office-agent-label[data-operating="true"] { z-index:3; font-size:11px; background:var(--card); border-width:2px; }
 .office-agent-label[data-pnl="neutral"] { color:var(--foreground); }

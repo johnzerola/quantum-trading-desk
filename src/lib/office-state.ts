@@ -2,6 +2,7 @@ import { type Agent, type Operation } from './agents';
 import { netPnlOf } from './trading';
 import type { Point } from './office-navigation';
 import { OFFICE_STATIONS, OFFICE_MEETING_CHAIRS } from './office-layout';
+import { realizedByAgent } from './operation-history';
 export const TRADING_SEATS = [{x:10,y:17.6},{x:25,y:17.6}];
 export function tradingSeat(index:number) { return TRADING_SEATS[index]; }
 export interface OfficeSeat { id:string; room:'research'|'trading'|'risk'|'meeting'|'lounge'|'development'|'quant'|'quality'; approachPoint:Point; seatPoint:Point; exitPoint:Point; facing:number }
@@ -14,7 +15,7 @@ export function agentTradeSummary(agent: Agent, operations: Operation[], prices:
   const op = active ?? own.slice().sort((a,b)=>(b.closedAt??b.openedAt??0)-(a.closedAt??a.openedAt??0))[0];
   const mark = op ? prices[op.symbol] : undefined;
   const pnl = op && (op.exit!==undefined || mark!==undefined) ? netPnlOf(op,mark) : null;
-  return { hasPosition: Boolean(active), operating: agent.status==='trading' || Boolean(active), symbol: op?.symbol ?? null, pnl, simulated: op?.simulated ?? false, closed: op?.status==='closed', operationId:op?.id, at:op?.closedAt??op?.openedAt };
+  return { hasPosition: Boolean(active), operating: agent.status==='trading' || Boolean(active), symbol: op?.symbol ?? null, pnl, simulated: op?.simulated ?? false, closed: op?.status==='closed', operationId:op?.id, at:op?.closedAt??op?.openedAt, accumulated:realizedByAgent(operations,agent.id) };
 }
 export function officeResult(summary:ReturnType<typeof agentTradeSummary>,hideValues=false){
  const pnl=summary.pnl;
@@ -28,4 +29,9 @@ export function officeResult(summary:ReturnType<typeof agentTradeSummary>,hideVa
 /** Activity and exposure are separate: a trading task does not prove an open position. */
 export function officePosition(summary:ReturnType<typeof agentTradeSummary>){
  return summary.hasPosition?'● Posição aberta':'○ Sem posição';
+}
+export function officeAccumulated(summary:ReturnType<typeof agentTradeSummary>, hideValues=false){
+  const total=summary.accumulated;
+  const result=officeResult({...summary,operationId:'accumulated',pnl:total.net},hideValues);
+  return {...result,text:`Acumulado · ${result.text}${total.unavailable?' · parcial':''} · ${total.source}`};
 }

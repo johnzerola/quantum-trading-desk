@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Application rules
+- Keep long-horizon simulations isolated in historical-simulation.ts: closed daily candles decide next-open fills, shared costs/risk apply, and simulated history never enters wallet operations; character accumulated P&L counts closed operations separately from current exposure.
 - Keep the optional virtual executor in use-paper-bot.ts and pure signal/exit rules in paper-bot.ts; batch shared price notifications, never send exchange orders, recheck risk after fresh quotes, and never auto-resume on reload because execution only exists while the browser is open.
 - Load the Three.js office lazily behind ClientOnly; keep room routing in the browser-safe agents module to avoid SSR WebGL work and duplicate movement rules.
 - Treat agent communications, task execution and operation results as external-backend data; label disconnected demonstrations and never manufacture live fills.

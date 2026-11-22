@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Building2, CandlestickChart, Eye, EyeOff, Newspaper, Plug, Shuffle, Zap, Wallet, Radio } from "lucide-react";
+import { Building2, CandlestickChart, Eye, EyeOff, Newspaper, Plug, Shuffle, Zap, Wallet, Radio, ListOrdered } from "lucide-react";
 import { Button } from "./ui/button";
 import { PriceTape, NewsTape } from "./Tapes";
 import { QUALITY_LABEL } from "@/lib/performance";
@@ -13,6 +13,7 @@ const NAV = [
   { to: "/noticias", label: "Notícias", icon: Newspaper },
   { to: "/simulacao", label: "Monte Carlo", icon: Shuffle },
   { to: "/carteira", label: "Carteira", icon: Wallet },
+  { to: "/operacoes", label: "Operações", icon: ListOrdered },
   { to: "/integracao", label: "Integração", icon: Plug },
 ] as const;
 
@@ -57,9 +58,9 @@ export function TopBar() {
           <span className="grid size-8 place-items-center rounded-xl bg-primary text-primary-foreground glow-primary"><Zap className="size-4" /></span>
           Trade Office
         </Link>
-        <nav className="ml-4 hidden gap-1 md:flex">
+        <nav className="ml-2 hidden gap-1 lg:flex">
           {NAV.map((n) => (
-            <Link key={n.to} to={n.to} preload="intent" className="rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground" activeProps={{ className: "bg-accent !text-foreground" }} activeOptions={{ exact: true }}>
+            <Link key={n.to} to={n.to} preload="intent" className="rounded-full px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground" activeProps={{ className: "bg-accent !text-foreground" }} activeOptions={{ exact: true }}>
               {n.label}
             </Link>
           ))}
@@ -86,9 +87,9 @@ export function TopBar() {
 
 export function BottomNav() {
   return (
-    <nav className="glass fixed inset-x-0 bottom-0 z-40 flex justify-around border-t px-2 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 md:hidden" aria-label="Navegação principal">
+    <nav className="glass fixed inset-x-0 bottom-0 z-40 flex justify-around border-t px-1 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 lg:hidden" aria-label="Navegação principal">
       {NAV.map((n) => (
-        <Link key={n.to} to={n.to} preload="intent" className="flex min-w-14 flex-col items-center gap-0.5 rounded-xl px-2 py-1 text-[10px] font-medium text-muted-foreground" activeProps={{ className: "!text-primary" }} activeOptions={{ exact: true }}>
+        <Link key={n.to} to={n.to} preload="intent" className="flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-0.5 py-1 text-[9px] font-medium text-muted-foreground" activeProps={{ className: "!text-primary" }} activeOptions={{ exact: true }}>
           <n.icon className="size-5" />
           {n.label}
         </Link>

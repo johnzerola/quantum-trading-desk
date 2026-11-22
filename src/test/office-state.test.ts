@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { agentTradeSummary, tradingSeat, officeResult, officePosition } from '@/lib/office-state';
+import { agentTradeSummary, tradingSeat, officeResult, officePosition, officeAccumulated } from '@/lib/office-state';
 import type { Agent, Operation } from '@/lib/agents';
 const agent:Agent={id:'exec',name:'Executor',role:'trade',emoji:'',status:'idle',task:'',hits:0,misses:0,pos:{x:50,y:90}};
 const op:Operation={id:'1',symbol:'SOLUSDT',side:'LONG',status:'open',entry:100,quantity:2,agentId:'exec',simulated:false};
 describe('Agent operation display',()=>{
+ it('shows accumulated net profit without an open position',()=>{const summary=agentTradeSummary(agent,[{...op,status:'closed',exit:110,feeIn:1,feeOut:1}],{});expect(summary.hasPosition).toBe(false);expect(summary.accumulated.net).toBe(18);expect(officeAccumulated(summary).kind).toBe('profit');});
+ it('accumulated loss sums every closed operation, not the last one',()=>{const summary=agentTradeSummary(agent,[{...op,id:'loss',status:'closed',exit:90},{...op,id:'win',status:'closed',exit:105}],{});expect(summary.accumulated.net).toBe(-10);expect(officeAccumulated(summary).kind).toBe('loss');});
+ it('open profit is not mistaken for realized accumulation',()=>{const summary=agentTradeSummary(agent,[op],{SOLUSDT:110});expect(summary.pnl).toBe(20);expect(summary.accumulated.net).toBe(0);});
  it('keeps the exposure indicator neutral for trading tasks without an open position',()=>{expect(officePosition(agentTradeSummary({...agent,status:'trading'},[],{}))).toBe('○ Sem posição');expect(officePosition(agentTradeSummary(agent,[op],{}))).toBe('● Posição aberta');});
  it('never invents an asset or P&L without a received operation',()=>expect(agentTradeSummary(agent,[],{})).toMatchObject({operating:false,symbol:null,pnl:null}));
  it('shows SOL and profit for an actual open SOL operation',()=>expect(agentTradeSummary(agent,[op],{SOLUSDT:110})).toMatchObject({operating:true,symbol:'SOLUSDT',pnl:20}));

@@ -1,0 +1,11 @@
+import { expect, it } from 'vitest';
+import { simulateHistory } from '@/lib/historical-simulation';
+import { DEFAULT_LIMITS, netPnlOf } from '@/lib/trading';
+import type { Candle } from '@/lib/market';
+const base=Date.UTC(2024,0,1);
+const candles:Candle[]=Array.from({length:800},(_,i)=>({time:base/1000+i*86400,open:100+20*Math.sin(i/15),close:100+20*Math.sin((i+1)/15),high:130,low:70,volume:100}));
+const config={symbol:'BTCUSDT',start:base+30*86400000,end:base+799*86400000,initial:10000,allocationPct:10,limits:DEFAULT_LIMITS};
+it('simulates over two years and reconciles every operation with final balance',()=>{const r=simulateHistory(candles,config);expect(r.curve.length).toBe(769);expect(r.trades.length).toBeGreaterThan(5);expect(r.final).toBeCloseTo(10000+r.trades.reduce((s,t)=>s+t.net,0));for(const t of r.trades){expect(t.after-t.before).toBeCloseTo(t.net);expect(t.net).toBe(netPnlOf(t.operation));expect(t.impactPct).toBeCloseTo(t.net/t.before*100);}});
+it('charges fee and slippage on both sides',()=>{const r=simulateHistory(candles,config);const t=r.trades[0];expect(t).toBeDefined();if(!t)throw new Error('missing trade');expect(t.operation.entry).toBeCloseTo((t.operation.entryMarket??0)*1.0005);expect(t.operation.exit).toBeCloseTo((t.operation.exitMarket??0)*0.9995);expect(t.operation.feeIn).toBeGreaterThan(0);expect(t.operation.feeOut).toBeGreaterThan(0);});
+it('trava blocks all historical entries',()=>{const r=simulateHistory(candles,{...config,limits:{...DEFAULT_LIMITS,killSwitch:true}});expect(r.trades).toHaveLength(0);expect(r.final).toBe(10000);expect(r.blocked).toBeGreaterThan(0);});
+it('future candle changes never affect earlier entries',()=>{const r=simulateHistory(candles,config);const changed=simulateHistory(candles.map((c,i)=>i>600?{...c,close:200}:c),config);expect(r.trades.filter(t=>(t.operation.closedAt??0)<base+600*86400000)).toEqual(changed.trades.filter(t=>(t.operation.closedAt??0)<base+600*86400000));});

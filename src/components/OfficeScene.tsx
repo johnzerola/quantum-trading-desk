@@ -4,7 +4,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { STATUS_LABEL, type Agent, type Operation, type AgentEvent } from '@/lib/agents';
 
-import { agentTradeSummary, officeResult, officePosition, reserveSeat, type OfficeSeat } from '@/lib/office-state';
+import { agentTradeSummary, officeResult, officeAccumulated, officePosition, reserveSeat, type OfficeSeat } from '@/lib/office-state';
+import { netPnlOf } from '@/lib/trading';
 import { officeRoute, nearestWalkable, clearSegment, approachingDoor, yieldRoute, shouldYield, type Point } from '@/lib/office-navigation';
 import { initialAnimation, stepAnimation, turnToward, movementSpeed, smoothSpeed, canAdvance, type AnimationMind } from '@/lib/office-animation';
 import { ACTIVITY_LABEL, activityRoom, decide, initialMind, pointIn, type Mind } from '@/lib/autonomy';
@@ -121,7 +122,8 @@ export default function OfficeScene(props: Props) {
         f.arms.forEach((arm,i)=>{const typing=f.animation.state==='TYPING',mouse=f.animation.state==='USING_MOUSE';arm.rotation.x=seated?-1.05+(reduced||p.paused?0:typing?Math.sin(now*.009+i*Math.PI)*.1:mouse&&i===1?Math.sin(now*.003)*.06:0):walking&&!reduced?Math.sin(now*.012+i*Math.PI)*.3:f.animation.state==='INTERACTING'?-1:0;});
         if(f.arms[1]&&f.cup.visible&&seated&&!reduced&&!p.paused){f.arms[1].rotation.x=-1.3+Math.sin(now*.0015)*.4;f.cup.position.y=1.25+Math.sin(now*.0015)*.15;}
         const op=p.operations.find(o=>o.agentId===a.id&&o.status==='closed'&&o.closedAt&&Date.now()-o.closedAt<15000);
-        if(op&&!f.seen.has(op.id)&&summary.pnl!==null){f.seen.add(op.id);f.notices.push({text:`${summary.pnl>=0?'✓ +':'⚠ '}${p.hideValues?'••••':summary.pnl.toFixed(2)} USDT net · ${op.symbol}\n${op.simulated?'SIMULADO':'BACKEND'} · ${new Date(op.closedAt??0).toLocaleTimeString('pt-BR')}`,kind:summary.pnl>=0?'profit':'loss'});}
+        const closedNet=op?netPnlOf(op):null;
+        if(op&&!f.seen.has(op.id)&&closedNet!==null){f.seen.add(op.id);f.notices.push({text:`${closedNet>=0?'✓ +':'⚠ '}${p.hideValues?'••••':closedNet.toFixed(2)} USDT net · ${op.symbol}\n${op.simulated?'SIMULADO':'BACKEND'} · ${new Date(op.closedAt??0).toLocaleTimeString('pt-BR')}`,kind:closedNet>=0?'profit':'loss'});}
         for(const event of p.events.slice(0,4)){if(event.agentId===a.id&&!f.seen.has(event.id)&&Date.now()-event.ts<5000){f.seen.add(event.id);f.notices.push({text:`${p.connected?'BACKEND':'DEMO'} · ${event.kind==='miss'?'⚠':'✓'} ${event.message.slice(0,60)}`,kind:'info'});}}
         if(f.notices.length>3)f.notices=f.notices.slice(-3);
         if(!p.paused&&now>f.noticeUntil){const notice=f.notices.shift();f.bubble.textContent=notice?.text??'';f.bubble.dataset['kind']=notice?.kind??'info';f.noticeUntil=notice?now+3000:0;}
@@ -137,11 +139,12 @@ export default function OfficeScene(props: Props) {
         // Write changed text first, then measure all labels, avoiding interleaved layout flushes.
         for(const a of ordered){const f=figures.get(a.id);if(!f)continue;const summary=f.summary;
           const result=officeResult(summary,p.hideValues);
+          const accumulated=officeAccumulated(summary,p.hideValues);
           f.label.dataset['operating']=String(summary.operating&&Boolean(summary.symbol)&&!summary.closed);
           const activity=f.yieldingTo?'⇄ Dando passagem':f.blockedFor>.25?'◷ Aguardando passagem':f.walking?'↗ Caminhando':summary.hasPosition?'▣ Operando':p.autonomous?ACTIVITY_LABEL[f.mind.activity]:STATUS_LABEL[a.status]==='Operando'?'Monitorando mercado':STATUS_LABEL[a.status];
-          const lines=[a.name,activity,officePosition(summary),summary.symbol?`${summary.symbol.replace('USDT','')}/USDT · ${summary.simulated?'SIMULADO':'BACKEND'}`:'',summary.symbol?`${summary.closed?'Última operação · ':''}${result.text}`:''];
+          const lines=[a.name,activity,officePosition(summary),summary.hasPosition?`${summary.symbol?.replace('USDT','')}/USDT · ${summary.simulated?'SIMULADO':'BACKEND'} · Aberto: ${result.text}`:'',accumulated.text];
           Array.from(f.label.children).forEach((line,i)=>{const text=lines[i]??'';if(line.textContent!==text)line.textContent=text;});
-          const pnl=summary.hasPosition?result.kind:'neutral',selected=String(a.id===p.selected);
+          const pnl=accumulated.kind,selected=String(a.id===p.selected);
           if(f.label.dataset['pnl']!==pnl)f.label.dataset['pnl']=pnl;
           if(f.label.dataset['selected']!==selected)f.label.dataset['selected']=selected;
           projected.copy(f.group.position);projected.y+=2.65;projected.project(camera);

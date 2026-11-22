@@ -1,4 +1,8 @@
 # Roadmap — rodada "sistema de trade completo (sem Cloud)"
+## Histórico, meses/anos e resultados — 2026-11-22
+- [x] Simulação isolada com candles diários Binance reais até 5 anos, saldo composto, curva líquida e impacto de cada operação; decisões no fechamento executadas na abertura seguinte.
+- [x] Tela Operações com filtros de agente/estado/origem/ativo, entradas, saídas UTC, quantidade, custos e resultado; histórico em lotes de 25.
+- [x] Posição atual neutra separada de líquido acumulado encerrado dos personagens; 146 testes e navegador com 3 anos reais, operação virtual, filtros e celular, zero ordens reais.
 ## Desempenho e executor virtual — 2026-11-21
 - [x] Reduzir trabalho repetido: preços agrupados a 1 Hz, cálculos memorizados, agrupamento linear do placar, histórico em lotes de 20 e demonstrações a cada 10s.
 - [x] Executor virtual opcional com médias 5/20 em candles reais, entradas/saídas, risco e custos, sem ordens reais; pausa e recarga não retomam automaticamente.
