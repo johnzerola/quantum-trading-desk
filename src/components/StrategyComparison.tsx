@@ -7,6 +7,7 @@ import { Button } from './ui/button';
 import { loadHistory } from '@/lib/historical-simulation';
 import { TAPE } from '@/lib/live-prices';
 import {
+  buildComparisonPairs,
   relativeGainPct,
   runStrategyComparison,
   type ComparisonSettings,
@@ -29,9 +30,10 @@ const SERIES_COLORS = [
 
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const amount = (value: number) => `${value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT`;
-const signedAmount = (value: number) => `${value > 0 ? '▲ +' : value < 0 ? '▼ −' : '● '}${amount(Math.abs(value))}`;
-const percent = (value: number) => `${value > 0 ? '▲ +' : value < 0 ? '▼ −' : '● '}${Math.abs(value).toFixed(2)}%`;
-const tone = (value: number) => value > 0 ? 'text-bull' : value < 0 ? 'text-bear' : 'text-muted-foreground';
+const visibleValue = (value: number) => Math.abs(value) < 0.005 ? 0 : value;
+const signedAmount = (raw: number) => { const value = visibleValue(raw); return `${value > 0 ? '▲ +' : value < 0 ? '▼ −' : '● '}${amount(Math.abs(value))}`; };
+const percent = (raw: number) => { const value = visibleValue(raw); return `${value > 0 ? '▲ +' : value < 0 ? '▼ −' : '● '}${Math.abs(value).toFixed(2)}%`; };
+const tone = (raw: number) => { const value = visibleValue(raw); return value > 0 ? 'text-bull' : value < 0 ? 'text-bear' : 'text-muted-foreground'; };
 const toggleId = (ids: string[], id: string) => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id];
 
 interface CompletedComparison {
@@ -70,9 +72,15 @@ export function StrategyComparison() {
   }, [agents, strategyLibrary]);
   const effectiveAgentIds = selectedAgentIds ?? agents.map(agent => agent.id);
   const effectiveStrategyIds = selectedStrategyIds ?? assignedStrategyIds;
-  const combinationCount = pairedOnly
-    ? agents.filter(agent => effectiveAgentIds.includes(agent.id) && effectiveStrategyIds.includes(strategyLibrary.strategyFor(agent.id).id)).length
-    : effectiveAgentIds.length * effectiveStrategyIds.length;
+  const comparisonPairs = buildComparisonPairs(
+    agents,
+    strategyLibrary.strategies,
+    effectiveAgentIds,
+    effectiveStrategyIds,
+    pairedOnly,
+    strategyLibrary.strategyFor,
+  );
+  const combinationCount = comparisonPairs.length;
 
   const preset = (days: number) => {
     const until = end ? Date.parse(`${end}T00:00:00Z`) : Date.now();
@@ -80,8 +88,6 @@ export function StrategyComparison() {
   };
 
   const run = async () => {
-    const chosenAgents = agents.filter(agent => effectiveAgentIds.includes(agent.id));
-    const chosenStrategies = strategyLibrary.strategies.filter(strategy => effectiveStrategyIds.includes(strategy.id));
     const settings: ComparisonSettings = {
       symbol,
       initial,
@@ -90,11 +96,11 @@ export function StrategyComparison() {
       end: Date.parse(`${end}T00:00:00Z`),
       limits: { ...limits },
     };
-    if (!chosenAgents.length || !chosenStrategies.length) {
-      setError('Selecione ao menos um agente e uma estratégia.');
+    if (!comparisonPairs.length) {
+      setError(pairedOnly ? 'Nenhum par agente/estratégia vinculado foi selecionado.' : 'Selecione ao menos um agente e uma estratégia.');
       return;
     }
-    if (chosenAgents.length * chosenStrategies.length > MAX_COMBINATIONS) {
+    if (combinationCount > MAX_COMBINATIONS) {
       setError(`Escolha até ${MAX_COMBINATIONS} combinações por vez para manter a comparação rápida.`);
       return;
     }
@@ -110,14 +116,7 @@ export function StrategyComparison() {
     try {
       const candles = await loadHistory(symbol, settings.start, settings.end, abort.signal);
       if (abort.signal.aborted) return;
-      const pairs = pairedOnly
-        ? chosenAgents.flatMap(agent => {
-            const assigned = chosenStrategies.find(strategy => strategy.id === strategyLibrary.strategyFor(agent.id).id);
-            return assigned ? [{ agent, strategy: assigned }] : [];
-          })
-        : chosenAgents.flatMap(agent => chosenStrategies.map(strategy => ({ agent, strategy })));
-      if (!pairs.length) throw new Error('Nenhum par agente/estratégia vinculado foi selecionado.');
-      const runs = runStrategyComparison(candles, settings, pairs);
+      const runs = runStrategyComparison(candles, settings, comparisonPairs);
       const first = runs[0];
       if (!first) throw new Error('Nenhuma combinação foi calculada.');
       setCompleted({ runs, settings, from: first.result.from, to: first.result.to });

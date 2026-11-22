@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { relativeGainPct, runStrategyComparison } from '@/lib/strategy-comparison';
+import { buildComparisonPairs, relativeGainPct, runStrategyComparison } from '@/lib/strategy-comparison';
 import { DEFAULT_STRATEGY } from '@/lib/strategies';
 import { DEFAULT_LIMITS } from '@/lib/trading';
 import type { Candle } from '@/lib/market';
@@ -24,6 +24,22 @@ const settings = {
 };
 
 describe('comparação de agentes por estratégia', () => {
+  it('compara sete agentes às próprias táticas sem bloquear pelo cruzamento 7 × 7', () => {
+    const agents = Array.from({ length: 7 }, (_, index) => ({ id: `agent-${index}`, name: `Agente ${index}` }));
+    const strategies = agents.map((agent, index) => ({ ...DEFAULT_STRATEGY, id: `strategy-${index}`, name: `Tática ${index}` }));
+    const pairs = buildComparisonPairs(
+      agents,
+      strategies,
+      agents.map(agent => agent.id),
+      strategies.map(strategy => strategy.id),
+      true,
+      agentId => strategies[Number(agentId.split('-')[1])] ?? DEFAULT_STRATEGY,
+    );
+    expect(pairs).toHaveLength(7);
+    expect(pairs.map(pair => pair.agent.id)).toEqual(agents.map(agent => agent.id));
+    expect(pairs.every((pair, index) => pair.strategy.id === strategies[index]?.id)).toBe(true);
+  });
+
   it('calcula o ganho relativo ao saldo inicial, inclusive em perdas', () => {
     expect(relativeGainPct(11_000, 10_000)).toBeCloseTo(10);
     expect(relativeGainPct(9_000, 10_000)).toBeCloseTo(-10);

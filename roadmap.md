@@ -1,10 +1,10 @@
 # Roadmap — rodada "sistema de trade completo (sem Cloud)"
 ## Motor 24h, Banco e táticas por IA — 2026-11-22
-- [ ] Permitir entrada virtual imediata de todos os agentes, cada um com sua estratégia, preço real e limites de risco.
-- [ ] Criar dentro do Banco saldo virtual, comprar/vender, fechar posições e histórico de ordens.
-- [ ] Preparar motor virtual persistente para VPS com Docker, retomando após reinício e sem ordens reais.
-- [ ] Gerar um lote de estratégias com IA a partir dos livros e aplicar uma tática distinta a cada agente.
-- [ ] Testar regras e fluxo completo no navegador/celular, sem ordens reais; registrar handoff.
+- [x] Permitir entrada virtual imediata de todos os agentes, cada um com sua estratégia, preço real e limites de risco.
+- [x] Criar dentro do Banco saldo virtual, comprar/vender, fechar posições e histórico de ordens.
+- [x] Preparar motor virtual persistente para VPS com Docker, retomando após reinício e sem ordens reais; implantação na VPS fica a cargo do usuário.
+- [x] Gerar um lote de estratégias com IA a partir dos livros e aplicar uma tática distinta a cada agente.
+- [x] Testar regras e fluxo completo no navegador/celular, sem ordens reais; 178 testes, sete entradas, saída/recompra e comparação 7 × 1 validados; registrar handoff.
 ## Comparação de agentes por estratégia — 2026-11-22
 - [x] Criar tela com seleção de agentes/estratégias, ranking de saldo final e ganho relativo ao saldo inicial.
 - [x] Exibir curvas percentuais comparáveis com candles reais e custos compartilhados, sem alterar a Carteira.

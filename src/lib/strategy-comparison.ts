@@ -21,6 +21,25 @@ export interface StrategyComparisonRun {
   result: HistoricalResult;
 }
 
+/** Paired mode compares each selected agent only with its assigned strategy, not the full cross-product. */
+export function buildComparisonPairs(
+  agents: Pick<Agent, 'id' | 'name'>[],
+  strategies: TradingStrategy[],
+  agentIds: string[],
+  strategyIds: string[],
+  pairedOnly: boolean,
+  strategyFor: (agentId: string) => TradingStrategy,
+): ComparisonPair[] {
+  const chosenAgents = agents.filter(agent => agentIds.includes(agent.id));
+  const chosenStrategies = strategies.filter(strategy => strategyIds.includes(strategy.id));
+  return pairedOnly
+    ? chosenAgents.flatMap(agent => {
+        const assigned = chosenStrategies.find(strategy => strategy.id === strategyFor(agent.id).id);
+        return assigned ? [{ agent, strategy: assigned }] : [];
+      })
+    : chosenAgents.flatMap(agent => chosenStrategies.map(strategy => ({ agent, strategy })));
+}
+
 /** Gain always uses the same initial virtual balance, independently of position size. */
 export function relativeGainPct(final: number, initial: number): number {
   if (!Number.isFinite(final) || !Number.isFinite(initial) || initial <= 0) {

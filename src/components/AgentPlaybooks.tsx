@@ -25,7 +25,7 @@ export function AgentPlaybooks() {
   return <section className="panel space-y-4 p-5" aria-label="Estratégia de cada agente">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><h2 className="flex items-center gap-2 text-lg font-semibold"><BookOpen className="size-5 text-primary" />Cada agente com sua tática</h2>
-        <p className="mt-1 max-w-3xl text-xs text-muted-foreground">Os agentes analisam a cada minuto e compram/vendem com saldo virtual pela própria estratégia. Depois de {EVOLUTION.minTrades} operações com prejuízo e menos de {EVOLUTION.minWinRate * 100}% de acerto, o agente troca de tática. Nesta aba, a automação não retoma após recarregar; para 24 horas, use o motor Docker no Banco.</p></div>
+        <p className="mt-1 max-w-3xl text-xs text-muted-foreground">Day trade e swing virtual com candles reais fechados da Binance: cada agente procura sua entrada, usa o valor em USDT da tática e sai pela meta, stop, tempo ou sinal contrário. Exemplo sem custos: 100 USDT comprados a 100 viram 120 ao vender a 120; aqui taxas e slippage são descontados. Depois de {EVOLUTION.minTrades} operações com prejuízo e menos de {EVOLUTION.minWinRate * 100}% de acerto, o agente troca de tática. Nesta aba, a automação não retoma após recarregar; para 24 horas, use o motor Docker no Banco.</p></div>
       <div className="flex flex-wrap gap-2">
         <Button disabled={!hydrated || starting} onClick={() => void startAll()}><UsersRound />{starting ? 'Abrindo posições…' : 'Operar todos agora'}</Button>
         <Button variant="outline" onClick={() => bot.setAllEnabled(agents.map(a => a.id), !allOn)}>{allOn ? <><Square />Pausar entradas</> : <><Play />Ligar sinais</>}</Button>

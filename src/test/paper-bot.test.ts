@@ -35,6 +35,18 @@ describe('virtual executor', () => {
     expect(paperAccount([closed], {}).cash).toBeCloseTo(10001.696201899);
     expect(scoreAgents([closed], {})[0]?.realized).toBe(net);
   });
+  it('turns 100 USDT into 120 USDT after a 20% rise before costs', () => {
+    const free = { feePct: 0, slippagePct: 0 };
+    const opened = position({ ...openPaper(100, 'LONG', 100, free) });
+    const closed = { ...opened, ...closePaper(opened, 120), status: 'closed' as const, closedAt: now + 1000 };
+    expect(netPnlOf(closed)).toBeCloseTo(20);
+    expect(paperAccount([closed], {}, 100).cash).toBeCloseTo(120);
+
+    const withCosts = position({ ...openPaper(100, 'LONG', 100, DEFAULT_LIMITS) });
+    const closedWithCosts = { ...withCosts, ...closePaper(withCosts, 120), status: 'closed' as const };
+    expect(netPnlOf(closedWithCosts)).toBeGreaterThan(19);
+    expect(netPnlOf(closedWithCosts)).toBeLessThan(20);
+  });
   it('kill switch blocks virtual entries', () => expect(checkOrder({ notionalUsd: 100, dailyPnlUsd: 0, limits: { ...DEFAULT_LIMITS, killSwitch: true } }).ok).toBe(false));
   it('invalid stored risk limits cannot bypass checks', () => expect(checkOrder({ notionalUsd: 100, dailyPnlUsd: 0, limits: { ...DEFAULT_LIMITS, maxDailyLossUsd: NaN } }).ok).toBe(false));
   it('nonfinite capital cannot bypass checks', () => expect(checkOrder({ notionalUsd: Infinity, dailyPnlUsd: 0, limits: DEFAULT_LIMITS }).ok).toBe(false));
