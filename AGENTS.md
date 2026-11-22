@@ -59,4 +59,5 @@ use the editor.
 - Keep room/furniture coordinates in office-layout.ts, shared by office-environment.ts and navigation, so visual remodelling cannot desynchronize obstacle paths and seats. Load the CC0 civilian character once through office-character.ts and clone its skeleton per agent; never attach combat props or animations.
 
 - Keep stable agent appearance profiles in agent-appearance.ts and clone only customized GLB materials per character, leaving shared source materials untouched; operation label state uses officeResult in office-state.ts to preserve net costs and unavailable-price handling.
-- evolveTeam (strategy-evolution.ts) and knowledge-rag.ts are shared by runner and browser so both learn alike.
+- evolveTeam (strategy-evolution.ts) and knowledge-rag.ts are shared by runner and browser so both learn alike; a missing signal or short candle history never parks an enabled agent (idle re-entry still applies).
+- Per-agent live scoreboard (wins/losses/ROI on closed notional) lives in agent-performance.ts, tested; /desempenho only renders it with the browser evolution log from use-paper-bot.

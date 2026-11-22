@@ -5,12 +5,15 @@ import { subscribeLive, type LiveState } from '@/lib/live-prices';
 import { botExit, shouldReenter, type BotSettings } from '@/lib/paper-bot';
 import { fetchKlines } from '@/lib/market';
 import { evaluateLatestStrategy, strategySettings, type TradingStrategy } from '@/lib/strategies';
-import { evolveTeam } from '@/lib/strategy-evolution';
+import { evolveTeam, type EvolutionEvent } from '@/lib/strategy-evolution';
 import type { useStrategyLibrary } from './use-strategies';
 
 const initialMessage = 'Pausado · somente saldo virtual';
 
 const ENABLED_KEY = 'trade-office:bot-enabled:v1';
+const EVOLUTION_KEY = 'trade-office:evolution:v1';
+/** Analysis cadence: short enough that a freed agent re-enters ~CONTINUOUS_REENTRY_MS after closing. */
+export const ANALYZE_EVERY_MS = 15_000;
 
 /** Browser-only virtual executors. No exchange orders; enabled agents resume after reload (continuous mode). */
 export function usePaperBot(engine: ReturnType<typeof useAgents>, strategyLibrary: ReturnType<typeof useStrategyLibrary>) {
@@ -20,6 +23,8 @@ export function usePaperBot(engine: ReturnType<typeof useAgents>, strategyLibrar
   const [enabledIds, setEnabledIds] = useState<string[]>([]);
   const [messages, setMessages] = useState<Record<string, string>>({});
   const [busyIds, setBusyIds] = useState<string[]>([]);
+  const [evolutionLog, setEvolutionLog] = useState<EvolutionEvent[]>([]);
+  const [lastCycleAt, setLastCycleAt] = useState<number | null>(null);
   const current = useRef({ engine, symbol, configs, enabledIds, strategyLibrary });
   current.current = { engine, symbol, configs, enabledIds, strategyLibrary };
   const live = useRef<LiveState>({ prices: {}, live: false, updatedAt: null });
@@ -30,8 +35,10 @@ export function usePaperBot(engine: ReturnType<typeof useAgents>, strategyLibrar
 
   useEffect(() => {
     try { const saved = JSON.parse(localStorage.getItem(ENABLED_KEY) ?? '[]'); if (Array.isArray(saved) && saved.every(x => typeof x === 'string') && saved.length) setEnabledIds(saved); } catch { /* ignore */ }
+    try { const log = JSON.parse(localStorage.getItem(EVOLUTION_KEY) ?? '[]'); if (Array.isArray(log)) setEvolutionLog(log.slice(0, 100)); } catch { /* ignore */ }
     restored.current = true;
   }, []);
+  useEffect(() => { if (restored.current) localStorage.setItem(EVOLUTION_KEY, JSON.stringify(evolutionLog.slice(0, 100))); }, [evolutionLog]);
   useEffect(() => { if (restored.current) localStorage.setItem(ENABLED_KEY, JSON.stringify(enabledIds)); }, [enabledIds]);
 
   const note = (id: string, message: string) => setMessages(previous => ({ ...previous, [id]: message }));
@@ -89,16 +96,16 @@ export function usePaperBot(engine: ReturnType<typeof useAgents>, strategyLibrar
       if (c.engine.limits.killSwitch) { for (const id of c.enabledIds) note(id, 'Trava de emergência · entradas bloqueadas'); return; }
       analyzing = true;
       try {
-        const candles = await fetchKlines(c.symbol, '1m', 250);
+        const candles = await fetchKlines(c.symbol, '1m', 500);
+        setLastCycleAt(Date.now());
         if (cancelled || c.symbol !== current.current.symbol) return;
         for (const id of c.enabledIds) {
           if (cancelled || working.current.has(id) || !current.current.enabledIds.includes(id)) continue;
           const strategy = c.strategyLibrary.strategyFor(id);
           const decision = evaluateLatestStrategy(candles, strategy);
-          if (!decision) { note(id, 'Candles fechados insuficientes ou desatualizados'); continue; }
           const open = c.engine.operations.find(o => o.simulated && o.agentId === id && o.status === 'open');
           if (open) {
-            if (open.paperBot && open.strategyId === strategy.id && decision.exit) {
+            if (open.paperBot && open.strategyId === strategy.id && decision?.exit) {
               working.current.add(id); setBusy(id, true);
               try { await c.engine.closeOperation(open.id, undefined, `Sinal de saída · ${strategy.name}`); lastEntry.current[id] = Date.now(); note(id, 'Saída pelo indicador · posição virtual encerrada'); }
               catch (error) { note(id, error instanceof Error ? error.message : 'Falha na saída; posição mantida'); }
@@ -110,18 +117,19 @@ export function usePaperBot(engine: ReturnType<typeof useAgents>, strategyLibrar
           const event = evolved.events[0];
           if (event) {
             const target = evolved.library.find(item => item.id === event.to);
-            if (target) { c.strategyLibrary.upsert(target); c.strategyLibrary.assignMany([id], target.id); note(id, `Estratégia ruim (${event.reason}) · ${event.refined ? 'refinando para' : 'adotando a melhor da equipe:'} ${target.name}`); continue; }
+            if (target) { setEvolutionLog(previous => [event, ...previous].slice(0, 100)); c.strategyLibrary.upsert(target); c.strategyLibrary.assignMany([id], target.id); note(id, `Estratégia ruim (${event.reason}) · ${event.refined ? 'refinando para' : 'adotando a melhor da equipe:'} ${target.name}`); continue; }
           }
           if (Date.now() - (lastEntry.current[id] ?? 0) < 60_000) continue;
-          if (decision.entry) await enterRef.current(id, strategy.side, c.configs[id] ?? strategySettings(strategy), true, strategy);
+          // Continuous mode: a loss, a missing signal or short candle history never parks an enabled agent.
+          if (decision?.entry) await enterRef.current(id, strategy.side, c.configs[id] ?? strategySettings(strategy), true, strategy);
           else if (shouldReenter(lastEntry.current[id], Date.now())) { note(id, `${strategy.name} · modo contínuo, reentrando ${strategy.side}`); await enterRef.current(id, strategy.side, c.configs[id] ?? strategySettings(strategy), true, strategy); }
-          else note(id, `${strategy.name} · aguardando sinal ${strategy.side} (reentra sozinho em até 5 min)`);
+          else note(id, `${strategy.name} · aguardando sinal ${strategy.side} (reentra sozinho em até 1 min)`);
         }
       } catch { if (!cancelled) for (const id of c.enabledIds) note(id, 'Candles indisponíveis · nenhuma entrada'); }
       finally { analyzing = false; }
     };
     void analyze();
-    const timer = setInterval(() => void analyze(), 60_000);
+    const timer = setInterval(() => void analyze(), ANALYZE_EVERY_MS);
     return () => { cancelled = true; clearInterval(timer); };
   }, [enabledIds, symbol, strategyLibrary.strategies, strategyLibrary.assignments]);
 
@@ -155,6 +163,6 @@ export function usePaperBot(engine: ReturnType<typeof useAgents>, strategyLibrar
     enter: (side: 'LONG' | 'SHORT') => { const strategy = strategyLibrary.strategyFor(agentId); return enterFor(agentId, side, undefined, false, strategy.side === side ? strategy : undefined); }, settingsFor, setSettingsFor,
     isEnabled: (id: string) => enabledIds.includes(id), setAgentEnabled, enabledIds,
     setAllEnabled: (ids: string[], value: boolean) => { setEnabledIds(value ? ids : []); for (const id of ids) note(id, value ? `Analisando ${strategyLibrary.strategyFor(id).name} · saldo virtual` : 'Automação pausada'); }, enterFor, enterAllNow,
-    messageFor: (id: string) => messages[id] ?? initialMessage, busyFor: (id: string) => busyIds.includes(id),
+    messageFor: (id: string) => messages[id] ?? initialMessage, evolutionLog, lastCycleAt, busyFor: (id: string) => busyIds.includes(id),
   };
 }

@@ -53,6 +53,6 @@ describe('virtual executor', () => {
 });
 import { shouldReenter as reenter } from '@/lib/paper-bot';
 describe('continuous mode', () => {
-  it('re-enters after 5 idle minutes', () => { expect(reenter(0, 5 * 60_000)).toBe(true); });
-  it('waits before 5 idle minutes', () => { expect(reenter(1_000, 4 * 60_000)).toBe(false); });
+  it('re-enters 1 minute after closing, win or loss', () => { expect(reenter(0, 60_000)).toBe(true); });
+  it('waits during the first minute after closing', () => { expect(reenter(1_000, 50_000)).toBe(false); });
 });

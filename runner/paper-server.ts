@@ -150,13 +150,14 @@ async function cycle(forceEntries = false) {
         state.evolution = [...evolved.events, ...state.evolution].slice(0, 500);
         for (const e of evolved.events) console.log('strategy_switch', e.agentId, e.from, '->', e.to, e.reason);
       }
-      const candles = forceEntries ? [] : await fetchKlines(state.symbol, '1m', 250);
+      const candles = forceEntries ? [] : await fetchKlines(state.symbol, '1m', 500);
       for (const agentId of state.agentIds) {
         if (state.operations.some(operation => operation.agentId === agentId && operation.status === 'open')) continue;
         const strategy = strategyFor(agentId);
         const decision = forceEntries ? { entry: true, exit: false } : evaluateLatestStrategy(candles, strategy);
         const lastActivity = Math.max(0, ...state.operations.filter(o => o.agentId === agentId).map(o => o.closedAt ?? o.openedAt ?? 0));
-        if (!decision?.entry && !(decision && shouldReenter(lastActivity, now))) continue;
+        // Continuous mode: no signal (or not enough candles) never parks the agent; it re-enters after the idle pause.
+        if (!decision?.entry && !shouldReenter(lastActivity, now)) continue;
         const market = marks[state.symbol];
         if (!market) continue;
         const settings = strategySettings(strategy);

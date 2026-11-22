@@ -29,7 +29,7 @@ export function botExit(op: Operation, price: number, now: number): string | nul
   return null;
 }
 /** Continuous mode: an idle agent with no fresh signal re-enters in its strategy direction after this pause. */
-export const CONTINUOUS_REENTRY_MS = 5 * 60_000;
+export const CONTINUOUS_REENTRY_MS = 60_000;
 export function shouldReenter(lastActivityAt: number | undefined, now: number): boolean {
   return now - (lastActivityAt ?? 0) >= CONTINUOUS_REENTRY_MS;
 }

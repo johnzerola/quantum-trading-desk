@@ -1,4 +1,8 @@
 # Roadmap — rodada "sistema de trade completo (sem Cloud)"
+## Ciclo contínuo e desempenho ao vivo — 2026-11-22
+- [x] Agentes ligados voltam a operar ~1 min após cada ganho/perda, também sem sinal (navegador e motor 24h).
+- [x] Tela Desempenho: acertos, perdas, ROI, estado e trocas de estratégia ao vivo; teste da troca após 5 operações ruins.
+- [ ] Configurar Banco/Motor com o endereço real da VPS — aguarda o endereço /health do usuário.
 ## Motor 24h, Banco e táticas por IA — 2026-11-22
 - [x] Permitir entrada virtual imediata de todos os agentes, cada um com sua estratégia, preço real e limites de risco.
 - [x] Criar dentro do Banco saldo virtual, comprar/vender, fechar posições e histórico de ordens.

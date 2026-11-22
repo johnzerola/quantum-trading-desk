@@ -38,7 +38,7 @@ function Index() {
   const startAll = async () => {
     setStarting(true); setStartMessage("");
     const r = await bot.enterAllNow(agents.map(a => a.id));
-    setStartMessage(`${r.opened} entrada(s) aberta(s) · ${r.alreadyOpen} já posicionada(s) · ${r.failed} aguardando preço, saldo ou risco. Tudo SIMULADO.`);
+    setStartMessage(`${r.opened} entrada(s) aberta(s) · ${r.alreadyOpen} já posicionada(s) · ${r.failed} aguardando preço, saldo ou risco. Modo contínuo ligado: depois de cada ganho ou perda, cada agente volta a operar em ~1 min enquanto o app estiver aberto. Tudo SIMULADO.`);
     setStarting(false);
   };
   const [view, setView] = useState<"all" | "conversations">("all");
