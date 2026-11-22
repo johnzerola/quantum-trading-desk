@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Building2, CandlestickChart, Eye, EyeOff, Newspaper, Plug, Shuffle, Zap, Wallet, Radio, ListOrdered, SlidersHorizontal } from "lucide-react";
+import { Building2, CandlestickChart, Eye, EyeOff, Newspaper, Plug, Shuffle, Zap, Wallet, Radio, ListOrdered, SlidersHorizontal, GitCompareArrows } from "lucide-react";
 import { Button } from "./ui/button";
 import { PriceTape, NewsTape } from "./Tapes";
 import { QUALITY_LABEL } from "@/lib/performance";
@@ -15,6 +15,7 @@ const NAV = [
   { to: "/carteira", label: "Carteira", icon: Wallet },
   { to: "/operacoes", label: "Operações", icon: ListOrdered },
   { to: "/estrategias", label: "Estratégias", icon: SlidersHorizontal },
+  { to: "/comparacao", label: "Comparar", icon: GitCompareArrows },
   { to: "/integracao", label: "Integração", icon: Plug },
 ] as const;
 

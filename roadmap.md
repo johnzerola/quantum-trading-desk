@@ -1,4 +1,8 @@
 # Roadmap — rodada "sistema de trade completo (sem Cloud)"
+## Comparação de agentes por estratégia — 2026-11-22
+- [x] Criar tela com seleção de agentes/estratégias, ranking de saldo final e ganho relativo ao saldo inicial.
+- [x] Exibir curvas percentuais comparáveis com candles reais e custos compartilhados, sem alterar a Carteira.
+- [x] Testar cálculos, navegação e fluxo completo no navegador/celular sem ordens reais; registrar handoff.
 ## Estratégias por agente e IA parametrizada — 2026-11-22
 - [x] Criar tela de estratégias manuais com nome, regras de entrada/saída, stop, meta, tempo e aplicação por agente, sem IA.
 - [x] Gerar estratégias completas sob demanda com IA, validar parâmetros e permitir salvar/aplicar sem execução automática.

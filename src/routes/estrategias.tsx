@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import { StrategyManager } from '@/components/StrategyManager';
 import { AiStrategyGenerator } from '@/components/AiStrategyGenerator';
 
@@ -16,7 +16,7 @@ export const Route = createFileRoute('/estrategias')({
 
 function StrategiesPage() {
   return <main className="mx-auto max-w-[1500px] space-y-6 p-4 pb-24 md:p-6">
-    <header><h1 className="text-2xl font-bold tracking-tight md:text-3xl">Estratégias</h1><p className="mt-1 max-w-3xl text-sm text-muted-foreground">Crie regras sem IA, gere uma proposta fundamentada ou aplique estratégias diferentes aos agentes. Toda execução é virtual e exige ação explícita.</p></header>
+    <header><h1 className="text-2xl font-bold tracking-tight md:text-3xl">Estratégias</h1><p className="mt-1 max-w-3xl text-sm text-muted-foreground">Crie regras sem IA, gere uma proposta fundamentada ou aplique estratégias diferentes aos agentes. Toda execução é virtual e exige ação explícita.</p><Link to="/comparacao" className="mt-3 inline-flex text-sm font-medium text-primary underline underline-offset-4">Comparar saldo e ganho por agente →</Link></header>
     <AiStrategyGenerator />
     <StrategyManager />
   </main>;
