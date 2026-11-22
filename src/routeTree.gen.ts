@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BancoRouteImport } from './routes/banco'
 import { Route as CarteiraRouteImport } from './routes/carteira'
 import { Route as ComparacaoRouteImport } from './routes/comparacao'
 import { Route as EstrategiasRouteImport } from './routes/estrategias'
@@ -22,6 +23,11 @@ import { Route as SimulacaoRouteImport } from './routes/simulacao'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BancoRoute = BancoRouteImport.update({
+  id: '/banco',
+  path: '/banco',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CarteiraRoute = CarteiraRouteImport.update({
@@ -67,6 +73,7 @@ const SimulacaoRoute = SimulacaoRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/banco': typeof BancoRoute
   '/carteira': typeof CarteiraRoute
   '/comparacao': typeof ComparacaoRoute
   '/estrategias': typeof EstrategiasRoute
@@ -78,6 +85,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/banco': typeof BancoRoute
   '/carteira': typeof CarteiraRoute
   '/comparacao': typeof ComparacaoRoute
   '/estrategias': typeof EstrategiasRoute
@@ -90,6 +98,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/banco': typeof BancoRoute
   '/carteira': typeof CarteiraRoute
   '/comparacao': typeof ComparacaoRoute
   '/estrategias': typeof EstrategiasRoute
@@ -103,6 +112,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/banco'
     | '/carteira'
     | '/comparacao'
     | '/estrategias'
@@ -114,6 +124,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/banco'
     | '/carteira'
     | '/comparacao'
     | '/estrategias'
@@ -125,6 +136,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/banco'
     | '/carteira'
     | '/comparacao'
     | '/estrategias'
@@ -137,6 +149,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BancoRoute: typeof BancoRoute
   CarteiraRoute: typeof CarteiraRoute
   ComparacaoRoute: typeof ComparacaoRoute
   EstrategiasRoute: typeof EstrategiasRoute
@@ -154,6 +167,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/banco': {
+      id: '/banco'
+      path: '/banco'
+      fullPath: '/banco'
+      preLoaderRoute: typeof BancoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/carteira': {
@@ -217,6 +237,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BancoRoute: BancoRoute,
   CarteiraRoute: CarteiraRoute,
   ComparacaoRoute: ComparacaoRoute,
   EstrategiasRoute: EstrategiasRoute,

@@ -5,6 +5,7 @@ import { subscribeLive, type LiveState } from '@/lib/live-prices';
 import { botExit, type BotSettings } from '@/lib/paper-bot';
 import { fetchKlines } from '@/lib/market';
 import { evaluateLatestStrategy, strategySettings, type TradingStrategy } from '@/lib/strategies';
+import { isPoor, pickReplacement, statsFor } from '@/lib/strategy-evolution';
 import type { useStrategyLibrary } from './use-strategies';
 
 const initialMessage = 'Pausado · somente saldo virtual';
@@ -93,6 +94,11 @@ export function usePaperBot(engine: ReturnType<typeof useAgents>, strategyLibrar
             }
             continue;
           }
+          const stats = statsFor(c.engine.operations, strategy.id, id);
+          if (isPoor(stats)) {
+            const next = pickReplacement(c.engine.operations, c.strategyLibrary.strategies, strategy.id);
+            if (next) { c.strategyLibrary.assign(id, next.id); note(id, `${strategy.name} ruim (${stats.trades} ops, ${Math.round(stats.winRate * 100)}% acerto) · trocando para ${next.name}`); continue; }
+          }
           if (Date.now() - (lastEntry.current[id] ?? 0) < 60_000) continue;
           if (decision.entry) await enterRef.current(id, strategy.side, c.configs[id] ?? strategySettings(strategy), true, strategy);
           else note(id, `${strategy.name} · aguardando entrada ${strategy.side}`);
@@ -119,7 +125,8 @@ export function usePaperBot(engine: ReturnType<typeof useAgents>, strategyLibrar
     agentId, setAgentId, enabled: enabledIds.includes(agentId), settings, position, message, busy: busyIds.includes(agentId),
     setSettings: (value: BotSettings) => setSettingsFor(agentId, value), setEnabled: (value: boolean) => setAgentEnabled(agentId, value),
     enter: (side: 'LONG' | 'SHORT') => { const strategy = strategyLibrary.strategyFor(agentId); return enterFor(agentId, side, undefined, false, strategy.side === side ? strategy : undefined); }, settingsFor, setSettingsFor,
-    isEnabled: (id: string) => enabledIds.includes(id), setAgentEnabled, enterFor,
+    isEnabled: (id: string) => enabledIds.includes(id), setAgentEnabled, enabledIds,
+    setAllEnabled: (ids: string[], value: boolean) => { setEnabledIds(value ? ids : []); for (const id of ids) note(id, value ? `Analisando ${strategyLibrary.strategyFor(id).name} · saldo virtual` : 'Automação pausada'); }, enterFor,
     messageFor: (id: string) => messages[id] ?? initialMessage, busyFor: (id: string) => busyIds.includes(id),
   };
 }

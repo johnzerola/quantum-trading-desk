@@ -1,5 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { AiStrategySchema } from './strategies';
+import { knowledgePrompt } from './trading-knowledge';
 import { AnalysisInput } from './analysis.functions';
 
 const responseFormat = {
@@ -27,7 +28,7 @@ const instructions = `Você cria configurações educacionais de estratégias pa
 Use somente o contexto JSON de candles fechados, indicadores, Monte Carlo, validação holdout e notícias fornecido.
 Escolha UMA família: sma (fast < slow), rsi (rsiEntry < rsiExit) ou breakout (breakoutExit <= breakoutEntry). Preencha todos os campos mesmo os não usados.
 Defina LONG ou SHORT, valor virtual, stop-loss, take-profit e tempo máximo em minutos. Seja conservador e cético; não prometa lucro nem transforme backtest em garantia.
-Em rationale e evidence, cite apenas dados e identificadores realmente presentes no contexto, sem inventar execuções, fontes, notícias ou resultados. Não envie ordens e não ative automação. Responda apenas no schema.`;
+Em rationale e evidence, cite apenas dados e identificadores realmente presentes no contexto, sem inventar execuções, fontes, notícias ou resultados. Não envie ordens e não ative automação. Responda apenas no schema.\nBase de conhecimento (princípios de livros clássicos; cite pelo nome do livro quando usar):\n${knowledgePrompt()}`;
 
 export const generateCryptoStrategy = createServerFn({ method: 'POST' })
   .inputValidator((input: unknown) => AnalysisInput.parse(input))

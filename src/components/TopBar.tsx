@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Building2, CandlestickChart, Eye, EyeOff, Newspaper, Plug, Shuffle, Zap, Wallet, Radio, ListOrdered, SlidersHorizontal, GitCompareArrows } from "lucide-react";
+import { Database, Building2, CandlestickChart, Eye, EyeOff, Newspaper, Plug, Shuffle, Zap, Wallet, Radio, ListOrdered, SlidersHorizontal, GitCompareArrows } from "lucide-react";
 import { Button } from "./ui/button";
 import { PriceTape, NewsTape } from "./Tapes";
 import { QUALITY_LABEL } from "@/lib/performance";
@@ -16,6 +16,7 @@ const NAV = [
   { to: "/operacoes", label: "Operações", icon: ListOrdered },
   { to: "/estrategias", label: "Estratégias", icon: SlidersHorizontal },
   { to: "/comparacao", label: "Comparar", icon: GitCompareArrows },
+  { to: "/banco", label: "Banco", icon: Database },
   { to: "/integracao", label: "Integração", icon: Plug },
 ] as const;
 
@@ -62,7 +63,7 @@ export function TopBar() {
         </Link>
         <nav className="ml-2 hidden gap-1 lg:flex">
           {NAV.map((n) => (
-            <Link key={n.to} to={n.to} preload="intent" className="rounded-full px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground" activeProps={{ className: "bg-accent !text-foreground" }} activeOptions={{ exact: true }}>
+            <Link key={n.to} to={n.to} preload="intent" className="whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground" activeProps={{ className: "bg-accent !text-foreground" }} activeOptions={{ exact: true }}>
               {n.label}
             </Link>
           ))}

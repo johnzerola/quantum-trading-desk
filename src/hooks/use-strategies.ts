@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { createStore } from '@/lib/persistence';
+import { mergePlaybooks } from '@/lib/agent-playbooks';
 import { DEFAULT_STRATEGY, StrategySchema, type TradingStrategy } from '@/lib/strategies';
 
 export const STRATEGIES_STORE_KEY = 'trade-office:strategies:v1';
@@ -12,11 +13,12 @@ const newId = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto ? cr
 /** Versioned local library; assignments never enable automation by themselves. */
 export function useStrategyLibrary() {
   const [strategies, setStrategies] = useState<TradingStrategy[]>([DEFAULT_STRATEGY]);
-  const [assignments, setAssignments] = useState<Record<string, string>>({ exec: DEFAULT_STRATEGY.id });
+  const [assignments, setAssignments] = useState<Record<string, string>>({});
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => {
     const parsed = Stored.safeParse(store.load());
-    if (parsed.success) { setStrategies(parsed.data.strategies); setAssignments(parsed.data.assignments); }
+    const merged = mergePlaybooks(parsed.success ? parsed.data.strategies : [DEFAULT_STRATEGY], parsed.success ? parsed.data.assignments : {});
+    setStrategies(merged.strategies); setAssignments(merged.assignments);
     setHydrated(true);
   }, []);
   useEffect(() => { if (hydrated) store.save({ strategies, assignments }); }, [strategies, assignments, hydrated]);
