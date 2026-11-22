@@ -1,0 +1,1 @@
+- Script runner/install-ubuntu.sh (Docker+Caddy HTTPS+ufw) e gráfico da estratégia por agente (AgentStrategyChart, 180d diários vs. segurar o par).

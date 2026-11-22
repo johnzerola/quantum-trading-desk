@@ -44,3 +44,7 @@ Para atualizar:
 ```bash
 docker compose -f docker-compose.paper.yml up -d --build
 ```
+
+## Instalação automática (Ubuntu)
+
+`sudo DOMAIN=motor.seudominio.com APP_ORIGIN=https://seu-app.lovable.app REPO=<url git> bash runner/install-ubuntu.sh`
