@@ -1,9 +1,9 @@
 # Roadmap — rodada "sistema de trade completo (sem Cloud)"
 ## Estratégias por agente e IA parametrizada — 2026-11-22
-- [ ] Criar tela de estratégias manuais com nome, regras de entrada/saída, stop, meta, tempo e aplicação por agente, sem IA.
-- [ ] Gerar estratégias completas sob demanda com IA, validar parâmetros e permitir salvar/aplicar sem execução automática.
-- [ ] Simular meses com candles reais por agente e estratégia, mostrando saldo acumulado individual sem alterar a Carteira.
-- [ ] Testar regras, IA, histórico por agente e fluxos no navegador/celular sem ordens reais; registrar handoff.
+- [x] Criar tela de estratégias manuais com nome, regras de entrada/saída, stop, meta, tempo e aplicação por agente, sem IA.
+- [x] Gerar estratégias completas sob demanda com IA, validar parâmetros e permitir salvar/aplicar sem execução automática.
+- [x] Simular meses com candles reais por agente e estratégia, mostrando saldo acumulado individual sem alterar a Carteira.
+- [x] Testar regras, IA, histórico por agente e fluxos no navegador/celular sem ordens reais; registrar handoff.
 ## Agentes, IA e validação histórica — 2026-11-22
 - [x] Entrada/saída virtual por agente com stop-loss, take-profit e automação explícita, sempre com preço real e risco obrigatório.
 - [x] Análise de cripto sob demanda via AI Gateway, com contexto de Mercado/Monte Carlo/notícias, sinais estruturados e sem execução automática da IA.

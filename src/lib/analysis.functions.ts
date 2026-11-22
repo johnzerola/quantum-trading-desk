@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { AiAnalysisSchema } from './analysis';
 
-const Input = z.object({
+export const AnalysisInput = z.object({
   symbol: z.string().regex(/^[A-Z0-9]{5,20}$/),
   interval: z.enum(['1m', '15m', '1h', '4h', '1d']),
   generatedAt: z.string().max(40),
@@ -80,7 +80,7 @@ Em evidence, cite apenas identificadores presentes no contexto (MC, RSI, ATR, SM
 Não envie ordens e não afirme ter operado. Responda apenas no schema solicitado.`;
 
 export const analyzeCrypto = createServerFn({ method: 'POST' })
-  .inputValidator((input: unknown) => Input.parse(input))
+  .inputValidator((input: unknown) => AnalysisInput.parse(input))
   .handler(async ({ data }) => {
     const { generateResponse, GatewayError } = await import('@lovable.dev/ai-gateway');
     try {

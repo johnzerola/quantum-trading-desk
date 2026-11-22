@@ -74,6 +74,8 @@ export interface Operation {
   feeIn?: number;
   feeOut?: number;
   paperBot?: boolean;
+  strategyId?: string;
+  strategyName?: string;
   takeProfitPct?: number;
   stopLossPct?: number;
   maxHoldMs?: number;

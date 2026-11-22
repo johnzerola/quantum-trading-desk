@@ -2,21 +2,23 @@ import { useEffect, useRef, useState } from 'react';
 import { usePrefs } from '@/components/PrefsProvider';
 import { type useAgents } from '@/lib/backend';
 import { subscribeLive, type LiveState } from '@/lib/live-prices';
-import { botExit, botSignal, DEFAULT_BOT, type BotSettings } from '@/lib/paper-bot';
+import { botExit, type BotSettings } from '@/lib/paper-bot';
 import { fetchKlines } from '@/lib/market';
+import { evaluateLatestStrategy, strategySettings, type TradingStrategy } from '@/lib/strategies';
+import type { useStrategyLibrary } from './use-strategies';
 
 const initialMessage = 'Pausado · somente saldo virtual';
 
 /** Browser-only virtual executors. No exchange orders and no automatic resume after reload. */
-export function usePaperBot(engine: ReturnType<typeof useAgents>) {
+export function usePaperBot(engine: ReturnType<typeof useAgents>, strategyLibrary: ReturnType<typeof useStrategyLibrary>) {
   const { symbol } = usePrefs();
   const [agentId, setAgentId] = useState('exec');
-  const [configs, setConfigs] = useState<Record<string, BotSettings>>({ exec: DEFAULT_BOT });
+  const [configs, setConfigs] = useState<Record<string, BotSettings>>({});
   const [enabledIds, setEnabledIds] = useState<string[]>([]);
   const [messages, setMessages] = useState<Record<string, string>>({});
   const [busyIds, setBusyIds] = useState<string[]>([]);
-  const current = useRef({ engine, symbol, configs, enabledIds });
-  current.current = { engine, symbol, configs, enabledIds };
+  const current = useRef({ engine, symbol, configs, enabledIds, strategyLibrary });
+  current.current = { engine, symbol, configs, enabledIds, strategyLibrary };
   const live = useRef<LiveState>({ prices: {}, live: false, updatedAt: null });
   const working = useRef(new Set<string>());
   const lastEntry = useRef<Record<string, number>>({});
@@ -24,26 +26,25 @@ export function usePaperBot(engine: ReturnType<typeof useAgents>) {
 
   const note = (id: string, message: string) => setMessages(previous => ({ ...previous, [id]: message }));
   const setBusy = (id: string, busy: boolean) => setBusyIds(previous => busy ? [...new Set([...previous, id])] : previous.filter(item => item !== id));
-  const settingsFor = (id: string) => configs[id] ?? DEFAULT_BOT;
+  const settingsFor = (id: string) => configs[id] ?? strategySettings(strategyLibrary.strategyFor(id));
   const setSettingsFor = (id: string, settings: BotSettings) => setConfigs(previous => ({ ...previous, [id]: settings }));
 
-  const enterFor = async (id: string, side: 'LONG' | 'SHORT', override?: BotSettings, automatic = false) => {
+  const enterFor = async (id: string, side: 'LONG' | 'SHORT', override?: BotSettings, automatic = false, explicitStrategy?: TradingStrategy) => {
     const c = current.current;
     if (working.current.has(id) || !c.engine.hydrated) return;
-    const settings = override ?? c.configs[id] ?? DEFAULT_BOT;
+    const strategy = explicitStrategy ?? (automatic ? c.strategyLibrary.strategyFor(id) : undefined);
+    const settings = override ?? c.configs[id] ?? strategySettings(c.strategyLibrary.strategyFor(id));
     const quote = live.current.prices[c.symbol];
     if (!live.current.live || !quote || Date.now() - quote.at > 15_000) { note(id, 'Aguardando preço ao vivo atualizado'); return; }
     working.current.add(id); setBusy(id, true);
     try {
       const marks = Object.fromEntries(Object.values(live.current.prices).map(price => [price.symbol, price.price]));
-      await c.engine.openVirtual(c.symbol, side, settings, marks, () => c.symbol === current.current.symbol && (!automatic || current.current.enabledIds.includes(id)), id, automatic);
+      await c.engine.openVirtual(c.symbol, side, settings, marks, () => c.symbol === current.current.symbol && (!automatic || current.current.enabledIds.includes(id)), id, automatic, strategy);
       lastEntry.current[id] = Date.now();
       note(id, `Posição virtual ${side} · ${c.symbol}`);
     } catch (error) {
       note(id, error instanceof Error ? error.message : 'Falha na entrada virtual');
-    } finally {
-      working.current.delete(id); setBusy(id, false);
-    }
+    } finally { working.current.delete(id); setBusy(id, false); }
   };
   const enterRef = useRef(enterFor); enterRef.current = enterFor;
 
@@ -68,40 +69,46 @@ export function usePaperBot(engine: ReturnType<typeof useAgents>) {
 
   useEffect(() => {
     if (!enabledIds.length) return;
-    let cancelled = false;
-    let analyzing = false;
+    let cancelled = false, analyzing = false;
     const analyze = async () => {
       const c = current.current;
       if (cancelled || analyzing || document.hidden) return;
-      if (c.engine.limits.killSwitch) {
-        for (const id of c.enabledIds) note(id, 'Trava de emergência · entradas bloqueadas');
-        return;
-      }
+      if (c.engine.limits.killSwitch) { for (const id of c.enabledIds) note(id, 'Trava de emergência · entradas bloqueadas'); return; }
       analyzing = true;
       try {
-        const pending = c.enabledIds.filter(id => !working.current.has(id) && !c.engine.operations.some(o => o.simulated && o.agentId === id && o.status === 'open') && Date.now() - (lastEntry.current[id] ?? 0) >= 60_000);
-        if (!pending.length) return;
-        const candles = await fetchKlines(c.symbol, '1m', 30);
+        const candles = await fetchKlines(c.symbol, '1m', 250);
         if (cancelled || c.symbol !== current.current.symbol) return;
-        const side = botSignal(candles, Date.now());
-        for (const id of pending) {
-          if (cancelled || !current.current.enabledIds.includes(id)) continue;
-          if (side) await enterRef.current(id, side, undefined, true);
-          else note(id, 'Analisando médias 5/20 · aguardando sinal');
+        for (const id of c.enabledIds) {
+          if (cancelled || working.current.has(id) || !current.current.enabledIds.includes(id)) continue;
+          const strategy = c.strategyLibrary.strategyFor(id);
+          const decision = evaluateLatestStrategy(candles, strategy);
+          if (!decision) { note(id, 'Candles fechados insuficientes ou desatualizados'); continue; }
+          const open = c.engine.operations.find(o => o.simulated && o.agentId === id && o.status === 'open');
+          if (open) {
+            if (open.paperBot && open.strategyId === strategy.id && decision.exit) {
+              working.current.add(id); setBusy(id, true);
+              try { await c.engine.closeOperation(open.id, undefined, `Sinal de saída · ${strategy.name}`); lastEntry.current[id] = Date.now(); note(id, 'Saída pelo indicador · posição virtual encerrada'); }
+              catch (error) { note(id, error instanceof Error ? error.message : 'Falha na saída; posição mantida'); }
+              finally { working.current.delete(id); setBusy(id, false); }
+            }
+            continue;
+          }
+          if (Date.now() - (lastEntry.current[id] ?? 0) < 60_000) continue;
+          if (decision.entry) await enterRef.current(id, strategy.side, c.configs[id] ?? strategySettings(strategy), true, strategy);
+          else note(id, `${strategy.name} · aguardando entrada ${strategy.side}`);
         }
-      } catch {
-        if (!cancelled) for (const id of c.enabledIds) note(id, 'Candles indisponíveis · nenhuma entrada');
-      } finally { analyzing = false; }
+      } catch { if (!cancelled) for (const id of c.enabledIds) note(id, 'Candles indisponíveis · nenhuma entrada'); }
+      finally { analyzing = false; }
     };
     void analyze();
     const timer = setInterval(() => void analyze(), 60_000);
     return () => { cancelled = true; clearInterval(timer); };
-  }, [enabledIds, symbol]);
+  }, [enabledIds, symbol, strategyLibrary.strategies, strategyLibrary.assignments]);
 
   const setAgentEnabled = (id: string, enabled: boolean, settings?: BotSettings) => {
     if (settings) setSettingsFor(id, settings);
     setEnabledIds(previous => enabled ? [...new Set([...previous, id])] : previous.filter(item => item !== id));
-    note(id, enabled ? 'Analisando mercado · saldo virtual' : 'Automação pausada · posição e stop/meta preservados');
+    note(id, enabled ? `Analisando ${strategyLibrary.strategyFor(id).name} · saldo virtual` : 'Automação pausada · posição e stop/meta preservados');
   };
 
   const settings = settingsFor(agentId);
@@ -109,16 +116,10 @@ export function usePaperBot(engine: ReturnType<typeof useAgents>) {
   const rawMessage = messages[agentId] ?? initialMessage;
   const message = !position && rawMessage.startsWith('Posição virtual') ? 'Posição encerrada · saldo e resultado atualizados' : rawMessage;
   return {
-    agentId, setAgentId,
-    enabled: enabledIds.includes(agentId), settings, position, message,
-    busy: busyIds.includes(agentId),
-    setSettings: (value: BotSettings) => setSettingsFor(agentId, value),
-    setEnabled: (value: boolean) => setAgentEnabled(agentId, value),
-    enter: (side: 'LONG' | 'SHORT') => enterFor(agentId, side),
-    settingsFor, setSettingsFor,
-    isEnabled: (id: string) => enabledIds.includes(id),
-    setAgentEnabled, enterFor,
-    messageFor: (id: string) => messages[id] ?? initialMessage,
-    busyFor: (id: string) => busyIds.includes(id),
+    agentId, setAgentId, enabled: enabledIds.includes(agentId), settings, position, message, busy: busyIds.includes(agentId),
+    setSettings: (value: BotSettings) => setSettingsFor(agentId, value), setEnabled: (value: boolean) => setAgentEnabled(agentId, value),
+    enter: (side: 'LONG' | 'SHORT') => { const strategy = strategyLibrary.strategyFor(agentId); return enterFor(agentId, side, undefined, false, strategy.side === side ? strategy : undefined); }, settingsFor, setSettingsFor,
+    isEnabled: (id: string) => enabledIds.includes(id), setAgentEnabled, enterFor,
+    messageFor: (id: string) => messages[id] ?? initialMessage, busyFor: (id: string) => busyIds.includes(id),
   };
 }

@@ -53,6 +53,7 @@ use the editor.
 - Live prices for tape/wallet come from the single shared stream in src/lib/live-prices.ts; don't open extra per-component tickers or poll REST for marks.
 - Share the tracked analysis asset through PrefsProvider across office, market and simulation; include it in explicit research tasks, never overwrite received operation assets.
 - Monte Carlo uses mean log-return without a second variance correction and supports IID historical-return bootstrap; keep paths in montecarlo.ts, train/holdout candidate research in strategy-lab.ts, and references separate from connected engines and measured results.
+- Named strategy rules and agent assignments live in strategies.ts/use-strategies.ts; live automation and daily history share the evaluator, while saving/applying never enables execution.
 - AI coding agents (Codex, Claude Code, Hermes) read docs/ai/ for context and log each finished task as a docs/ai/handoffs/*.md entry, which Integração renders; style comes only from docs/DESIGN-SYSTEM.md tokens.
 
 - Keep room/furniture coordinates in office-layout.ts, shared by office-environment.ts and navigation, so visual remodelling cannot desynchronize obstacle paths and seats. Load the CC0 civilian character once through office-character.ts and clone its skeleton per agent; never attach combat props or animations.

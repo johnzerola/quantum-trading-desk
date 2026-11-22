@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Building2, CandlestickChart, Eye, EyeOff, Newspaper, Plug, Shuffle, Zap, Wallet, Radio, ListOrdered } from "lucide-react";
+import { Building2, CandlestickChart, Eye, EyeOff, Newspaper, Plug, Shuffle, Zap, Wallet, Radio, ListOrdered, SlidersHorizontal } from "lucide-react";
 import { Button } from "./ui/button";
 import { PriceTape, NewsTape } from "./Tapes";
 import { QUALITY_LABEL } from "@/lib/performance";
@@ -14,6 +14,7 @@ const NAV = [
   { to: "/simulacao", label: "Monte Carlo", icon: Shuffle },
   { to: "/carteira", label: "Carteira", icon: Wallet },
   { to: "/operacoes", label: "Operações", icon: ListOrdered },
+  { to: "/estrategias", label: "Estratégias", icon: SlidersHorizontal },
   { to: "/integracao", label: "Integração", icon: Plug },
 ] as const;
 
@@ -87,9 +88,9 @@ export function TopBar() {
 
 export function BottomNav() {
   return (
-    <nav className="glass fixed inset-x-0 bottom-0 z-40 flex justify-around border-t px-1 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 lg:hidden" aria-label="Navegação principal">
+    <nav className="glass fixed inset-x-0 bottom-0 z-40 flex justify-around overflow-x-auto border-t px-1 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 lg:hidden" aria-label="Navegação principal">
       {NAV.map((n) => (
-        <Link key={n.to} to={n.to} preload="intent" className="flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-0.5 py-1 text-[9px] font-medium text-muted-foreground" activeProps={{ className: "!text-primary" }} activeOptions={{ exact: true }}>
+        <Link key={n.to} to={n.to} preload="intent" className="flex min-w-[64px] flex-1 flex-col items-center gap-0.5 rounded-xl px-0.5 py-1 text-[9px] font-medium text-muted-foreground" activeProps={{ className: "!text-primary" }} activeOptions={{ exact: true }}>
           <n.icon className="size-5" />
           {n.label}
         </Link>

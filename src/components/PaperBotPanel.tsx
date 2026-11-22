@@ -5,15 +5,17 @@ import { Button } from './ui/button';
 import { Switch } from './ui/switch';
 import { TAPE } from '@/lib/live-prices';
 import { validBot } from '@/lib/paper-bot';
+import { strategySummary } from '@/lib/strategies';
 
 export function PaperBotPanel() {
-  const { bot, agents, limits, hydrated } = useAgentsCtx();
+  const { bot, agents, limits, hydrated, strategyLibrary } = useAgentsCtx();
+  const strategy = strategyLibrary.strategyFor(bot.agentId);
   const { symbol, setSymbol } = usePrefs();
   const position = bot.position;
   const invalid = !validBot(bot.settings);
   return <section className="panel space-y-4 p-5" aria-label="Executor virtual">
     <div className="flex items-center justify-between gap-3">
-      <div><h2 className="flex items-center gap-2 font-semibold"><Bot className="size-4 text-primary" />Executor virtual</h2><p className="mt-1 text-xs text-muted-foreground">Estratégia de médias 5/20 · candles Binance de 1 minuto · SIMULADO</p></div>
+      <div><h2 className="flex items-center gap-2 font-semibold"><Bot className="size-4 text-primary" />Executor virtual</h2><p className="mt-1 text-xs text-muted-foreground">{strategy.name} · {strategySummary(strategy)} · candles Binance de 1 minuto · SIMULADO</p></div>
       <Switch aria-label="Operação automática virtual" checked={bot.enabled} disabled={invalid || !hydrated} onCheckedChange={bot.setEnabled} />
     </div>
     <div className="grid grid-cols-2 gap-3 md:grid-cols-6">

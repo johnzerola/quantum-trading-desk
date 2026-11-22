@@ -1,56 +1,67 @@
 import type { Candle } from './market';
 import type { Operation } from './agents';
 import { checkOrder, closePaper, netPnlOf, openPaper, type RiskLimits } from './trading';
-import { rsiSeries } from './backtest';
+import { createStrategyEvaluator, legacyStrategy, strategyWarmup, type TradingStrategy } from './strategies';
 
 export type HistoricalStrategy = 'sma' | 'rsi' | 'breakout';
-export interface HistoricalSettings { symbol: string; start: number; end: number; initial: number; allocationPct: number; limits: RiskLimits; strategy?: HistoricalStrategy }
+export interface HistoricalSettings { symbol: string; start: number; end: number; initial: number; allocationPct: number; limits: RiskLimits; strategy?: HistoricalStrategy | TradingStrategy; agentId?: string }
 export interface HistoricalTrade { operation: Operation; before: number; after: number; net: number; impactPct: number }
 export interface HistoricalResult { trades: HistoricalTrade[]; curve: { time: number; equity: number }[]; initial: number; final: number; returnPct: number; maxDrawdownPct: number; blocked: number; from: number; to: number }
 
-/** Daily SMA 5/20: decide on a closed candle, execute only at the next day's open. */
+/** Market price whose slipped/fee-paid close reaches the requested net return over entry notional. */
+export function marketForNetPct(op: Operation, targetPct: number): number {
+  const target = op.entry * op.quantity * targetPct / 100;
+  const slip = (op.slippagePct ?? 0) / 100, fee = (op.feePct ?? 0) / 100;
+  if (op.side === 'LONG') return (op.entry * op.quantity + (op.feeIn ?? 0) + target) / (op.quantity * (1 - slip) * (1 - fee));
+  return (op.entry * op.quantity - (op.feeIn ?? 0) - target) / (op.quantity * (1 + slip) * (1 + fee));
+}
+
+/** Closed daily candles decide next-open fills; intraday stops are conservative (stop before target). */
 export function simulateHistory(candles: Candle[], settings: HistoricalSettings): HistoricalResult {
   if (![settings.initial, settings.allocationPct, settings.start, settings.end].every(Number.isFinite) || settings.initial <= 0 || settings.allocationPct <= 0 || settings.allocationPct > 100 || settings.start >= settings.end) throw new Error('Saldo, período ou exposição inválidos.');
-  if (candles.length < 22 || candles.some((c, i) => ![c.open,c.close,c.time].every(Number.isFinite) || c.open <= 0 || c.close <= 0 || (i > 0 && c.time <= (candles[i-1]?.time ?? Infinity)))) throw new Error('Histórico insuficiente ou inválido.');
-  const avg = (i: number, n: number) => candles.slice(i - n + 1, i + 1).reduce((s,c) => s+c.close,0)/n;
-  const strategy = settings.strategy ?? 'sma';
-  const rsi = strategy === 'rsi' ? rsiSeries(candles.map(c => c.close), 14) : [];
-  const signalAt = (i: number): 'buy' | 'sell' | null => {
-    if (strategy === 'sma') {
-      const up = avg(i, 5) > avg(i, 20), priorUp = avg(i - 1, 5) > avg(i - 1, 20);
-      return up && !priorUp ? 'buy' : !up && priorUp ? 'sell' : null;
-    }
-    if (strategy === 'rsi') return (rsi[i] ?? 50) < 30 ? 'buy' : (rsi[i] ?? 50) > 55 ? 'sell' : null;
-    const previous = candles.slice(i - 20, i);
-    const high = Math.max(...previous.map(c => c.high)), low = Math.min(...candles.slice(i - 10, i).map(c => c.low));
-    return (candles[i]?.close ?? 0) > high ? 'buy' : (candles[i]?.close ?? Infinity) < low ? 'sell' : null;
-  };
+  if (candles.length < 22 || candles.some((c, i) => ![c.open,c.high,c.low,c.close,c.time].every(Number.isFinite) || c.open <= 0 || c.close <= 0 || c.high < Math.max(c.open,c.close) || c.low > Math.min(c.open,c.close) || (i > 0 && c.time <= (candles[i-1]?.time ?? Infinity)))) throw new Error('Histórico insuficiente ou inválido.');
+  const strategy = typeof settings.strategy === 'object' ? settings.strategy : legacyStrategy(settings.strategy ?? 'sma');
+  const evaluator = createStrategyEvaluator(candles, strategy);
+  const agentId = settings.agentId ?? 'exec';
   let balance = settings.initial, peak = balance, drawdown = 0, blocked = 0;
-  let position: Operation | null = null;
-  let before = balance;
+  let position: Operation | null = null, before = balance;
   const trades: HistoricalTrade[] = [], curve: HistoricalResult['curve'] = [];
   const close = (price: number, time: number, reason: string) => {
-    if (!position) return;
+    if (!position) return 0;
     const operation: Operation = { ...position, ...closePaper(position, price), status:'closed', closedAt:time*1000, exitReason:reason };
     const net = netPnlOf(operation) ?? 0;
     balance += net;
     trades.push({ operation, before, after:balance, net, impactPct:net/before*100 });
     position = null;
+    return net;
   };
-  for (let i=strategy === 'sma' ? 21 : 61;i<candles.length;i++) {
+  const first = typeof settings.strategy === 'object' ? Math.max(21, strategyWarmup(strategy)) : (settings.strategy === 'sma' || settings.strategy === undefined ? 21 : 61);
+  for (let i=first;i<candles.length;i++) {
     const candle = candles[i]; if (!candle) continue;
     const time = candle.time*1000;
     if (time < settings.start || time >= settings.end) continue;
-    const signal = signalAt(i - 1);
+    const decision = evaluator(i - 1);
     let dayPnl = 0;
-    if (signal === 'sell' && position) { const oldBalance=balance; close(candle.open,candle.time,'Sinal de saída'); dayPnl=balance-oldBalance; }
-    if (signal === 'buy' && !position) {
+    if (position) {
+      const maxHold = position.maxHoldMs ?? strategy.maxMinutes * 60_000;
+      if ((position.openedAt ?? 0) + maxHold <= time) dayPnl += close(candle.open,candle.time,'Tempo máximo');
+      else if (decision.exit) dayPnl += close(candle.open,candle.time,'Sinal de saída');
+    }
+    if (decision.entry && !position) {
       const notional = Math.min(balance*settings.allocationPct/100, settings.limits.maxOrderUsd);
       const risk = checkOrder({notionalUsd:notional,dailyPnlUsd:dayPnl,limits:settings.limits,cashUsd:balance-notional*settings.limits.feePct/100});
       if (risk.ok) {
         before=balance;
-        position={ id:`historical-${time}`,agentId:'exec',symbol:settings.symbol,side:'LONG',status:'open',simulated:true,openedAt:time,...openPaper(candle.open,'LONG',notional,settings.limits) };
+        position={ id:`historical-${agentId}-${time}`,agentId,strategyId:strategy.id,strategyName:strategy.name,symbol:settings.symbol,side:strategy.side,status:'open',simulated:true,paperBot:true,openedAt:time,...openPaper(candle.open,strategy.side,notional,settings.limits),takeProfitPct:strategy.takeProfitPct,stopLossPct:strategy.stopLossPct,maxHoldMs:strategy.maxMinutes*60_000 };
       } else blocked++;
+    }
+    if (position) {
+      const stop = marketForNetPct(position,-(position.stopLossPct ?? strategy.stopLossPct));
+      const target = marketForNetPct(position,position.takeProfitPct ?? strategy.takeProfitPct);
+      const stopped = position.side === 'LONG' ? candle.low <= stop : candle.high >= stop;
+      const targeted = position.side === 'LONG' ? candle.high >= target : candle.low <= target;
+      if (stopped) dayPnl += close(stop,candle.time,'Stop de perda');
+      else if (targeted) dayPnl += close(target,candle.time,'Meta de ganho');
     }
     const equity=balance+(position?(netPnlOf(position,candle.close)??0):0);
     peak=Math.max(peak,equity);drawdown=Math.max(drawdown,(peak-equity)/peak*100);

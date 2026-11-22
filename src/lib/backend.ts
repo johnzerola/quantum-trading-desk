@@ -112,7 +112,7 @@ export function useAgents() {
       if (connected !== 'live') setStatus(op.agentId, 'analyzing', `SIMULADA · ${reason}`);
     } finally { executionLock.current = false; }
   };
-  const openVirtual = async (symbol: string, side: 'LONG' | 'SHORT', settings: BotSettings, marks: Record<string, number>, allowed: () => boolean = () => true, agentId = 'exec', automatic = false) => {
+  const openVirtual = async (symbol: string, side: 'LONG' | 'SHORT', settings: BotSettings, marks: Record<string, number>, allowed: () => boolean = () => true, agentId = 'exec', automatic = false, strategy?: { id: string; name: string }) => {
     if (!validBot(settings)) throw new Error('Configuração virtual inválida.');
     if (executionLock.current) throw new Error('Aguarde a operação em andamento.');
     if (operationsRef.current.some(o => o.simulated && o.agentId === agentId && o.status === 'open')) throw new Error('Este agente já tem uma posição virtual aberta.');
@@ -125,7 +125,7 @@ export function useAgents() {
       const account = paperAccount(current, { ...marks, [symbol]: market });
       const check = checkOrder({ notionalUsd: settings.notional, dailyPnlUsd: dailyPnl(current, { ...marks, [symbol]: market }, Date.now()), limits: l, cashUsd: account.cash - settings.notional * l.feePct / 100 });
       if (!check.ok) throw new Error(check.reasons.join(' '));
-      const operation: Operation = { id: uid(), agentId, symbol, side, simulated: true, paperBot: automatic, status: 'open', openedAt: Date.now(), ...openPaper(market, side, settings.notional, l), takeProfitPct: settings.takeProfitPct, stopLossPct: settings.stopLossPct, maxHoldMs: settings.maxMinutes * 60_000 };
+      const operation: Operation = { id: uid(), agentId, symbol, side, simulated: true, paperBot: automatic, status: 'open', openedAt: Date.now(), ...openPaper(market, side, settings.notional, l), ...(strategy ? { strategyId: strategy.id, strategyName: strategy.name } : {}), takeProfitPct: settings.takeProfitPct, stopLossPct: settings.stopLossPct, maxHoldMs: settings.maxMinutes * 60_000 };
       const next = [operation, ...current];
       operationsRef.current = next;
       setOperations(next);

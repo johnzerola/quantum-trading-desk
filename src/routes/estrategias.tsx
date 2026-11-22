@@ -1,0 +1,23 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { StrategyManager } from '@/components/StrategyManager';
+import { AiStrategyGenerator } from '@/components/AiStrategyGenerator';
+
+export const Route = createFileRoute('/estrategias')({
+  head: () => ({ meta: [
+    { title: 'Estratégias dos agentes — Trade Office' },
+    { name: 'description', content: 'Crie regras de entrada e saída sem IA ou gere parâmetros com IA para aplicar aos agentes em saldo virtual.' },
+    { property: 'og:title', content: 'Estratégias dos agentes — Trade Office' },
+    { property: 'og:description', content: 'Regras manuais e estratégias geradas com IA, sempre com risco e validação.' },
+    { property: 'og:type', content: 'website' },
+    { name: 'twitter:card', content: 'summary_large_image' },
+  ] }),
+  component: StrategiesPage,
+});
+
+function StrategiesPage() {
+  return <main className="mx-auto max-w-[1500px] space-y-6 p-4 pb-24 md:p-6">
+    <header><h1 className="text-2xl font-bold tracking-tight md:text-3xl">Estratégias</h1><p className="mt-1 max-w-3xl text-sm text-muted-foreground">Crie regras sem IA, gere uma proposta fundamentada ou aplique estratégias diferentes aos agentes. Toda execução é virtual e exige ação explícita.</p></header>
+    <AiStrategyGenerator />
+    <StrategyManager />
+  </main>;
+}
