@@ -42,6 +42,10 @@ export function useStrategyLibrary() {
     if (!strategies.some(item => item.id === strategyId)) return;
     setAssignments(previous => ({ ...previous, [agentId]: strategyId }));
   };
+  /** Used right after upsert (same tick), so it cannot rely on the stale strategies list. */
+  const assignMany = (agentIds: string[], strategyId: string) => {
+    setAssignments(previous => ({ ...previous, ...Object.fromEntries(agentIds.map(id => [id, strategyId])) }));
+  };
   const strategyFor = (agentId: string) => strategies.find(item => item.id === assignments[agentId]) ?? strategies.find(item => item.id === DEFAULT_STRATEGY.id) ?? strategies[0] ?? DEFAULT_STRATEGY;
-  return { strategies, assignments, hydrated, upsert, create, duplicate, remove, assign, strategyFor };
+  return { strategies, assignments, hydrated, upsert, create, duplicate, remove, assign, assignMany, strategyFor };
 }

@@ -54,3 +54,28 @@ create table if not exists context_entries (
   content text not null,
   updated_at timestamptz not null default now()
 );
+
+-- Estratégias nomeadas (manuais e IA) e vínculos por agente — espelha src/lib/strategy-migration.ts
+create table if not exists trading_strategies (
+  id text primary key,
+  user_id uuid,
+  name text not null check (char_length(name) between 2 and 60),
+  origin text not null check (origin in ('manual','ai')),
+  kind text not null check (kind in ('sma','rsi','breakout')),
+  side text not null check (side in ('LONG','SHORT')),
+  fast int not null, slow int not null,
+  rsi_period int not null, rsi_entry numeric not null, rsi_exit numeric not null,
+  breakout_entry int not null, breakout_exit int not null,
+  notional_usdt numeric not null check (notional_usdt > 0),
+  stop_loss_pct numeric not null check (stop_loss_pct between 0.05 and 10),
+  take_profit_pct numeric not null check (take_profit_pct between 0.05 and 20),
+  max_minutes int not null check (max_minutes between 1 and 1440),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table if not exists agent_strategy_assignments (
+  agent_id text primary key,
+  strategy_id text not null references trading_strategies(id) on delete cascade,
+  updated_at timestamptz not null default now()
+);
+-- Vincular uma estratégia nunca liga automação; ao ativar, adicione RLS por user_id.
