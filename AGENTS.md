@@ -30,7 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Application rules
-- Keep long-horizon simulations isolated in historical-simulation.ts: closed daily candles decide next-open fills, shared costs/risk apply, and simulated history never enters wallet operations; character accumulated P&L counts closed operations separately from current exposure.
+- Keep long-horizon simulations isolated in historical-simulation.ts (closed daily candles, next-open fills, shared costs/risk); simulated history never enters wallet operations.
 - Keep browser executors in use-paper-bot.ts/paper-bot.ts: fresh quotes, risk checks, no exchange orders; enabled agents persist across reloads and re-enter after CONTINUOUS_REENTRY_MS idle. The optional runner/ Docker service persists virtual-only 24/7 state and reuses pure trading/strategy rules.
 - Load the Three.js office lazily behind ClientOnly; keep room routing in the browser-safe agents module to avoid SSR WebGL work and duplicate movement rules.
 - Treat agent communications, task execution and operation results as external-backend data; label disconnected demonstrations and never manufacture live fills.
@@ -59,5 +59,4 @@ use the editor.
 - Keep room/furniture coordinates in office-layout.ts, shared by office-environment.ts and navigation, so visual remodelling cannot desynchronize obstacle paths and seats. Load the CC0 civilian character once through office-character.ts and clone its skeleton per agent; never attach combat props or animations.
 
 - Keep stable agent appearance profiles in agent-appearance.ts and clone only customized GLB materials per character, leaving shared source materials untouched; operation label state uses officeResult in office-state.ts to preserve net costs and unavailable-price handling.
-- evolveTeam (strategy-evolution.ts) and knowledge-rag.ts are shared by runner and browser so both learn alike; a missing signal or short candle history never parks an enabled agent (idle re-entry still applies).
-- Per-agent live scoreboard (wins/losses/ROI on closed notional) lives in agent-performance.ts, tested; /desempenho only renders it with the browser evolution log from use-paper-bot.
+- evolveTeam and knowledge-rag.ts are shared by runner and browser; no signal never parks an enabled agent. Live per-agent score: agent-performance.ts.
