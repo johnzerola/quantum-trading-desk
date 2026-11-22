@@ -17,6 +17,7 @@ const NAV = [
   { to: "/estrategias", label: "Estratégias", icon: SlidersHorizontal },
   { to: "/comparacao", label: "Comparar", icon: GitCompareArrows },
   { to: "/banco", label: "Banco", icon: Database },
+  { to: "/motor", label: "Motor", icon: Radio },
   { to: "/integracao", label: "Integração", icon: Plug },
 ] as const;
 

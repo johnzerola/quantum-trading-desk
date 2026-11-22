@@ -1,0 +1,1 @@
+- [2026-11-22 motor] Página /motor: saldo, curva e posições do motor (local ou VPS).

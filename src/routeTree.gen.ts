@@ -16,6 +16,7 @@ import { Route as ComparacaoRouteImport } from './routes/comparacao'
 import { Route as EstrategiasRouteImport } from './routes/estrategias'
 import { Route as IntegracaoRouteImport } from './routes/integracao'
 import { Route as MercadoRouteImport } from './routes/mercado'
+import { Route as MotorRouteImport } from './routes/motor'
 import { Route as NoticiasRouteImport } from './routes/noticias'
 import { Route as OperacoesRouteImport } from './routes/operacoes'
 import { Route as SimulacaoRouteImport } from './routes/simulacao'
@@ -55,6 +56,11 @@ const MercadoRoute = MercadoRouteImport.update({
   path: '/mercado',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MotorRoute = MotorRouteImport.update({
+  id: '/motor',
+  path: '/motor',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NoticiasRoute = NoticiasRouteImport.update({
   id: '/noticias',
   path: '/noticias',
@@ -79,6 +85,7 @@ export interface FileRoutesByFullPath {
   '/estrategias': typeof EstrategiasRoute
   '/integracao': typeof IntegracaoRoute
   '/mercado': typeof MercadoRoute
+  '/motor': typeof MotorRoute
   '/noticias': typeof NoticiasRoute
   '/operacoes': typeof OperacoesRoute
   '/simulacao': typeof SimulacaoRoute
@@ -91,6 +98,7 @@ export interface FileRoutesByTo {
   '/estrategias': typeof EstrategiasRoute
   '/integracao': typeof IntegracaoRoute
   '/mercado': typeof MercadoRoute
+  '/motor': typeof MotorRoute
   '/noticias': typeof NoticiasRoute
   '/operacoes': typeof OperacoesRoute
   '/simulacao': typeof SimulacaoRoute
@@ -104,6 +112,7 @@ export interface FileRoutesById {
   '/estrategias': typeof EstrategiasRoute
   '/integracao': typeof IntegracaoRoute
   '/mercado': typeof MercadoRoute
+  '/motor': typeof MotorRoute
   '/noticias': typeof NoticiasRoute
   '/operacoes': typeof OperacoesRoute
   '/simulacao': typeof SimulacaoRoute
@@ -118,6 +127,7 @@ export interface FileRouteTypes {
     | '/estrategias'
     | '/integracao'
     | '/mercado'
+    | '/motor'
     | '/noticias'
     | '/operacoes'
     | '/simulacao'
@@ -130,6 +140,7 @@ export interface FileRouteTypes {
     | '/estrategias'
     | '/integracao'
     | '/mercado'
+    | '/motor'
     | '/noticias'
     | '/operacoes'
     | '/simulacao'
@@ -142,6 +153,7 @@ export interface FileRouteTypes {
     | '/estrategias'
     | '/integracao'
     | '/mercado'
+    | '/motor'
     | '/noticias'
     | '/operacoes'
     | '/simulacao'
@@ -155,6 +167,7 @@ export interface RootRouteChildren {
   EstrategiasRoute: typeof EstrategiasRoute
   IntegracaoRoute: typeof IntegracaoRoute
   MercadoRoute: typeof MercadoRoute
+  MotorRoute: typeof MotorRoute
   NoticiasRoute: typeof NoticiasRoute
   OperacoesRoute: typeof OperacoesRoute
   SimulacaoRoute: typeof SimulacaoRoute
@@ -211,6 +224,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MercadoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/motor': {
+      id: '/motor'
+      path: '/motor'
+      fullPath: '/motor'
+      preLoaderRoute: typeof MotorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/noticias': {
       id: '/noticias'
       path: '/noticias'
@@ -243,6 +263,7 @@ const rootRouteChildren: RootRouteChildren = {
   EstrategiasRoute: EstrategiasRoute,
   IntegracaoRoute: IntegracaoRoute,
   MercadoRoute: MercadoRoute,
+  MotorRoute: MotorRoute,
   NoticiasRoute: NoticiasRoute,
   OperacoesRoute: OperacoesRoute,
   SimulacaoRoute: SimulacaoRoute,
