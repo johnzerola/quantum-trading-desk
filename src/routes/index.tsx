@@ -8,7 +8,7 @@ import { AgentDetail } from "@/components/AgentDetail";
 import { OfficeSummary } from "@/components/OfficeSummary";
 import { OperationsPanel } from "@/components/OperationsPanel";
 import { Button } from "@/components/ui/button";
-import { ArrowUpRight, MessagesSquare, Shuffle } from "lucide-react";
+import { ArrowUpRight, MessagesSquare, Shuffle, UsersRound } from "lucide-react";
 import { usePrefs } from "@/components/PrefsProvider";
 import { SYMBOLS, type Interval } from "@/lib/market";
 import { ResearchPanel } from "@/components/ResearchPanel";
@@ -30,7 +30,17 @@ export const Route = createFileRoute("/")({
 function Index() {
   const { symbol, setSymbol } = usePrefs();
   const [interval, setInterval_] = useState<Interval>('1m');
-  const { agents, events, connected } = useAgentsCtx();
+  const { agents, events, connected, operations, bot, hydrated } = useAgentsCtx();
+  const [starting, setStarting] = useState(false);
+  const [startMessage, setStartMessage] = useState("");
+  // "Operando" = agents with an open virtual position right now (not demo status).
+  const operatingIds = new Set(operations.filter(o => o.simulated && o.status === "open").map(o => o.agentId));
+  const startAll = async () => {
+    setStarting(true); setStartMessage("");
+    const r = await bot.enterAllNow(agents.map(a => a.id));
+    setStartMessage(`${r.opened} entrada(s) aberta(s) · ${r.alreadyOpen} já posicionada(s) · ${r.failed} aguardando preço, saldo ou risco. Tudo SIMULADO.`);
+    setStarting(false);
+  };
   const [view, setView] = useState<"all" | "conversations">("all");
   const [sel, setSel] = useState<string>("ceo");
   const agent = agents.find((a) => a.id === sel);
@@ -48,11 +58,13 @@ function Index() {
 
       <aside className="min-w-0 space-y-4">
         <div className="grid grid-cols-2 gap-2">
-          <Stat label="Operando" value={agents.filter(a=>a.status==='trading').length} cls="text-primary" />
+          <Stat label="Operando" value={operatingIds.size} cls="text-primary" />
           <Stat label="Agentes" value={agents.length} />
           <Stat label="Acertos" value={totalHits} cls="text-bull" />
           <Stat label="Erros" value={totalMiss} cls="text-bear" />
         </div>
+        <Button className="w-full rounded-xl" disabled={!hydrated || starting || operatingIds.size >= agents.length} onClick={() => void startAll()}><UsersRound />{starting ? "Abrindo posições…" : operatingIds.size >= agents.length ? `Todos os ${agents.length} operando (virtual)` : `Operar todos agora (${operatingIds.size}/${agents.length})`}</Button>
+        {startMessage && <p role="status" className="rounded-xl bg-secondary p-3 text-xs">{startMessage}</p>}
 
         <p className="text-xs text-muted-foreground">{connected==='live'?'AGENTES CONECTADOS':'AGENTES / MENSAGENS DE DEMONSTRAÇÃO'}</p>
         <OfficeSummary />
