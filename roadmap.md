@@ -1,4 +1,10 @@
 # Roadmap — rodada "sistema de trade completo (sem Cloud)"
+## Agentes, IA e validação histórica — 2026-11-22
+- [x] Entrada/saída virtual por agente com stop-loss, take-profit e automação explícita, sempre com preço real e risco obrigatório.
+- [x] Análise de cripto sob demanda via AI Gateway, com contexto de Mercado/Monte Carlo/notícias, sinais estruturados e sem execução automática da IA.
+- [x] Estratégias candidatas testadas antes de uso, pesquisa/RAG e skills documentadas sem promessas de rentabilidade.
+- [x] Conferir simulação de meses/anos com candles Binance reais, crescimento e impacto por operação.
+- [x] 155 testes, IA/laboratório/histórico no navegador, dois agentes independentes no celular, zero ordens reais e handoff.
 ## Histórico, meses/anos e resultados — 2026-11-22
 - [x] Simulação isolada com candles diários Binance reais até 5 anos, saldo composto, curva líquida e impacto de cada operação; decisões no fechamento executadas na abertura seguinte.
 - [x] Tela Operações com filtros de agente/estado/origem/ativo, entradas, saídas UTC, quantidade, custos e resultado; histórico em lotes de 25.

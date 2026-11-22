@@ -10,6 +10,7 @@ import { checkOrder, dailyPnl, openPaper, paperAccount, type RiskCheck } from "@
 import { useMarks } from "@/hooks/use-marks";
 import { fetchTickers } from "@/lib/market";
 import { BacktestPanel } from "./BacktestPanel";
+import { StrategyLabPanel } from "./StrategyLabPanel";
 import { Link } from "@tanstack/react-router";
 import { usePrefs } from "./PrefsProvider";
 
@@ -206,6 +207,7 @@ export function MonteCarloRunner() {
       </div>
     </div>
     <BacktestPanel symbol={symbol} interval={interval} />
+    <StrategyLabPanel symbol={symbol} interval={interval} />
     </div>
   );
 }

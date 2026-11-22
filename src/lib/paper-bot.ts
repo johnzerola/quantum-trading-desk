@@ -18,7 +18,8 @@ export function botSignal(candles: Candle[], now: number): 'LONG' | 'SHORT' | nu
   return gap > 0.1 ? 'LONG' : gap < -0.1 ? 'SHORT' : null;
 }
 export function botExit(op: Operation, price: number, now: number): string | null {
-  if (!op.simulated || !op.paperBot || op.status !== 'open' || !(price > 0) || !Number.isFinite(price)) return null;
+  const managed = op.paperBot || op.stopLossPct !== undefined || op.takeProfitPct !== undefined || op.maxHoldMs !== undefined;
+  if (!op.simulated || !managed || op.status !== 'open' || !(price > 0) || !Number.isFinite(price)) return null;
   const pnl = netPnlOf(op, price);
   if (pnl === null) return null;
   const pct = pnl / (op.entry * op.quantity) * 100;

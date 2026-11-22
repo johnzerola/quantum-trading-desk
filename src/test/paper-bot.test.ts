@@ -10,6 +10,15 @@ describe('virtual executor', () => {
   it('stops a 0.5% net loss', () => expect(botExit(position(), 99.5, now)).toBe('Stop de perda'));
   it('closes after 5 minutes', () => expect(botExit(position(), 100, now + 300_000)).toBe('Tempo máximo'));
   it('never closes a real position', () => expect(botExit(position({ simulated: false }), 90, now)).toBeNull());
+  it('honours stop and target on a manual agent position with automation paused', () => {
+    expect(botExit(position({ paperBot: false }), 99.5, now)).toBe('Stop de perda');
+    expect(botExit(position({ paperBot: false }), 101, now)).toBe('Meta de ganho');
+  });
+  it('does not apply default exits to unrelated manual operations', () => {
+    const manual = position({ paperBot: false });
+    delete manual.stopLossPct; delete manual.takeProfitPct; delete manual.maxHoldMs;
+    expect(botExit(manual, 80, now)).toBeNull();
+  });
   it('SHORT gains when price falls', () => expect(botExit(position({ side: 'SHORT' }), 99, now)).toBe('Meta de ganho'));
   it('invalid prices do not close', () => expect(botExit(position(), NaN, now)).toBeNull());
   it('rejects nonfinite settings', () => expect(validBot({ ...DEFAULT_BOT, notional: Infinity })).toBe(false));

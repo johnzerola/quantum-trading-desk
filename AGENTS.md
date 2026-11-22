@@ -31,7 +31,7 @@ use the editor.
 
 ## Application rules
 - Keep long-horizon simulations isolated in historical-simulation.ts: closed daily candles decide next-open fills, shared costs/risk apply, and simulated history never enters wallet operations; character accumulated P&L counts closed operations separately from current exposure.
-- Keep the optional virtual executor in use-paper-bot.ts and pure signal/exit rules in paper-bot.ts; batch shared price notifications, never send exchange orders, recheck risk after fresh quotes, and never auto-resume on reload because execution only exists while the browser is open.
+- Keep optional per-agent virtual executors in use-paper-bot.ts and pure signal/exit rules in paper-bot.ts; batch shared price notifications, never send exchange orders, recheck risk after fresh quotes, and never auto-resume on reload because execution only exists while the browser is open.
 - Load the Three.js office lazily behind ClientOnly; keep room routing in the browser-safe agents module to avoid SSR WebGL work and duplicate movement rules.
 - Treat agent communications, task execution and operation results as external-backend data; label disconnected demonstrations and never manufacture live fills.
 - Render P&L from entry, exit/market price, quantity and side; X search links are external discovery, not an ingested X feed.
@@ -43,7 +43,7 @@ use the editor.
 - Keep office rendering low-power: share geometry/materials, cap pixel density and frame cadence, suspend hidden/offscreen rendering, and batch label layout separately from animation to reduce browser/GPU load.
 - Keep render quality presets in src/lib/performance.ts and agent autonomy decisions in src/lib/autonomy.ts (pure, tested); the scene only reads them, and remounts on quality change because antialias cannot change live.
 - User display preferences (quality, autonomy, hidden values) live in PrefsProvider, read from localStorage only in useEffect to avoid hydration mismatches.
-- The office summary is a createServerFn calling the AI Gateway SDK with descriptive-only instructions; it never recommends or executes trades and labels its source as backend or demo.
+- AI Gateway calls are on-demand createServerFn: the office summary is descriptive only; crypto analysis returns schema-validated paper signals from supplied candles/MC/holdout/news and never executes trades or enables automation.
 - Mount the 3D office and charts only when near the viewport (useInViewOnce) to cut initial load; charts flag prices older than 15s as stale.
 - Reddit is read via one combined keyless RSS request gated by src/lib/backoff.ts (min interval + exponential backoff honouring reset hints); never call per-subreddit in parallel.
 - Trading rules (P&L, scoreboard, risk gate, paper account) live in src/lib/trading.ts and backtests in src/lib/backtest.ts, pure and tested; every order passes checkOrder before paper fill or backend submit.
@@ -52,7 +52,7 @@ use the editor.
 - News sentiment/agent attribution is keyword/rule based in src/lib/sentiment.ts and must stay labeled descriptive.
 - Live prices for tape/wallet come from the single shared stream in src/lib/live-prices.ts; don't open extra per-component tickers or poll REST for marks.
 - Share the tracked analysis asset through PrefsProvider across office, market and simulation; include it in explicit research tasks, never overwrite received operation assets.
-- Monte Carlo uses mean log-return without a second variance correction and supports IID historical-return bootstrap; keep the path count in montecarlo.ts and research references in research-catalog.ts, separate from connected engines and measured agent results.
+- Monte Carlo uses mean log-return without a second variance correction and supports IID historical-return bootstrap; keep paths in montecarlo.ts, train/holdout candidate research in strategy-lab.ts, and references separate from connected engines and measured results.
 - AI coding agents (Codex, Claude Code, Hermes) read docs/ai/ for context and log each finished task as a docs/ai/handoffs/*.md entry, which Integração renders; style comes only from docs/DESIGN-SYSTEM.md tokens.
 
 - Keep room/furniture coordinates in office-layout.ts, shared by office-environment.ts and navigation, so visual remodelling cannot desynchronize obstacle paths and seats. Load the CC0 civilian character once through office-character.ts and clone its skeleton per agent; never attach combat props or animations.

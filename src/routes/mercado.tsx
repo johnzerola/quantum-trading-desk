@@ -3,6 +3,7 @@ import { useState } from "react";
 import { CryptoChart } from "@/components/CryptoChart";
 import { SYMBOLS, type Interval } from "@/lib/market";
 import { usePrefs } from "@/components/PrefsProvider";
+import { CryptoAnalysisPanel } from "@/components/CryptoAnalysisPanel";
 
 export const Route = createFileRoute("/mercado")({
   head: () => ({
@@ -31,6 +32,7 @@ function Mercado() {
         </div>
       </header>
       <div className="panel overflow-hidden p-3"><CryptoChart symbol={symbol} interval={interval} height={520} /></div>
+      <CryptoAnalysisPanel symbol={symbol} interval={interval} />
       <h2 className="text-sm font-semibold text-muted-foreground">Outros ativos · 1h</h2>
       <div className="grid gap-4 md:grid-cols-3">
         {SYMBOLS.filter((s) => s !== symbol).slice(0, 3).map((s) => (

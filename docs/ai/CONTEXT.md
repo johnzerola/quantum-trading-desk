@@ -1,12 +1,13 @@
 # Mapa do código (leia só a seção da sua tarefa)
 
 ## Telas (`src/routes/`)
-- `index.tsx` Escritório 3D + eventos + resumo IA · `mercado.tsx` gráficos · `noticias.tsx` notícias/comunidade
-- `simulacao.tsx` Monte Carlo + ordem simulada + backtest · `carteira.tsx` saldo virtual, placar, risco · `integracao.tsx` backend, APIs, handoffs
+- `index.tsx` Escritório 3D + eventos + resumo IA + controles virtuais por agente · `mercado.tsx` gráficos + análise IA sob demanda · `noticias.tsx` notícias/comunidade
+- `simulacao.tsx` Monte Carlo + ordem simulada + backtest + laboratório de estratégias · `carteira.tsx` saldo virtual, placar, risco · `operacoes.tsx` histórico e simulação real de meses/anos · `integracao.tsx` backend, APIs, handoffs
 
 ## Regras puras e testadas (`src/lib/`, testes em `src/test/`)
 - `trading.ts` P&L, placar, `checkOrder` (risco obrigatório), conta simulada
-- `backtest.ts` estratégias: médias, RSI, rompimento · `sentiment.ts` sentimento de manchetes
+- `backtest.ts` estratégias: médias, RSI, rompimento · `strategy-lab.ts` grade com treino/holdout · `analysis.ts` contexto RAG e schema de sinais
+- `analysis.functions.ts` AI Gateway sob demanda · `historical-simulation.ts` meses/anos com Binance real · `sentiment.ts` sentimento de manchetes
 - `autonomy.ts` decisões dos agentes · `office-state.ts` assentos/resumos · `performance.ts` qualidade gráfica
 - `backoff.ts` limite de chamadas · `social-cache.ts` cache de fontes · `coins.ts` tags de moedas
 
