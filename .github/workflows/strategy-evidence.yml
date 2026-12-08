@@ -1,0 +1,32 @@
+name: Read-only strategy evidence
+on:
+  pull_request:
+    paths:
+      - 'runner/strategy_evidence.py'
+      - 'runner/test_strategy_evidence.py'
+      - '.github/workflows/strategy-evidence.yml'
+      - 'src/lib/runtime-coverage.ts'
+      - 'runner/runtime-coverage.test.ts'
+  push:
+    paths:
+      - 'runner/strategy_evidence.py'
+      - 'runner/test_strategy_evidence.py'
+      - '.github/workflows/strategy-evidence.yml'
+      - 'src/lib/runtime-coverage.ts'
+      - 'runner/runtime-coverage.test.ts'
+permissions:
+  contents: read
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m unittest discover -s runner -p test_strategy_evidence.py -v
+      - uses: oven-sh/setup-bun@v2
+      - run: bun test runner/runtime-coverage.test.ts
