@@ -30,6 +30,7 @@ import { robustnessReport } from '../src/lib/robustness-engine';
 import { technicalEntryGate } from '../src/lib/technical-gate';
 import {newForward,withRangePilots,rotatePilots,pilotStrategies,pilotSignal,resumePaper,pilotBudgetAllows,type ForwardState} from '../src/lib/continuous-demo';
 import {runtimeCoverage} from '../src/lib/runtime-coverage';
+import {operatorRoster} from '../src/lib/operator-profiles';
 import {newQuantlabDemo,selectQuantlab,scheduleQuantlab,quantlabDecision,quantlabExit,QUANTLAB_CANDIDATES,type QuantlabDemo} from '../src/lib/quantlab-demo';
 installFileFeed();
 
@@ -328,6 +329,13 @@ Bun.serve({
       return json({ error: 'Read-only deployment; authenticated control gateway not configured.' }, 403);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     const url = new URL(request.url);
+    if(request.method==='GET'&&url.pathname==='/operators'){
+     const selected=[...state.forward.slots.map(s=>s.agentId),...(state.quantlabDemo.enabled?state.quantlabDemo.selected:[])];
+     const active=state.automation?council(state.operations,selected,state.team,Date.now()).active:[];
+     return json({mode:'PAPER_ONLY',totalSeats:15,maxSimultaneous:5,automation:state.automation,operators:operatorRoster(state.forward,active,state.team.retired,entryChecks,state.operations),
+      sharedResearch:[{name:'Monte Carlo / bootstrap',status:'IMPLEMENTED_DIAGNOSTIC',paths:10000,executionAuthority:false},{name:'Pesquisa quântica',status:'NOT_CONNECTED_EXPERIMENTAL_PROPOSAL',executionAuthority:false}],
+      qualification:'Fixed-rule experimental demo; no strategy is certified best or profitable. Slots are strategy workers, not independently trained LLMs.'});
+    }
     if(request.method==='GET'&&url.pathname==='/learning'){
      let research:unknown=null;try{research=await Bun.file(join(FEED_DIR,'paper-learning.json')).json()}catch{}
      return json({mode:'PAPER_ONLY',state:state.learning,research,limits:{maxOperators:5,notionalUsd:20,noLiveOrders:true},scope:'Bounded optimization of three pilot roles; original QuantLab experiments remain separate. No LLM training.'});

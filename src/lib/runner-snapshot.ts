@@ -1,6 +1,7 @@
 import type {Agent,AgentEvent,Operation} from './agents';
 import type {RiskLimits} from './trading';
 import {netPnlOf} from './trading';
+import {operatorName} from './operator-profiles';
 export type RunnerAccount={start:number;equity:number;cash:number;realized:number;realizedGross:number;unrealized:number;reserved:number;fees:number;recoveryAdjustmentUsd:number};
 export type RunnerSnapshot={schemaVersion:1;mode:'PAPER_ONLY';at:number;cycleAt:number|null;automation:boolean;environment:string;operations:Operation[];agents:Agent[];events:AgentEvent[];account:RunnerAccount;limits:RiskLimits;marks:Record<string,number>;activeIds:string[];retiredIds:string[];recordedOperations:number;missingDetailedOperations:number;lastError:string|null};
 export function validateRunnerSnapshot(raw:unknown,now=Date.now()):RunnerSnapshot{
@@ -19,7 +20,7 @@ export function runnerRoster(ids:string[],operations:Operation[],activeIds:strin
  return [...new Set(ids)].map((id,i)=>{
   const old=known.find(a=>a.id===id)??(id==='technical-execution-check'?{name:'Inspetor · teste técnico',emoji:'🧪',pos:{x:65,y:85}}:undefined);const quant=id.startsWith('quantlab-');const rest=id.split('-');const symbol=rest[1];const family=rest.slice(2).join('-');const closed=operations.filter(o=>o.agentId===id&&o.status==='closed');
   const open=operations.some(o=>o.agentId===id&&o.status==='open'),retired=retiredIds.includes(id),active=activeIds.includes(id);
-  return {id,name:quant?`${names[family]??family} · ${symbol.replace('USDT','')}`:old?.name??id.replace('pilot-v2-','Piloto ').replace(/-g(\d+)$/,' · geração $1'),role:retired?'Retirado por perdas':active?'Operador demo selecionado':'Reserva de estratégias',emoji:quant?'📊':old?.emoji??'🤖',
+  return {id,name:operatorName(id)??(quant?`${names[family]??family} · ${symbol.replace('USDT','')}`:old?.name??id.replace('pilot-v2-','Piloto ').replace(/-g(\d+)$/,' · geração $1')),role:retired?'Retirado por perdas':active?'Operador demo selecionado':'Reserva de estratégias',emoji:quant?'📊':old?.emoji??'🤖',
    status:open?'trading':active?'analyzing':'idle',task:id==='technical-execution-check'?'Teste técnico de execução; não é sinal, treinamento nem resultado de estratégia.':open?'Posição fictícia aberta; gerenciada pelo servidor.':retired?'Retirado; histórico preservado.':checks[id]?.reason??(active?'Aguardando sinal e risco.':'Na reserva; sem posição.'),hits:id==='technical-execution-check'?0:closed.filter(o=>(netPnlOf(o)??0)>0).length,misses:id==='technical-execution-check'?0:closed.filter(o=>(netPnlOf(o)??0)<0).length,
    pos:old?.pos??{x:active?75:65+(i%5)*5,y:active?25:85+(i%3)*4}};
  });
