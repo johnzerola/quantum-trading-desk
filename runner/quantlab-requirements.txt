@@ -1,0 +1,5 @@
+# Optional additions installed into work/engine-libs, not the legacy venv.
+hmmlearn==0.3.3
+statsmodels==0.14.6
+patsy==1.0.3
+# Main bridge reuses existing numpy/pandas/scipy/pyyaml/requests and stdlib SQLite/HTTP.

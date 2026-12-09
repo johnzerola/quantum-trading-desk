@@ -1,0 +1,7 @@
+# Installed in work/engine-libs; legacy venv supplies numpy, pandas, scipy and freqtrade.
+# Exact versions verified in this local session, not a portable lockfile.
+optuna==5.1.0
+river==0.27.0
+backtesting==0.6.6
+vectorbt==1.2.1
+nautilus_trader==1.231.0

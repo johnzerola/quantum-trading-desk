@@ -55,6 +55,8 @@ export interface AgentEvent {
 }
 
 export interface Operation {
+  entryEvidence?:{signalAt:number;barCloseAt:number;timeframe:string;reference:number;features:Record<string,unknown>;protectiveTargetOverlay:boolean};
+  executionOwner?: 'browser' | 'backend';
   id: string;
   symbol: string;
   side: "LONG" | "SHORT";

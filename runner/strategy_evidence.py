@@ -105,19 +105,21 @@ def build_report(snapshot, continuity, health, records, now, paths=10000):
         raise ValueError('Duplicate operation IDs')
     groups = collections.defaultdict(list)
     for o in ops:
-        if o.get('status') == 'closed':
+        if o.get('status') == 'closed' and o.get('strategyId') != 'technical-round-trip-v1':
             if not isinstance(o.get('closedAt'), (int, float)) or not math.isfinite(o['closedAt']):
                 raise ValueError('Missing close time')
             groups[(o['agentId'], o.get('strategyId', 'unattributed'))].append(o)
     stats = [{'agentId': a, 'strategyId': s, **sample_stats(v, paths)} for (a, s), v in sorted(groups.items())]
     last_entry = max((o['openedAt'] for o in ops), default=None)
     last_exit = max((o['closedAt'] for o in ops if o.get('status') == 'closed'), default=None)
+    strategy_ops = [o for o in ops if o.get('strategyId') != 'technical-round-trip-v1']
+    last_strategy_entry = max((o['openedAt'] for o in strategy_ops), default=None)
     cycle_age = (now-health['lastRunAt'])/1000 if health.get('lastRunAt') else None
     account = snapshot['account']
     known_net = sum(net_pnl(o) for o in ops if o.get('status') == 'closed')
     adjustment = account.get('recoveryAdjustmentUsd', 0)
     reconciliation = known_net + adjustment - account['realized']
-    idle = last_entry is not None and now-last_entry > 86400000
+    idle = last_strategy_entry is None or now-last_strategy_entry > 86400000
     return {'schemaVersion': 1, 'at': now, 'mode': 'PAPER_ONLY', 'readOnly': True,
             'account': account, 'recordedOperations': snapshot.get('recordedOperations'),
             'missingDetailedOperations': snapshot.get('missingDetailedOperations'),
@@ -126,10 +128,14 @@ def build_report(snapshot, continuity, health, records, now, paths=10000):
             'cycleAgeSeconds': cycle_age, 'freshCycle': cycle_age is not None and 0 <= cycle_age <= 120,
             'coverage': journal_coverage(records, now),
             'activity': {'lastEntry': last_entry, 'lastExit': last_exit,
-                         'noEntryOver24h': idle, 'openPositions': sum(o['status']=='open' for o in ops),
+                         'noEntryOver24h': last_entry is None or now-last_entry > 86400000,
+                         'lastStrategyEntry': last_strategy_entry, 'noStrategyEntryOver24h': idle,
+                         'strategyEntries24h': sum(o['openedAt'] >= now-86400000 for o in strategy_ops),
+                         'openPositions': sum(o['status']=='open' for o in ops),
                          'entries24h': sum(o['openedAt'] >= now-86400000 for o in ops),
                          'exits24h': sum(o.get('closedAt', 0) >= now-86400000 for o in ops)},
             'activeAgents': continuity.get('active', []), 'entryChecks': continuity.get('entryChecks', {}),
+            'technicalTestsExcludedFromStrategyStats': sum(o.get('strategyId') == 'technical-round-trip-v1' for o in ops),
             'rotationReview': rotation_review(ops, continuity.get('active', [])),
             'strategies': stats, 'drawdown': {'observedMaximumPct': None, 'reason': 'Requires marked equity time series; cannot infer from current loss.'},
             'recommendations': ['Review blocked signals and feed history; never force entries merely to increase activity.'] if idle else [],

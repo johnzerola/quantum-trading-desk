@@ -1,0 +1,12 @@
+# Portable QuantLab/market-data service. Heavy optional engines and LLM are separate.
+numpy==2.2.6
+pandas==2.3.3
+scipy==1.16.3
+scikit-learn==1.7.2
+PyYAML==6.0.3
+requests==2.32.5
+truststore==0.10.4
+hmmlearn==0.3.3
+statsmodels==0.14.6
+patsy==1.0.3
+psutil==7.1.3
