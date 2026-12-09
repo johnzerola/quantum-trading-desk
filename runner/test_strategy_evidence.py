@@ -45,5 +45,13 @@ class EvidenceTests(unittest.TestCase):
     def test_rotation_enforces_five_unique_seats(self):
         with self.assertRaises(ValueError):rotation_review([],list('abcdef'))
         with self.assertRaises(ValueError):rotation_review([],['a','a'])
+    def test_technical_round_trip_not_counted_as_strategy_evidence(self):
+        o=op();o['strategyId']='technical-round-trip-v1'
+        s=dict(mode='PAPER_ONLY',operations=[o],account=dict(realized=1.8))
+        r=build_report(s,{},dict(lastRunAt=1000,startedAt=0),[],1000,100)
+        self.assertTrue(r['reconciles']);self.assertEqual(r['strategies'],[])
+        self.assertEqual(r['technicalTestsExcludedFromStrategyStats'],1)
+        self.assertEqual(r['activity']['strategyEntries24h'],0)
+        self.assertTrue(r['activity']['noStrategyEntryOver24h'])
 
 if __name__ == '__main__':unittest.main()

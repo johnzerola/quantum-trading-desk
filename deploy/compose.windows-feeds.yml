@@ -1,0 +1,8 @@
+# Optional local-only fallback when Windows trusts the HTTPS interceptor but Linux does not.
+# Keeps TLS verification enabled; all source files are public snapshots mounted read-only.
+services:
+  research:
+    environment:
+      WINDOWS_PUBLIC_FEED_DIR: /windows-feed
+    volumes:
+      - ../work/public-feed:/windows-feed:ro

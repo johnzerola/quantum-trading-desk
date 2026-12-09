@@ -1,0 +1,36 @@
+services:
+  paper-runner:
+    build:
+      context: ..
+      dockerfile: runner/Dockerfile.local
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: [/tmp:size=64m]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 1g
+    cpus: 1.0
+    environment:
+      DATA_FILE: /data/paper-state.json
+      PORT: "8787"
+      RUNNER_HOST: "0.0.0.0"
+      RUNNER_READ_ONLY: "false"
+      RESUME_AUTHORIZED_PAPER: "true"
+      CORS_ORIGIN: http://127.0.0.1:8787
+      PUBLIC_FEED_DIR: /public-feed
+    ports: ["127.0.0.1:8787:8787"]
+    volumes:
+      - local-paper-data:/data
+      - ../work/public-feed:/public-feed:ro
+    healthcheck:
+      test: [CMD, bun, -e, "const r=await fetch('http://localhost:8787/health');if(!r.ok)process.exit(1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
+volumes:
+  local-paper-data:

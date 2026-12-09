@@ -1,0 +1,25 @@
+# Optional compiled front-end. Core/research keep their existing volumes and configuration.
+services:
+  office:
+    build:
+      context: ..
+      dockerfile: runner/Dockerfile.frontend
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: [/tmp:size=128m]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 64
+    ports: ["127.0.0.1:18090:8090"]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8090/frontend-health',{signal:AbortSignal.timeout(4500)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}

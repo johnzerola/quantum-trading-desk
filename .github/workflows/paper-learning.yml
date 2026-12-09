@@ -1,0 +1,25 @@
+name: Paper learning and recovery
+on:
+  push:
+    paths: ['runner/**', 'src/lib/paper-learning.ts', 'src/lib/continuous-demo.ts', 'deploy/**', '.github/workflows/paper-learning.yml']
+  pull_request:
+    paths: ['runner/**', 'src/lib/paper-learning.ts', 'src/lib/continuous-demo.ts', 'deploy/**', '.github/workflows/paper-learning.yml']
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: bun install --ignore-scripts
+      - run: bun test runner/paper-learning.test.ts runner/durable-audit.test.ts runner/durable-store.test.ts runner/quote-marks.test.ts runner/continuous-demo.test.ts
+      - run: python -m unittest discover -s runner -p test_strategy_evidence.py -v
+      - run: bun build runner/paper-server.ts runner/paper-learner.ts --target bun --outdir /tmp/paper-compiled
+      - run: python -m py_compile runner/learning-history.py runner/archive-backup.py

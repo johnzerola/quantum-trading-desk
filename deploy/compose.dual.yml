@@ -1,0 +1,70 @@
+# Separate deployment. Never mount the active native SQLite as a second writer.
+# First seed an explicit new demo or import a verified SQLite backup; see DUAL-BACKEND.md.
+name: quantum-dual
+services:
+  core:
+    build:
+      context: ..
+      dockerfile: runner/Dockerfile.local
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp:size=64m]
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 128
+    environment:
+      DATA_FILE: /data/paper-state.json
+      PUBLIC_FEED_DIR: /public-feed
+      PORT: "8787"
+      RUNNER_HOST: 0.0.0.0
+      DEPLOYMENT_MODE: DOCKER_DUAL
+      RUNNER_READ_ONLY: "${DEMO_READ_ONLY:-true}"
+      RESUME_AUTHORIZED_PAPER: "${DEMO_RESUME:-false}"
+      CORS_ORIGIN: "http://127.0.0.1:${DEMO_PORT:-18787}"
+      QUANTLAB_API_URL: http://research:8788
+    ports: ["127.0.0.1:${DEMO_PORT:-18787}:8787"]
+    volumes:
+      - paper-data:/data
+      - public-feed:/public-feed:ro
+    healthcheck:
+      test: [CMD, bun, -e, "const r=await fetch('http://localhost:8787/readiness');if(!r.ok)process.exit(1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 180s
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
+  research:
+    build:
+      context: ..
+      dockerfile: runner/Dockerfile.research
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp:size=128m]
+    mem_limit: 2g
+    cpus: 1.5
+    pids_limit: 128
+    volumes:
+      - public-feed:/public-feed
+      - research-data:/research-data
+      - paper-data:/wallet:ro
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request,json; r=json.load(urllib.request.urlopen('http://localhost:8788/health',timeout=3)); assert r['ok']"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 180s
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
+volumes:
+  paper-data:
+  research-data:
+  public-feed:
