@@ -27,4 +27,6 @@ try{
  }
  & 'C:/Users/DINO/AppData/Local/Programs/Python/Python313/python.exe' (Join-Path $root 'runner/archive-backup.py') >> $log 2>&1
  if($LASTEXITCODE -ne 0){throw 'Backup verification failed.'}
+ & 'C:/Users/DINO/AppData/Local/Programs/Python/Python313/python.exe' (Join-Path $root 'runner/research_pack.py') >> $log 2>&1
+ if($LASTEXITCODE -ne 0){throw 'Frozen-input/diagnostic research pack failed; execution limits unchanged.'}
 }finally{if($lock){$lock.Dispose()}}
