@@ -1,3 +1,4 @@
+import {DEMO_ENTRY_USD} from './demo-entry-size';
 /** Explicitly authorized forward experiment; not promotion of a validated strategy. */
 import type {Candle} from './market';
 import {DEFAULT_STRATEGY,type TradingStrategy} from './strategies';
@@ -20,7 +21,7 @@ export function pilotStrategies(forward:ForwardState):TradingStrategy[]{
  return forward.slots.map(s=>({...DEFAULT_STRATEGY,id:s.agentId,name:`Demo experimental ${s.role} v${s.generation}`,
   side:s.role.endsWith('short')?'SHORT':'LONG',kind:s.role==='breakout'?'breakout':'sma',
   fast:[12,20,30][(s.generation-1)%3],slow:[48,60,90][(s.generation-1)%3],breakoutEntry:20,breakoutExit:10,
-  notional:20,stopLossPct:1,takeProfitPct:2,maxMinutes:120}));
+  notional:DEMO_ENTRY_USD,stopLossPct:1,takeProfitPct:2,maxMinutes:120}));
 }
 /** Uses closed 1m candles and a steady trend rather than forcing a new crossover each restart. */
 export function pilotSignal(rows:Candle[],strategy:TradingStrategy,lastActivity:number,now=Date.now(),feePct=.1,slippagePct=.05){

@@ -39,7 +39,7 @@ test('replay accounts adverse stop in entry candle without using future 4h conte
  rows[500].low=100;
  const context={at:now+500*60000-14400000,close:110,ema20:109,ema50:108,ema200:100,adx:30,atrPct:1,volumeRatio:1,rsi:50};
  const result=replayPilot(rows,[context],learningCandidates('trend-long').find(s=>s.takeProfitPct===2)!,500,501);
- expect(result.trades).toHaveLength(1);expect(result.net).toBeCloseTo(-.2,10);
+ expect(result.trades).toHaveLength(1);expect(result.net).toBeCloseTo(-.05,10);
 });
 
 test('legacy replay models cannot be promoted',()=>{expect(validLearned({...model(),replayVersion:'legacy'},now)).toBe(false)});

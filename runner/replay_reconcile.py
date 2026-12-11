@@ -30,7 +30,9 @@ def independent_plan(frame,side,stop_atr,target_atr,start,end,mult=1,max_bars=30
             sl=100*stop_atr[i-1]*volatility[i-1]/frame.close.iloc[i-1];tp=100*target_atr[i-1]*volatility[i-1]/frame.close.iloc[i-1]
             if not math.isfinite(tp):tp=max(.9,min(20,2*sl))
             if not .15<=sl<=10 or not .9<=tp<=20 or (original_risk and (sl>5 or tp>15)):continue
-            s=int(side[i-1]);entry=o*(1+s*.0005*mult);notional=min(20,.2/((sl+.3)/100));q=notional/entry
+            s=int(side[i-1]);entry=o*(1+s*.0005*mult);notional=min(5,.2/((sl+.3)/100))
+            if notional<5:continue
+            q=notional/entry
             # Solve net P&L equation directly, without importing the primary level function.
             fee=.001*mult;slip=.0005*mult
             def barrier(r):return (s*entry+entry*fee+r*entry)/(s-fee)/(1-s*slip)
@@ -80,10 +82,10 @@ def main():
             sigbytes=signal.to_json(date_format='iso').encode();(folder/(symbol+'-'+family+'.signals.json')).write_bytes(sigbytes)
             for mult in [1,2,3]:
                 result=reconcile(frame,signal.side.to_numpy(),signal.stop_atr.to_numpy(),signal.tp_atr.to_numpy(),start,len(frame),mult)
-                entry=float(frame.open.iloc[start])*(1+.0005*mult);qty=20/entry;exit=float(frame.close.iloc[-1])*(1-.0005*mult)
-                buy_hold=(exit-entry)*qty-20*.001*mult-exit*qty*.001*mult
+                entry=float(frame.open.iloc[start])*(1+.0005*mult);qty=5/entry;exit=float(frame.close.iloc[-1])*(1-.0005*mult)
+                buy_hold=(exit-entry)*qty-5*.001*mult-exit*qty*.001*mult
                 results.append({'symbol':symbol,'family':family,'costMultiplier':mult,'signalSha256':hashlib.sha256(sigbytes).hexdigest(),
-                                'buyHoldNetUsd':buy_hold,'cashNetUsd':0,'benchmarkNotionalUsd':20,'trainOnlyContext':context,**result})
+                                'buyHoldNetUsd':buy_hold,'cashNetUsd':0,'benchmarkNotionalUsd':5,'trainOnlyContext':context,**result})
     report={'mode':'INDEPENDENT_REPLAY_RECONCILIATION','at':int(time.time()*1000),'snapshots':snapshots,'results':results,'passed':all(r['status']=='MATCH' for r in results),'liveOrders':False,'promotionAllowed':False,'scope':'Research OHLC path only; production context gates are separate and unchanged.'}
     body=json.dumps(report,indent=2);(folder/'report.json').write_text(body,encoding='utf-8')
     target=ROOT/'work/public-feed/replay-reconciliation.json';tmp=target.with_suffix('.tmp');tmp.write_text(body,encoding='utf-8');tmp.replace(target)

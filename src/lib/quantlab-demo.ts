@@ -1,3 +1,4 @@
+import {demoEntryNotional} from './demo-entry-size';
 import {DEFAULT_STRATEGY} from './strategies';
 import {swingRisk,diverseCandidates} from './swing-risk';
 export const QUANTLAB_CANDIDATES=['bollinger_meanrev','vwap_reversion','donchian_trend','ema_pullback','momentum_volume','orb_day'].flatMap(name=>['BTCUSDT','ETHUSDT'].map(symbol=>`quantlab-${symbol}-${name}`));
@@ -34,7 +35,9 @@ export function quantlabDecision(raw:any,id:string,market:number,lastActivity:nu
  const version=typeof s.challengerVersion==='string'&&/^[a-f0-9]{64}$/.test(s.challengerVersion)?s.challengerVersion:null;
  const challengerRisk=version?swingRisk(s.stopPct,s.targetPct):null;
  if(version&&!challengerRisk)return fail('Risco da candidata qualificada incompatível com orçamento.');
+ const proposedNotional=demoEntryNotional(challengerRisk?.notional??adapted?.notional??20);
+ if(!proposedNotional)return fail('Risco exige entrada inferior ao mínimo demo de US$5; entrada recusada.');
  return {entry:true,reason:version?'Candidata QuantLab qualificada em janela nova; ainda sujeita a risco.':'Sinal original QuantLab com proteção nativa; experimento fictício, sem vantagem comprovada.',symbol:s.symbol,evidence:{signalAt:raw.at,barCloseAt:s.barCloseAt,timeframe:s.timeframe,reference:s.reference,features:{...s.features,...(version?{challengerVersion:version}:{})},protectiveTargetOverlay:s.protectiveTargetOverlay===true},regime:s.regime==='range'?'range' as const:'trend' as const,
-  strategy:{...DEFAULT_STRATEGY,id:version?id+'@'+version.slice(0,12):id,name:`QuantLab ${s.strategy} · ${s.symbol}${version?' · validada':''}`,side:s.side===1?'LONG' as const:'SHORT' as const,notional:challengerRisk?.notional??adapted?.notional??20,
+  strategy:{...DEFAULT_STRATEGY,id:version?id+'@'+version.slice(0,12):id,name:`QuantLab ${s.strategy} · ${s.symbol}${version?' · validada':''}`,side:s.side===1?'LONG' as const:'SHORT' as const,notional:proposedNotional,
    stopLossPct:s.stopPct,takeProfitPct:s.targetPct,maxMinutes:s.timeframe==='15m'?180:1440}};
 }

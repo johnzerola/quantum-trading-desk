@@ -9,7 +9,7 @@ test('two slots rotate to unretired reserve without resetting losses or duplicat
 });
 test('fresh QuantLab signal converts to bounded demo strategy; no historical replay',()=>{
  const d=quantlabDecision(valid(),id,100,0,now);expect(d.entry).toBe(true);
- if(d.entry&&'strategy'in d){expect(d.strategy.notional).toBe(20);expect(d.strategy.side).toBe('LONG');expect(d.symbol).toBe('BTCUSDT')}
+ if(d.entry&&'strategy'in d){expect(d.strategy.notional).toBe(5);expect(d.strategy.side).toBe('LONG');expect(d.symbol).toBe('BTCUSDT')}
  expect(quantlabDecision(valid(),id,100,now,now).entry).toBe(false);
  expect(quantlabDecision(valid(),id,100,0,now+180001).entry).toBe(false);
 });
@@ -37,8 +37,7 @@ test('swing risk overlay is fail-closed and preserves original stop with reduced
  expect(quantlabDecision(r,id,100,0,now).entry).toBe(false);
  Object.assign(r.signals[0],{riskValidation:{status:'PASSED_CAUSAL_COST_STRESS',at:now}});
  const d=quantlabDecision(r,id,100,0,now);
- expect(d.entry).toBe(true);
- if(d.entry&&'strategy'in d){expect(d.strategy.notional).toBeLessThan(3);expect(d.strategy.stopLossPct).toBe(8)}
+ expect(d.entry).toBe(false); // Never inflate a risk-reduced stake to the five-dollar minimum.
  Object.assign(r.signals[0],{riskValidation:{status:'PASSED_CAUSAL_COST_STRESS',at:now-86400001}});
  expect(quantlabDecision(r,id,100,0,now).entry).toBe(false);
 });

@@ -1,6 +1,6 @@
 """Paper replay v2: net-of-fee stop/target levels match trading.ts/netPnlOf."""
 import math
-VERSION='paper-replay-net-v2'
+VERSION='paper-replay-net-v3-usd5'
 
 def exit_levels(entry,side,stop_pct,target_pct,fee,slip):
     if side not in (-1,1) or not all(math.isfinite(v) for v in [entry,stop_pct,target_pct,fee,slip]) or entry<=0 or min(stop_pct,target_pct)<=0 or not 0<=fee<.1 or not 0<=slip<.1:raise ValueError('Invalid exit contract')
@@ -11,4 +11,4 @@ def exit_levels(entry,side,stop_pct,target_pct,fee,slip):
 
 def cost_contract(multiplier=1):
     if multiplier not in (1,2,3):raise ValueError('Only bounded stress levels')
-    return {'fee':.001*multiplier,'slippage':.0005*multiplier,'notionalUsd':20,'estimatedStopBudgetUsd':.2,'version':VERSION}
+    return {'fee':.001*multiplier,'slippage':.0005*multiplier,'notionalUsd':5,'estimatedStopBudgetUsd':.2,'version':VERSION}
