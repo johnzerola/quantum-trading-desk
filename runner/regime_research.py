@@ -6,6 +6,7 @@ sys.path[:0]=[str(ROOT/'work/engine-libs'),str(ROOT/'integrations/quantlab/quant
 os.environ.setdefault('OPENBLAS_NUM_THREADS','1')
 import numpy as np
 import pandas as pd
+from replay_contract import exit_levels,VERSION as REPLAY_VERSION
 FEED=ROOT/'work/public-feed'
 ARCHIVE=ROOT.parent/'data/regime-research'
 
@@ -23,18 +24,22 @@ def indicators(frame):
     return side
 
 def replay(frame,side,stop_atr,target_atr,start,end,mult=1,allow_entry=None,max_bars=30,original_risk=False):
-    a=atr(frame,14).to_numpy();trades=[];position=None;maxloss=0
+    a=atr(frame,14).to_numpy();trades=[];position=None;maxloss=0;events=[]
+    def close_position(p,price,bar,reason):
+        fill=price*(1-p['side']*.0005*mult);net=(fill-p['entry'])*p['qty']*p['side']-p['fee']-fill*p['qty']*.001*mult
+        trades.append(net);events.append({'entryBar':p['bar'],'exitBar':bar,'side':p['side'],'entry':p['entry'],'exit':fill,'quantity':p['qty'],'feeIn':p['fee'],'feeOut':fill*p['qty']*.001*mult,'pnl':net,'reason':reason})
     for i in range(start,end):
         bar=frame.iloc[i];exited=False
         if position:
             p=position;long=p['side']==1;px=None
-            if (long and bar.open<=p['stop']) or (not long and bar.open>=p['stop']):px=bar.open
+            # A known previous signal/time exit executes at open before unknown intrabar extrema.
+            if side[i-1]!=p['side'] or i-p['bar']>=max_bars:px=bar.open
+            elif (long and bar.open<=p['stop']) or (not long and bar.open>=p['stop']):px=bar.open
             elif (long and bar.low<=p['stop']) or (not long and bar.high>=p['stop']):px=p['stop']
+            elif (long and bar.open>=p['target']) or (not long and bar.open<=p['target']):px=p['target']
             elif (long and bar.high>=p['target']) or (not long and bar.low<=p['target']):px=p['target']
-            elif side[i-1]!=p['side'] or i-p['bar']>=max_bars:px=bar.open
             if px is not None:
-                fill=px*(1-p['side']*.0005*mult);net=(fill-p['entry'])*p['qty']*p['side']-p['fee']-fill*p['qty']*.001*mult
-                trades.append(net);maxloss=min(maxloss,net);position=None;exited=True
+                close_position(p,px,i,'open_signal_time_or_bracket');position=None;exited=True
         if not position and not exited and side[i-1] in (-1,1):
             if allow_entry is not None and not allow_entry(i,int(side[i-1])):continue
             stop=100*float(stop_atr[i-1])*a[i-1]/frame.close.iloc[i-1];target=100*float(target_atr[i-1])*a[i-1]/frame.close.iloc[i-1]
@@ -43,14 +48,15 @@ def replay(frame,side,stop_atr,target_atr,start,end,mult=1,allow_entry=None,max_
             if original_risk and not (.15<=stop<=5 and .9<=target<=15):continue
             # Freeze base position size while stressing costs; shrinking it would hide losses.
             notional=min(20,.2/((stop+.3)/100));s=int(side[i-1]);entry=bar.open*(1+s*.0005*mult)
-            position=dict(side=s,entry=entry,qty=notional/entry,fee=notional*.001*mult,bar=i,stop=entry*(1-s*stop/100),target=entry*(1+s*target/100))
+            stop_market,target_market=exit_levels(entry,s,stop,target,.001*mult,.0005*mult)
+            position=dict(side=s,entry=entry,qty=notional/entry,fee=notional*.001*mult,bar=i,stop=stop_market,target=target_market)
             # Adverse-first handling on entry candle as well.
             p=position;px=p['stop'] if (s==1 and bar.low<=p['stop']) or (s==-1 and bar.high>=p['stop']) else p['target'] if (s==1 and bar.high>=p['target']) or (s==-1 and bar.low<=p['target']) else None
             if px is not None:
-                fill=px*(1-s*.0005*mult);net=(fill-entry)*p['qty']*s-p['fee']-fill*p['qty']*.001*mult;trades.append(net);position=None
+                close_position(p,px,i,'entry_bar_bracket');position=None
     if position:
-        p=position;fill=frame.close.iloc[end-1]*(1-p['side']*.0005*mult);trades.append((fill-p['entry'])*p['qty']*p['side']-p['fee']-fill*p['qty']*.001*mult)
-    return {'netUsd':sum(trades),'trades':len(trades),'maxTradeLossUsd':min(trades,default=0),'pnls':trades}
+        close_position(position,frame.close.iloc[end-1],end-1,'window_close')
+    return {'netUsd':sum(trades),'trades':len(trades),'maxTradeLossUsd':min(trades,default=0),'pnls':trades,'events':events,'replayVersion':REPLAY_VERSION}
 
 def quantum_comparison(expected,cov):
     # Actual ideal p=1 QAOA statevector on 3 qubits, executed on classical CPU.

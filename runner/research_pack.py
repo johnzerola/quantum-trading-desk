@@ -2,7 +2,7 @@
 import datetime,json,hashlib,os,sqlite3
 from pathlib import Path
 from vendor.vibe_trading.frozen_input import read_frozen_input
-from research_metrics import trade_diagnostics,observed_drawdown,chronological_split
+from research_metrics import trade_diagnostics,observed_drawdown,chronological_split,dated_risk_note
 ROOT=Path(__file__).resolve().parents[1];DATA=ROOT.parent/'data';FEED=ROOT/'work/public-feed'
 
 def main():
@@ -32,6 +32,7 @@ def main():
     audit.close()
     report={'mode':'READ_ONLY_RESEARCH_PACK','at':now,'snapshot':str(folder),'verifiedPublicFiles':entries,
             'drawdown':observed_drawdown(equity),'agents':{a:trade_diagnostics(o) for a,o in grouped.items()},
+            'datedRiskMemory':[dated_risk_note(a,o,now) for a,o in grouped.items()],
             'reconciliation':{'aggregateAdjustment':state.get('recovery',{}).get('netAdjustmentUsd',0),'missingDetails':state.get('recovery',{}).get('missingDetailedOperations',0)},
             'promotionAllowed':False,'liveOrders':False,
             'adaptations':['Vibe-Trading MIT frozen input verification (extracted with license).','Independent trade diagnostics inspired by Backtrader concepts; no GPL source copied.','Observed trailing drawdown analysis inspired by LEAN; no reset on research report.','Sample/coverage caution inspired by TradingAgents riskOf.']}

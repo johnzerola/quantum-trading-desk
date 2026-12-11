@@ -1,0 +1,3 @@
+# Reconciliação replay net-v2
+
+Objetivo: comparar OHLC/custos/regras sem ampliar risco demo. Correções: saída na abertura antes dos extremos; barreiras líquidas no replay Python/TS. Planner independente + vectorbt: 18 casos/273 avaliações coincidentes, max delta5.86e-15 USD. Contrato versionado; 12 challengers nova coorte rejeitados, zero promoção. Métricas/memória datadas, contexto train-only e benchmarks. Histórico e backups preservados. Ver docs/REPLAY-RECONCILIATION.md para escopo e reprodução. Testes: Python replay6/métricas7/política4/regime4; Bun custos/aprendizado/risco/slots/cooldown aprovados; build core+learner aprovado. Sem promessa de melhora financeira; não forçar entradas.

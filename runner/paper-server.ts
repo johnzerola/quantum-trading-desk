@@ -490,6 +490,16 @@ Bun.serve({
          retired:Boolean(state.team.retired[agentId]),replacementStatus:'RESEARCH_CANDIDATES_ONLY'}))})}
       catch{return json({available:false,mode:'RESEARCH_ONLY',promotionAllowed:false})}
     }
+    if(request.method==='GET'&&url.pathname==='/research/replay-comparison'){
+      try{const report=await Bun.file(join(FEED_DIR,'replay-reconciliation.json')).json();const age=Date.now()-report.at;
+       return json({...report,available:age>=0&&age<=21600000,ageSeconds:age/1000})}
+      catch{return json({available:false,mode:'INDEPENDENT_REPLAY_RECONCILIATION',promotionAllowed:false,liveOrders:false})}
+    }
+    if(request.method==='GET'&&url.pathname==='/research/diagnostics'){
+      try{const report=await Bun.file(join(FEED_DIR,'research-pack.json')).json();const age=Date.now()-report.at;
+       return json({...report,available:age>=0&&age<=3600000,ageSeconds:age/1000})}
+      catch{return json({available:false,promotionAllowed:false,liveOrders:false})}
+    }
     if(request.method==='GET'&&url.pathname==='/research/robustness'){
       try{return json(await Bun.file(join(STATE_DIR,'robustness.json')).json())}
       catch{return json({mode:'DIAGNOSTIC_ONLY',status:'WAITING',promotionAllowed:false})}

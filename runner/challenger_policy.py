@@ -1,5 +1,6 @@
 """Pure bounded candidate catalogue and conservative paper-qualification gate."""
 import math,re
+from replay_contract import VERSION
 
 VARIANTS={
  'bollinger_meanrev':[{'n':30,'k':2.5,'atr_stop':1.5},{'n':20,'k':2.5,'atr_stop':2.}],
@@ -36,6 +37,7 @@ def qualified_model(report,id,now):
     at=report.get('at')
     if not isinstance(at,(int,float)) or not math.isfinite(at) or not 0<=now-at<=3600000:return None
     for m in report.get('models',[]):
+        if m.get('replayVersion')!=VERSION:continue
         if m.get('id')!=id or m.get('status')!='QUALIFIED_PAPER' or m.get('causal') is not True:continue
         if not isinstance(m.get('expiresAt'),(int,float)) or not now<m['expiresAt']<=at+86400000:continue
         if not isinstance(m.get('version'),str) or not re.fullmatch('[a-f0-9]{64}',m['version']):continue
