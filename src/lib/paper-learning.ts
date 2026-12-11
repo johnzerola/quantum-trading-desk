@@ -1,3 +1,4 @@
+import {DEMO_ENTRY_USD} from './demo-entry-size';
 import {REPLAY_VERSION,replayExitLevels} from './replay-costs';
 /** Bounded paper-only parameter learning. No arbitrary generated code or live orders. */
 import {pilotSignal,pilotStrategies,type PilotRole,type ForwardState} from './continuous-demo';
@@ -14,7 +15,7 @@ export const newLearning=():LearningState=>({enabled:false,applied:{},lastCheck:
 export function learningCandidates(role:typeof LEARNING_ROLES[number]):TradingStrategy[]{
  const forward:ForwardState={enabled:true,slots:[{role,generation:1,agentId:`pilot-v2-${role}-g1`}]};
  const base=pilotStrategies(forward)[0];
- return [[5,20],[12,48],[20,60]].flatMap(([fast,slow])=>[.5,1].map(stop=>({...base,id:`candidate-${role}-${fast}-${slow}-${stop}`,fast,slow,stopLossPct:stop,takeProfitPct:2*stop,maxMinutes:60,notional:20})));
+ return [[5,20],[12,48],[20,60]].flatMap(([fast,slow])=>[.5,1].map(stop=>({...base,id:`candidate-${role}-${fast}-${slow}-${stop}`,fast,slow,stopLossPct:stop,takeProfitPct:2*stop,maxMinutes:60,notional:DEMO_ENTRY_USD})));
 }
 export function validLearned(x:Learned,now:number){
  const s=x?.strategy,m=x?.metrics;
@@ -42,7 +43,7 @@ export function replayPilot(rows:Candle[],contexts:{at:number;[key:string]:any}[
    let lo=0,hi=contexts.length-1,found=-1;while(lo<=hi){const mid=(lo+hi)>>1;if(contexts[mid].at+14400000<=now){found=mid;lo=mid+1}else hi=mid-1}
    if(d.entry&&found>=0){const technical=contexts[found];const gate=technicalEntryGate({mode:'RESEARCH_ONLY',at:now,reports:[{symbol:'BTCUSDT',technical}]},'BTCUSDT',strategy.side,strategy.takeProfitPct,fee,slip,now);
     if(gate.ok){
-     op={id:`replay-${i}`,agentId:strategy.id,symbol:'BTCUSDT',side:strategy.side,status:'open',simulated:true,openedAt:now,...openPaper(c.open,strategy.side,20,{...DEFAULT_LIMITS,feePct:fee,slippagePct:slip}),stopLossPct:strategy.stopLossPct,takeProfitPct:strategy.takeProfitPct,maxHoldMs:strategy.maxMinutes*60000};
+     op={id:`replay-${i}`,agentId:strategy.id,symbol:'BTCUSDT',side:strategy.side,status:'open',simulated:true,openedAt:now,...openPaper(c.open,strategy.side,DEMO_ENTRY_USD,{...DEFAULT_LIMITS,feePct:fee,slippagePct:slip}),stopLossPct:strategy.stopLossPct,takeProfitPct:strategy.takeProfitPct,maxHoldMs:strategy.maxMinutes*60000};
      const short=op.side==='SHORT',{stop,target}=replayExitLevels(op.entry,op.side,strategy.stopLossPct,strategy.takeProfitPct,fee,slip);
      const price=(short?c.high>=stop:c.low<=stop)?stop:(short?c.low<=target:c.high>=target)?target:null;
      if(price!==null){const closed={...op,...closePaper(op,price),status:'closed' as const};const pnl=netPnlOf(closed)??0;trades.push(pnl);fees+=(closed.feeIn??0)+(closed.feeOut??0);net+=pnl;peak=Math.max(peak,net);drawdown=Math.max(drawdown,peak-net);op=null;cooldown=now+60000}

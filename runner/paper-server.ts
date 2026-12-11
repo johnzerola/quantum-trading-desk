@@ -1,3 +1,4 @@
+import {DEMO_ENTRY_USD,demoEntryNotional} from '../src/lib/demo-entry-size';
 import { mkdir, rename } from 'node:fs/promises';
 import { dirname,join } from 'node:path';
 import {DurableStore} from './durable-store';
@@ -278,7 +279,8 @@ async function cycle(forceEntries = false) {
         const symbol=candidate?.entry&&'symbol'in candidate?candidate.symbol:opportunities?.selected?.symbol??state.symbol;
         const market = marks[symbol];
         if (!market) continue;
-        const settings = { ...strategySettings(strategy), notional: Math.min(20,strategy.notional) };
+        const settings = { ...strategySettings(strategy), notional: demoEntryNotional(strategy.notional) };
+        if(!settings.notional){entryChecks[agentId]={entry:false,reason:'Risco exige entrada abaixo de US$5; mínimo não pode ampliar risco.'};continue;}
         if(agentId.includes('-range-')&&decision&&'targetPct'in decision&&decision.entry){settings.takeProfitPct=Number(decision.targetPct);settings.stopLossPct=Number(decision.stopPct);settings.maxMinutes=Number(decision.maxMinutes);}
         const technical=technicalEntryGate(quantContext,symbol,strategy.side,settings.takeProfitPct,state.limits.feePct,state.limits.slippagePct,now,candidate?.entry&&'regime'in candidate?candidate.regime:strategy.id.includes('-range-')?'range':'trend');
         if(!technical.ok){entryChecks[agentId]={entry:false,reason:technical.reasons.join(' ')};continue;}
@@ -353,7 +355,7 @@ Bun.serve({
     }
     if(request.method==='GET'&&url.pathname==='/learning'){
      let research:unknown=null;try{research=await Bun.file(join(FEED_DIR,'paper-learning.json')).json()}catch{}
-     return json({mode:'PAPER_ONLY',state:state.learning,research,limits:{maxOperators:5,notionalUsd:20,noLiveOrders:true},scope:'Bounded optimization of three pilot roles; original QuantLab experiments remain separate. No LLM training.'});
+     return json({mode:'PAPER_ONLY',state:state.learning,research,limits:{maxOperators:5,notionalUsd:DEMO_ENTRY_USD,noLiveOrders:true},scope:'Bounded optimization of three pilot roles; original QuantLab experiments remain separate. No LLM training.'});
     }
     if(request.method==='POST'&&url.pathname==='/paper/learning'){
      const body=await request.json() as {enabled?:boolean};if(typeof body.enabled!=='boolean')return json({error:'enabled obrigatório'},400);
@@ -417,11 +419,11 @@ Bun.serve({
      const team=council(state.operations,QUANTLAB_CANDIDATES,state.team,Date.now());
      let signalAt:number|null=null;try{signalAt=(await Bun.file(join(FEED_DIR,'quantlab-signals.json')).json()).at}catch{}
      return json({mode:'EXPERIMENTAL_PAPER_ONLY',...state.quantlabDemo,liveOrders:false,signalAt,account:accountOf(),
-      maxOperatorsTotal:5,maxQuantlabOperators:2,notionalUsd:20,dailyLossAgentUsd:1,dailyLossQuantlabUsd:3,
+      maxOperatorsTotal:5,maxQuantlabOperators:2,notionalUsd:DEMO_ENTRY_USD,dailyLossAgentUsd:1,dailyLossQuantlabUsd:3,
       monthlyTarget:{minPct:3.5,maxPct:4.5,onInitial10000Usd:{minUsd:350,maxUsd:450},guaranteed:false,status:'TARGET_ONLY_NO_FULL_MONTH_VALIDATED'},learning:'Diagnostic research and loss-based rotation; no autonomous proven strategy improvement or LLM training.',
       agents:team.scores.map(s=>({...s,status:state.team.retired[s.agentId]?'retired':state.quantlabDemo.enabled&&state.quantlabDemo.selected.includes(s.agentId)?'active':'reserve',
        open:state.operations.filter(o=>o.agentId===s.agentId&&o.status==='open').length,check:entryChecks[s.agentId]??null})),
-      budgetsNote:'Saldo único compartilhado, sem criar dinheiro. Dois slots QuantLab de US$20 dentro do limite global de cinco posições. SHORT é sintético, sem empréstimo/funding modelados.'});
+      budgetsNote:'Saldo único compartilhado, sem criar dinheiro. Dois slots QuantLab de US$5 dentro do limite global de cinco posições. SHORT é sintético, sem empréstimo/funding modelados.'});
     }
     if(request.method==='GET'&&url.pathname==='/integrations/quantlab'){
      try{const r=await Bun.file(join(FEED_DIR,'quantlab-report.json')).json();const age=Date.now()-r.at;return json({...r,available:Number.isFinite(age)&&age>=0&&age<86400_000&&r.mode==='READ_ONLY_RESEARCH'&&r.ordersAllowed===false})}
