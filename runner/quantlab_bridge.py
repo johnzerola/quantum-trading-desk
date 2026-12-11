@@ -193,9 +193,19 @@ def forward_signals():
                     stop=100*float(sig['stop_atr'])*a/price;target=100*float(sig['tp_atr'])*a/price
                     protective=not math.isfinite(target)
                     if protective:target=max(.9,min(15,2*stop))
+                    # An overlay is a new strategy version. Diagnostics alone never promote it.
+                    risk_validation=None
+                    try:
+                        review=json.loads((FEED/'regime-research.json').read_text('utf-8'))
+                        item=next((x for x in review.get('results',[]) if x.get('id')==f'quantlab-{symbol}-{name}'),None)
+                        if review.get('promotionAllowed') is True and item and item.get('status')=='PASSED_CAUSAL_COST_STRESS' and 0<=time.time()*1000-review['at']<86400000:
+                            risk_validation={'status':item['status'],'at':review['at']}
+                    except (OSError,ValueError,KeyError,TypeError):
+                        pass
                     signals.append({'id':f'quantlab-{symbol}-{name}','symbol':symbol,'strategy':name,'timeframe':tf,
                       'barCloseAt':int((frame.index[-1]+pd.Timedelta(minutes=minutes)).timestamp()*1000),
                       'side':int(sig['side']),'reference':price,'stopPct':stop,'targetPct':target,'protectiveTargetOverlay':protective,
+                      'riskValidation':risk_validation,
                       'features':clean(entry_features(frame).iloc[-1].to_dict()),
                       'regime':'range' if name in ['bollinger_meanrev','vwap_reversion'] else 'trend'})
             write('quantlab-signals.json',clean({'at':int(time.time()*1000),'mode':'PAPER_CANDIDATE_SIGNALS','signals':signals,'liveOrders':False}))

@@ -238,15 +238,17 @@ async function cycle(forceEntries = false) {
       let quantContext:unknown=null;
       try{quantContext=await Bun.file(join(FEED_DIR,'technical-context.json')).json()}catch{}
       if(state.quantlabDemo.enabled){
-       const eligible:string[]=[];
+       const eligible:string[]=[];const metadata:Record<string,{symbol:string;family:string;regime:string}>={};
        for(const id of QUANTLAB_CANDIDATES){
         const last=Math.max(0,...state.operations.filter(o=>o.agentId===id).map(o=>o.closedAt??o.openedAt??0));
         const d=quantlabDecision(quantlabSignals,id,marks[id.split('-')[1]],last,now);
+        const rawSignal=(quantlabSignals as any)?.signals?.find((s:any)=>s.id===id);
+        metadata[id]={symbol:id.split('-')[1],family:id.split('-').slice(2).join('-'),regime:rawSignal?.regime??'unknown'};
         entryChecks[id]={entry:d.entry,reason:d.reason};
         if(d.entry&&'strategy'in d){const gate=technicalEntryGate(quantContext,d.symbol,d.strategy.side,d.strategy.takeProfitPct,state.limits.feePct,state.limits.slippagePct,now,d.regime);
          if(gate.ok)eligible.push(id);else entryChecks[id]={entry:false,reason:gate.reasons.join(' ')};}
        }
-       state.quantlabDemo=scheduleQuantlab(state.quantlabDemo,state.team.retired,eligible,state.operations.filter(o=>o.agentId.startsWith('quantlab-')&&o.status==='open').map(o=>o.agentId));
+       state.quantlabDemo=scheduleQuantlab(state.quantlabDemo,state.team.retired,eligible,state.operations.filter(o=>o.agentId.startsWith('quantlab-')&&o.status==='open').map(o=>o.agentId),metadata);
        state.agentIds=[...state.agentIds.filter(id=>!id.startsWith('quantlab-')),...state.quantlabDemo.selected];
        team=council(state.operations,[...state.forward.slots.map(s=>s.agentId),...state.quantlabDemo.selected],state.team,now);state.team=team.state;
       }
@@ -329,6 +331,9 @@ Bun.serve({
       return json({ error: 'Read-only deployment; authenticated control gateway not configured.' }, 403);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     const url = new URL(request.url);
+    if(request.method==='GET'&&url.pathname==='/research/regime-upgrade'){
+     try{return json(await Bun.file(join(FEED_DIR,'regime-research.json')).json())}catch{return json({mode:'RESEARCH_ONLY',status:'WAITING',liveOrders:false})}
+    }
     if(request.method==='GET'&&url.pathname==='/operators'){
      const selected=[...state.forward.slots.map(s=>s.agentId),...(state.quantlabDemo.enabled?state.quantlabDemo.selected:[])];
      const active=state.automation?council(state.operations,selected,state.team,Date.now()).active:[];
