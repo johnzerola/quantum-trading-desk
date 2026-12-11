@@ -1,5 +1,5 @@
 """Bounded GPU/CPU bootstrap comparison. Read-only research, never an order signal."""
-import sys,json,time,subprocess,math,os
+import sys,json,time,subprocess,math,os,hashlib
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'work/gpu-libs'),str(ROOT/'work/engine-libs')]
@@ -69,7 +69,14 @@ def compare(returns,paths=10000,horizon=64):
 def main():
     source=json.loads((ROOT/'work/public-feed/candles-BTCUSDT.json').read_text(encoding='utf-8'));now=int(time.time()*1000)
     if not 0<=now-source['observedAt']<=120000:raise ValueError('Stale public candles')
-    raw=json.loads(source['payload']);closed=[x for x in raw if int(x[6])<=now];closes=np.asarray([float(x[4]) for x in closed]);r=closes[1:]/closes[:-1]-1
-    report=compare(r,100000,64);target=ROOT/'work/public-feed/gpu-scenarios.json';temp=target.with_suffix('.tmp');temp.write_text(json.dumps(report),encoding='utf-8');os.replace(temp,target)
+    rawbytes=source['payload'].encode();digest=hashlib.sha256(rawbytes).hexdigest()
+    if digest!=source['sha256']:raise ValueError('Public input checksum mismatch')
+    raw=json.loads(source['payload']);closed=[x for x in raw if int(x[6])<=now];closes=np.asarray([float(x[4]) for x in closed])
+    if not np.isfinite(closes).all() or (closes<=0).any() or any(int(closed[i][0])<=int(closed[i-1][0]) for i in range(1,len(closed))):raise ValueError('Invalid closed candle order or prices')
+    r=closes[1:]/closes[:-1]-1
+    report=compare(r,100000,64);report['inputSha256']=digest
+    archive=ROOT.parent/'data/gpu-research'/str(report['at']);archive.mkdir(parents=True,exist_ok=False)
+    (archive/'candles.json').write_bytes(rawbytes);(archive/'report.json').write_text(json.dumps(report),encoding='utf-8')
+    target=ROOT/'work/public-feed/gpu-scenarios.json';temp=target.with_suffix('.tmp');temp.write_text(json.dumps(report),encoding='utf-8');os.replace(temp,target)
     print(json.dumps(report))
 if __name__=='__main__':main()
