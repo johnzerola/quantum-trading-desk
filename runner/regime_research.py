@@ -41,7 +41,8 @@ def replay(frame,side,stop_atr,target_atr,start,end,mult=1,allow_entry=None,max_
             if not math.isfinite(target):target=max(.9,min(20,2*stop))
             if not (.15<=stop<=10 and .9<=target<=20):continue
             if original_risk and not (.15<=stop<=5 and .9<=target<=15):continue
-            notional=min(20,.2/((stop+.3*mult)/100));s=int(side[i-1]);entry=bar.open*(1+s*.0005*mult)
+            # Freeze base position size while stressing costs; shrinking it would hide losses.
+            notional=min(20,.2/((stop+.3)/100));s=int(side[i-1]);entry=bar.open*(1+s*.0005*mult)
             position=dict(side=s,entry=entry,qty=notional/entry,fee=notional*.001*mult,bar=i,stop=entry*(1-s*stop/100),target=entry*(1+s*target/100))
             # Adverse-first handling on entry candle as well.
             p=position;px=p['stop'] if (s==1 and bar.low<=p['stop']) or (s==-1 and bar.high>=p['stop']) else p['target'] if (s==1 and bar.high>=p['target']) or (s==-1 and bar.low<=p['target']) else None

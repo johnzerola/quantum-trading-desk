@@ -1,6 +1,10 @@
 import unittest
-from challenger_policy import VARIANTS,allowed_params,qualifies,qualified_model
+from challenger_policy import VARIANTS,allowed_params,qualifies,qualified_model,qualification_blockers
 class ChallengerTests(unittest.TestCase):
+    def test_waiting_cannot_repair_failed_frozen_development(self):
+        reasons=qualification_blockers({'trades':3,'netUsd':-1},{'trades':100,'netUsd':10},{'trades':100,'netUsd':9},{'netUsd':0},.1,100)
+        self.assertIn('DEVELOPMENT_SAMPLE_TOO_SMALL',reasons);self.assertIn('DEVELOPMENT_NOT_PROFITABLE',reasons)
+        self.assertNotIn('WAITING_NEW_CLOSED_BARS',reasons)
     def test_catalogue_is_bounded(self):
         self.assertEqual(len(VARIANTS),6);self.assertTrue(all(len(v)==2 for v in VARIANTS.values()))
         self.assertFalse(allowed_params('orb_day',{'arbitrary':1}))

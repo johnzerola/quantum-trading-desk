@@ -8,7 +8,7 @@ DEST=Path(os.environ.get('TRADE_BACKUP_DIR',ROOT.parent/'backups'))/'daily'
 def main():
     day=datetime.datetime.now(datetime.timezone.utc).date().isoformat();folder=DEST/day;folder.mkdir(parents=True,exist_ok=True)
     manifest=[]
-    for name in ['paper-state.json.sqlite','paper-learning.sqlite','learning-history.sqlite','runner-audit.sqlite','range-shadow.json.sqlite']:
+    for name in ['paper-state.json.sqlite','paper-learning.sqlite','learning-history.sqlite','runner-audit.sqlite','range-shadow.json.sqlite','quantlab-challengers.sqlite']:
         source=DATA/name
         if not source.exists():continue
         target=folder/(name+'.gz')

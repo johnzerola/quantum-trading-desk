@@ -19,6 +19,18 @@ def qualifies(validation,final,stress,baseline,lower):
     return (validation.get('trades',0)>=30 and final.get('trades',0)>=30 and stress.get('trades',0)>=30
             and validation['netUsd']>0 and final['netUsd']>max(0,baseline['netUsd']) and stress['netUsd']>0 and lower>0)
 
+def qualification_blockers(validation,final,stress,baseline,lower,new_bars):
+    reasons=[]
+    if validation.get('trades',0)<30:reasons.append('DEVELOPMENT_SAMPLE_TOO_SMALL')
+    if validation.get('netUsd',0)<=0:reasons.append('DEVELOPMENT_NOT_PROFITABLE')
+    if new_bars<31:reasons.append('WAITING_NEW_CLOSED_BARS')
+    if final.get('trades',0)<30:reasons.append('FORWARD_SAMPLE_TOO_SMALL')
+    if final.get('trades',0)>0 and final.get('netUsd',0)<=0:reasons.append('FORWARD_NOT_PROFITABLE')
+    if stress.get('trades',0)>0 and stress.get('netUsd',0)<=0:reasons.append('DOUBLE_COSTS_NOT_PROFITABLE')
+    if final.get('trades',0)>0 and final.get('netUsd',0)<=baseline.get('netUsd',0):reasons.append('NOT_BETTER_THAN_BASELINE')
+    if lower is None or not math.isfinite(lower) or lower<=0:reasons.append('BOOTSTRAP_NOT_POSITIVE')
+    return reasons
+
 def qualified_model(report,id,now):
     if not isinstance(report,dict) or report.get('mode')!='QUANTLAB_CHALLENGERS' or report.get('liveOrders') is not False:return None
     at=report.get('at')
