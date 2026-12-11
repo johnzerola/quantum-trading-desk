@@ -17,7 +17,7 @@ export function operatorRoster(forward:{slots:{role:string;agentId:string}[]},ac
  return OPERATOR_PROFILES.map(profile=>{
   const p=profile.binding.startsWith('pilot:')?{...profile,symbol:'BTCUSDT / ETHUSDT (modelo aprendido: BTC)',rhythm:profile.rhythm+'; busca experimental nos dois pares'}:profile;
   const id=p.binding.startsWith('pilot:')?forward.slots.find(s=>s.role===p.binding.slice(6))?.agentId:p.binding;
-  return {...p,agentId:id??null,status:id&&retired[id]?'RETIRED':id&&operations.some(o=>o.agentId===id&&o.status==='open')?'POSITION_OPEN':id&&active.includes(id)?'SELECTED_WAITING_SIGNAL':'RESERVE',reason:id?checks[id]?.reason??null:null};
+  return {...p,agentId:id??null,status:id&&retired[id]?'RETIRED':id&&operations.some(o=>o.agentId===id&&o.status==='open')?'POSITION_OPEN':id&&active.includes(id)?'SELECTED_WAITING_SIGNAL':'RESERVE',reason:id&&retired[id]?'Retirado após perdas; não é reativado por um sinal novo.':id?checks[id]?.reason??null:null};
  });
 }
 export function operatorName(id:string){
