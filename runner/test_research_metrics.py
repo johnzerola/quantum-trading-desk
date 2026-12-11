@@ -1,8 +1,19 @@
 import unittest,tempfile,hashlib
 from pathlib import Path
-from research_metrics import trade_diagnostics,observed_drawdown,chronological_split
+from research_metrics import trade_diagnostics,observed_drawdown,chronological_split,fit_return_context,dated_risk_note
 from vendor.vibe_trading.frozen_input import read_frozen_input
 class ResearchTests(unittest.TestCase):
+    def test_inference_never_changes_fitted_parameters(self):
+        train=[{'at':i,'close':100+i} for i in range(50)]
+        a=fit_return_context(train,[{'at':i,'close':200+i} for i in range(80,90)])
+        b=fit_return_context(train,[{'at':i,'close':20000+i} for i in range(80,90)])
+        self.assertEqual((a['mean'],a['std']),(b['mean'],b['std']))
+        self.assertFalse(a['inferenceRefit'])
+        with self.assertRaises(ValueError):fit_return_context(train,train)
+    def test_memory_has_date_and_does_not_invent_loss_explanations(self):
+        note=dated_risk_note('test',[],123)
+        self.assertEqual(note['at'],123);self.assertFalse(note['sufficientForComparativeResearch'])
+        self.assertFalse(note['executionAuthority']);self.assertIn('Unknown',note['causalExplanation'])
     def test_temporal_partition_is_disjoint_and_embargoed(self):
         rows=[{'at':i} for i in range(1000)];r=chronological_split(rows,embargo_bars=120)
         self.assertEqual(r['train']['lastAt'],599);self.assertEqual(r['validation']['firstAt'],720);self.assertEqual(r['final']['firstAt'],920)

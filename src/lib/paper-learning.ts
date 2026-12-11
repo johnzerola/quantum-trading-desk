@@ -1,3 +1,4 @@
+import {REPLAY_VERSION,replayExitLevels} from './replay-costs';
 /** Bounded paper-only parameter learning. No arbitrary generated code or live orders. */
 import {pilotSignal,pilotStrategies,type PilotRole,type ForwardState} from './continuous-demo';
 import {technicalEntryGate} from './technical-gate';
@@ -7,7 +8,7 @@ import type {Candle} from './market';
 import type {Operation} from './agents';
 import type {TradingStrategy} from './strategies';
 export const LEARNING_ROLES=['trend-long','trend-short','breakout'] as const;
-export type Learned={trialId:string;role:PilotRole;createdAt:number;expiresAt:number;status:'QUALIFIED_PAPER';strategy:TradingStrategy;metrics:{validationNet:number;finalNet:number;benchmarkFinalNet:number;stressedNet:number;validationTrades:number;finalTrades:number;bootstrapLower:number};dataEnd:number};
+export type Learned={replayVersion:string;trialId:string;role:PilotRole;createdAt:number;expiresAt:number;status:'QUALIFIED_PAPER';strategy:TradingStrategy;metrics:{validationNet:number;finalNet:number;benchmarkFinalNet:number;stressedNet:number;validationTrades:number;finalTrades:number;bootstrapLower:number};dataEnd:number};
 export type LearningState={enabled:boolean;applied:Record<string,Learned>;lastCheck:number;lastError:string|null};
 export const newLearning=():LearningState=>({enabled:false,applied:{},lastCheck:0,lastError:null});
 export function learningCandidates(role:typeof LEARNING_ROLES[number]):TradingStrategy[]{
@@ -17,7 +18,7 @@ export function learningCandidates(role:typeof LEARNING_ROLES[number]):TradingSt
 }
 export function validLearned(x:Learned,now:number){
  const s=x?.strategy,m=x?.metrics;
- return x?.status==='QUALIFIED_PAPER'&&LEARNING_ROLES.includes(x.role as any)&&typeof x.trialId==='string'&&/^[a-f0-9]{64}$/.test(x.trialId)
+ return x?.replayVersion===REPLAY_VERSION&&x?.status==='QUALIFIED_PAPER'&&LEARNING_ROLES.includes(x.role as any)&&typeof x.trialId==='string'&&/^[a-f0-9]{64}$/.test(x.trialId)
   &&Number.isFinite(x.createdAt)&&Number.isFinite(x.expiresAt)&&x.createdAt<=now&&now<=x.expiresAt&&x.expiresAt-x.createdAt<=7*86400000
   &&s&&learningCandidates(x.role as any).some(c=>['kind','side','fast','slow','stopLossPct','takeProfitPct','maxMinutes','notional'].every(k=>(c as any)[k]===(s as any)[k]))
   &&m&&[m.validationNet,m.finalNet,m.stressedNet,m.bootstrapLower].every(v=>Number.isFinite(v)&&v>0)
@@ -32,7 +33,7 @@ export function replayPilot(rows:Candle[],contexts:{at:number;[key:string]:any}[
   if(op){
    let price:number|null=null;let reason='';
    if(now-(op.openedAt??now)>=strategy.maxMinutes*60000){price=c.open;reason='time'}
-   const short=op.side==='SHORT',stop=op.entry*(1+(short?1:-1)*strategy.stopLossPct/100),target=op.entry*(1+(short?-1:1)*strategy.takeProfitPct/100);
+   const short=op.side==='SHORT',{stop,target}=replayExitLevels(op.entry,op.side,strategy.stopLossPct,strategy.takeProfitPct,fee,slip);
    if(price===null){if(short?c.high>=stop:c.low<=stop){price=short?Math.max(c.open,stop):Math.min(c.open,stop);reason='adverse_stop'}else if(short?c.low<=target:c.high>=target){price=target;reason='target'}}
    if(price!==null){const closed={...op,...closePaper(op,price),status:'closed' as const,closedAt:now,exitReason:reason};const pnl=netPnlOf(closed)??0;trades.push(pnl);fees+=(closed.feeIn??0)+(closed.feeOut??0);net+=pnl;peak=Math.max(peak,net);drawdown=Math.max(drawdown,peak-net);op=null;cooldown=now+60000;exited=true}
   }
@@ -42,7 +43,7 @@ export function replayPilot(rows:Candle[],contexts:{at:number;[key:string]:any}[
    if(d.entry&&found>=0){const technical=contexts[found];const gate=technicalEntryGate({mode:'RESEARCH_ONLY',at:now,reports:[{symbol:'BTCUSDT',technical}]},'BTCUSDT',strategy.side,strategy.takeProfitPct,fee,slip,now);
     if(gate.ok){
      op={id:`replay-${i}`,agentId:strategy.id,symbol:'BTCUSDT',side:strategy.side,status:'open',simulated:true,openedAt:now,...openPaper(c.open,strategy.side,20,{...DEFAULT_LIMITS,feePct:fee,slippagePct:slip}),stopLossPct:strategy.stopLossPct,takeProfitPct:strategy.takeProfitPct,maxHoldMs:strategy.maxMinutes*60000};
-     const short=op.side==='SHORT',stop=op.entry*(1+(short?1:-1)*strategy.stopLossPct/100),target=op.entry*(1+(short?-1:1)*strategy.takeProfitPct/100);
+     const short=op.side==='SHORT',{stop,target}=replayExitLevels(op.entry,op.side,strategy.stopLossPct,strategy.takeProfitPct,fee,slip);
      const price=(short?c.high>=stop:c.low<=stop)?stop:(short?c.low<=target:c.high>=target)?target:null;
      if(price!==null){const closed={...op,...closePaper(op,price),status:'closed' as const};const pnl=netPnlOf(closed)??0;trades.push(pnl);fees+=(closed.feeIn??0)+(closed.feeOut??0);net+=pnl;peak=Math.max(peak,net);drawdown=Math.max(drawdown,peak-net);op=null;cooldown=now+60000}
     }

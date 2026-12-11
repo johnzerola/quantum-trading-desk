@@ -5,6 +5,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'work/engine-libs'),str(ROOT/'integrations/quantlab/quantlab_project'),str(ROOT/'runner')]
 from challenger_policy import VARIANTS,qualifies,allowed_params,qualification_blockers
 from regime_research import replay
+from replay_contract import VERSION
 from quantlab_bridge import public_frame,clean
 from quantlab.strategies import REGISTRY
 from technical_features import features
@@ -64,7 +65,8 @@ def main():
                 side[target+1e-12<3*(.3*mult)]=0
                 m=replay(frame,side,sig.stop_atr.to_numpy(),sig.tp_atr.to_numpy(),start,end,mult,gate,max_bars=12 if tf=='15m' else 6,original_risk=True)
                 return m,causal
-            row=db.execute('select payload from frozen where id=?',(id,)).fetchone()
+            experiment_id=id+'@'+VERSION
+            row=db.execute('select payload from frozen where id=?',(experiment_id,)).fetchone()
             if row:
                 frozen=json.loads(row[0]);chosen=frozen['params'];validation=frozen['validation'];boundary=frozen['boundary']
             else:
@@ -75,7 +77,7 @@ def main():
                     ranked.append((train['netUsd'] if train['trades']>=30 and causal else -1e9,params))
                 chosen=max(ranked,key=lambda x:x[0])[1];validation,causal=evaluate(chosen,warm,cut)
                 boundary=int(frame.index[-1].timestamp());frozen={'params':chosen,'validation':validation,'boundary':boundary,'frozenAt':now}
-                db.execute('insert into frozen values(?,?,?)',(id,now,json.dumps(clean(frozen))));db.commit()
+                db.execute('insert into frozen values(?,?,?)',(experiment_id,now,json.dumps(clean(frozen))));db.commit()
             start=next((i for i,t in enumerate(frame.index) if t.timestamp()>boundary),n)
             final={'trades':0,'netUsd':0,'pnls':[]};stress=dict(final);baseline=dict(final);causal=True
             if start<n-30:
@@ -85,8 +87,8 @@ def main():
             blockers=qualification_blockers(validation,final,stress,baseline,lower,n-start)
             development_failed=validation['trades']<30 or validation['netUsd']<=0
             # Only a new-period qualified version can be offered for paper execution.
-            version=hashlib.sha256(json.dumps([id,chosen,boundary],sort_keys=True).encode()).hexdigest()
-            result={'id':id,'symbol':symbol,'strategy':family,'timeframe':tf,'params':chosen,'version':version,'frozenAt':frozen['frozenAt'],'boundary':boundary,'newClosedBars':n-start,'validation':validation,'prospectiveFinal':final,'stressedFinal':stress,'baseline':baseline,'bootstrapLower':lower,'causal':bool(causal),'status':'QUALIFIED_PAPER' if passed else 'REJECTED_DEVELOPMENT' if development_failed else 'WAITING_FORWARD_VALIDATION','blockers':blockers,'earliest31BarsCloseAt':(boundary+32*duration)*1000,'nextAction':'New separately frozen development experiment required; waiting alone cannot repair this frozen validation.' if development_failed else 'Accumulate new observations without changing parameters.','retiredAgentsRemainRetired':True}
+            version=hashlib.sha256(json.dumps([id,VERSION,chosen,boundary],sort_keys=True).encode()).hexdigest()
+            result={'replayVersion':VERSION,'id':id,'symbol':symbol,'strategy':family,'timeframe':tf,'params':chosen,'version':version,'frozenAt':frozen['frozenAt'],'boundary':boundary,'newClosedBars':n-start,'validation':validation,'prospectiveFinal':final,'stressedFinal':stress,'baseline':baseline,'bootstrapLower':lower,'causal':bool(causal),'status':'QUALIFIED_PAPER' if passed else 'REJECTED_DEVELOPMENT' if development_failed else 'WAITING_FORWARD_VALIDATION','blockers':blockers,'earliest31BarsCloseAt':(boundary+32*duration)*1000,'nextAction':'New separately frozen development experiment required; waiting alone cannot repair this frozen validation.' if development_failed else 'Accumulate new observations without changing parameters.','retiredAgentsRemainRetired':True}
             results.append(result);db.execute('insert into observations values(?,?,?)',(now,id,json.dumps(clean(result))))
             if passed:models.append({**result,'expiresAt':now+86400000})
     db.commit();db.close()

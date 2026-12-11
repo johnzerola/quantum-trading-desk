@@ -1,3 +1,4 @@
+import {REPLAY_VERSION} from '../src/lib/replay-costs';
 /** Autonomous, bounded PAPER_ONLY research. History and trials are never deleted. */
 import {Database} from 'bun:sqlite';
 import {mkdirSync,writeFileSync,renameSync,appendFileSync,openSync,fsyncSync,closeSync} from 'node:fs';
@@ -25,7 +26,7 @@ try{
  const latest=()=>Object.values(Object.fromEntries(models().map(m=>[m.role,m])));
  if(previous&&end-previous<86400||finalStart<0||rows.length-finalStart<1440){publish({mode:'PAPER_LEARNING',at:now,status:'WAITING_NEW_FINAL_WINDOW',nextFinalAt:(previous+86400)*1000,automaticPaperPromotion:true,liveOrders:false,models:latest()});process.exit(0)}
  const trainEnd=Math.floor(rows.length*.55),validationStart=trainEnd+120,validationEnd=Math.floor(rows.length*.8);
- const trialId=sha(JSON.stringify({version:1,rows,contexts,trainEnd,validationStart,validationEnd,finalStart,feePct:.1,slippagePct:.05}));
+ const trialId=sha(JSON.stringify({version:REPLAY_VERSION,rows,contexts,trainEnd,validationStart,validationEnd,finalStart,feePct:.1,slippagePct:.05}));
  // Reserve the final window BEFORE inspecting outcomes, so a crash cannot cause repeated peeking.
  registry.transaction(()=>{registry.query('INSERT INTO trials VALUES(?,?,?,?)').run(trialId,now,end,JSON.stringify({status:'STARTED',trainEnd,validationStart,validationEnd,finalStart}));registry.query('INSERT INTO watermark VALUES(1,?) ON CONFLICT(id) DO UPDATE SET dataEnd=excluded.dataEnd').run(end)})();
  const count=(registry.query('SELECT count(*) n FROM trials').get() as {n:number}).n;
@@ -45,7 +46,7 @@ try{
   const qualify=chosen.train.trades.length>=30&&chosen.train.net>0&&validation.trades.length>=10&&validation.net>Math.max(0,benchmarkValidation.net)&&final.trades.length>=10&&final.net>Math.max(0,benchmarkFinal.net)&&stress.trades.length>=10&&stress.net>0&&lower>0&&!punished;
   const metrics={validationNet:validation.net,finalNet:final.net,benchmarkFinalNet:benchmarkFinal.net,stressedNet:stress.net,validationTrades:validation.trades.length,finalTrades:final.trades.length,bootstrapLower:Number.isFinite(lower)?lower:null};
   trials.push({role,candidates:ranked.map(r=>({strategy:r.strategy,trainNet:r.train.net,trainTrades:r.train.trades.length})),chosen:chosen.strategy,metrics,quarantinedAfterLiveLosses:punished,status:qualify?'QUALIFIED_PAPER':'REJECTED'});
-  if(qualify){const model:Learned={trialId:sha(trialId+role),role,status:'QUALIFIED_PAPER',createdAt:now,expiresAt:now+7*86400000,strategy:chosen.strategy,metrics:{...metrics,bootstrapLower:lower},dataEnd:end};registry.query('INSERT INTO models VALUES(?,?,?,?)').run(model.trialId,role,now,JSON.stringify(model));approved.push(model)}
+  if(qualify){const model:Learned={replayVersion:REPLAY_VERSION,trialId:sha(trialId+role),role,status:'QUALIFIED_PAPER',createdAt:now,expiresAt:now+7*86400000,strategy:chosen.strategy,metrics:{...metrics,bootstrapLower:lower},dataEnd:end};registry.query('INSERT INTO models VALUES(?,?,?,?)').run(model.trialId,role,now,JSON.stringify(model));approved.push(model)}
  }
  const result={mode:'PAPER_LEARNING',at:now,status:approved.length?'CANDIDATES_QUALIFIED':'NO_CANDIDATE_PASSED',trialId,automaticPaperPromotion:true,liveOrders:false,
   data:{bars:rows.length,first:rows[0].time,end,sha256:sha(JSON.stringify(rows)),stepSeconds:60},split:{trainEnd,validationStart,validationEnd,finalStart,embargoBars:120},trials,

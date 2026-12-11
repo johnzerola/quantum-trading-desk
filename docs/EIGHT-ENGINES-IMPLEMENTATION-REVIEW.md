@@ -32,3 +32,7 @@ A curva marcada começa quando a auditoria foi implantada. Drawdown reportado pe
 5. RL FinRL/Qlib somente com dataset maior, baseline simples e final intocado. Aguardar dados reais novos; copiar estratégia não produz lucratividade automaticamente.
 
 Nada nesta revisão promove as candidatas reprovadas, aumenta o orçamento de perdas ou demonstra melhora de retorno. O ganho comprovado é reprodutibilidade, transparência de custos e qualidade de diagnóstico.
+
+## Atualização: comparação executada
+
+A prioridade 1 foi executada com vectorbt e planner independente. Ver [contrato, resultados e limitações](REPLAY-RECONCILIATION.md). Benchmark, fit separado da inferência e memória de risco datada foram acrescentados nesta etapa. Não implica instalação integral dos oito frameworks.

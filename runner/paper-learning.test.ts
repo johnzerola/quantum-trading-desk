@@ -1,8 +1,9 @@
+import {REPLAY_VERSION} from '../src/lib/replay-costs';
 import {test,expect} from 'bun:test';
 import {learningCandidates,validLearned,bootstrapLower,replayPilot,newLearning,learnedPilotStrategies,applyLearningModels,type Learned} from '../src/lib/paper-learning';
 import {newForward} from '../src/lib/continuous-demo';
 const now=1800000000000;
-const model=():Learned=>({trialId:'a'.repeat(64),role:'trend-long',createdAt:now,expiresAt:now+86400000,status:'QUALIFIED_PAPER',strategy:learningCandidates('trend-long')[0],metrics:{validationNet:1,finalNet:1,benchmarkFinalNet:0,stressedNet:1,validationTrades:10,finalTrades:10,bootstrapLower:.01},dataEnd:now/1000});
+const model=():Learned=>({replayVersion:REPLAY_VERSION,trialId:'a'.repeat(64),role:'trend-long',createdAt:now,expiresAt:now+86400000,status:'QUALIFIED_PAPER',strategy:learningCandidates('trend-long')[0],metrics:{validationNet:1,finalNet:1,benchmarkFinalNet:0,stressedNet:1,validationTrades:10,finalTrades:10,bootstrapLower:.01},dataEnd:now/1000});
 test('only bounded, cost-tested, sufficiently sampled, current paper models qualify',()=>{
  expect(validLearned(model(),now)).toBe(true);
  for(const m of [{...model(),expiresAt:now-1},{...model(),metrics:{...model().metrics,stressedNet:-1}},{...model(),metrics:{...model().metrics,finalTrades:2}},{...model(),strategy:{...model().strategy,notional:1000}}])expect(validLearned(m,now)).toBe(false);
@@ -38,5 +39,7 @@ test('replay accounts adverse stop in entry candle without using future 4h conte
  rows[500].low=100;
  const context={at:now+500*60000-14400000,close:110,ema20:109,ema50:108,ema200:100,adx:30,atrPct:1,volumeRatio:1,rsi:50};
  const result=replayPilot(rows,[context],learningCandidates('trend-long').find(s=>s.takeProfitPct===2)!,500,501);
- expect(result.trades).toHaveLength(1);expect(result.net).toBeLessThan(-.2);
+ expect(result.trades).toHaveLength(1);expect(result.net).toBeCloseTo(-.2,10);
 });
+
+test('legacy replay models cannot be promoted',()=>{expect(validLearned({...model(),replayVersion:'legacy'},now)).toBe(false)});

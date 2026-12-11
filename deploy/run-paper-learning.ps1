@@ -15,6 +15,11 @@ try{
  if($LASTEXITCODE -ne 0){throw 'Public history refresh failed; no candidate promotion.'}
  & (Join-Path $nativeRoot 'runtime/bun.exe') (Join-Path $root 'runner/dist/paper-learner.js') >> $log 2>&1
  if($LASTEXITCODE -ne 0){throw 'Learning validation failed; inspect preserved trial history.'}
+ $replayReport=Join-Path $env:PUBLIC_FEED_DIR 'replay-reconciliation.json'
+ if(-not (Test-Path -LiteralPath $replayReport) -or ((Get-Date)-(Get-Item -LiteralPath $replayReport).LastWriteTime).TotalHours -ge 6){
+  & 'G:/TradeAI-Studio/.venv/Scripts/python.exe' (Join-Path $root 'runner/replay_reconcile.py') >> $log 2>&1
+  if($LASTEXITCODE -ne 0){throw 'Replay reconciliation mismatch; comparative research stopped, demo limits unchanged.'}
+ }
  $challengerReport=Join-Path $env:PUBLIC_FEED_DIR 'quantlab-challengers.json'
  if(-not (Test-Path -LiteralPath $challengerReport) -or ((Get-Date)-(Get-Item -LiteralPath $challengerReport).LastWriteTime).TotalMinutes -ge 30){
   & 'G:/TradeAI-Studio/.venv/Scripts/python.exe' (Join-Path $root 'runner/quantlab_challengers.py') >> $log 2>&1
