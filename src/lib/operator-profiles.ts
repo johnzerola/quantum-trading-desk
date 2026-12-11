@@ -14,7 +14,8 @@ export const OPERATOR_PROFILES:OperatorProfile[]=[
  ].flatMap(([family,btc,eth,label,timeframe,method])=>['BTCUSDT','ETHUSDT'].map((symbol,i)=>({seat:`${family}-${symbol}`,name:i?eth:btc,family:label,symbol,timeframe,rhythm:`Avalia vela ${timeframe} fechada; contexto 4h e risco`,method,binding:`quantlab-${symbol}-${family}`,experimental:true as const}))),
 ];
 export function operatorRoster(forward:{slots:{role:string;agentId:string}[]},active:string[],retired:Record<string,unknown>,checks:Record<string,{reason?:string}>,operations:{agentId:string;status:string}[]){
- return OPERATOR_PROFILES.map(p=>{
+ return OPERATOR_PROFILES.map(profile=>{
+  const p=profile.binding.startsWith('pilot:')?{...profile,symbol:'BTCUSDT / ETHUSDT (modelo aprendido: BTC)',rhythm:profile.rhythm+'; busca experimental nos dois pares'}:profile;
   const id=p.binding.startsWith('pilot:')?forward.slots.find(s=>s.role===p.binding.slice(6))?.agentId:p.binding;
   return {...p,agentId:id??null,status:id&&retired[id]?'RETIRED':id&&operations.some(o=>o.agentId===id&&o.status==='open')?'POSITION_OPEN':id&&active.includes(id)?'SELECTED_WAITING_SIGNAL':'RESERVE',reason:id?checks[id]?.reason??null:null};
  });

@@ -73,8 +73,16 @@ def main():
     from quantlab_bridge import public_frame,clean
     from quantlab.strategies import REGISTRY
     ARCHIVE.mkdir(parents=True,exist_ok=True);results=[];now=int(time.time()*1000);digests=[]
+    # Freeze first-observation boundary. Future-only evidence stays distinct from reused history.
+    boundary_file=ARCHIVE/'prospective-boundaries.json'
+    boundaries=json.loads(boundary_file.read_text()) if boundary_file.exists() else {}
+    prospective=[]
     for symbol in ['BTCUSDT','ETHUSDT']:
         original,raw=public_frame(symbol,'4h');frame=original.rename(columns=str.lower);digests.append(hashlib.sha256(json.dumps(raw).encode()).hexdigest());n=len(frame)
+        if symbol not in boundaries:
+            boundaries[symbol]=int(frame.index[-1].timestamp())
+            temporary=boundary_file.with_suffix('.tmp');temporary.write_text(json.dumps(boundaries),encoding='utf-8');os.replace(temporary,boundary_file)
+        future_start=next((i for i,t in enumerate(frame.index) if t.timestamp()>boundaries[symbol]),n)
         for name in ['bollinger_meanrev','donchian_trend','ema_pullback','rsi_macd']:
             if name=='rsi_macd':side=indicators(frame);sa=np.full(n,2.);ta=np.full(n,4.)
             else:
@@ -84,6 +92,11 @@ def main():
             causal=bool(np.array_equal(prefix,side[:cut]))
             validation=replay(frame,side,sa,ta,int(n*.5)+embargo,cut)
             final=[replay(frame,side,sa,ta,cut+embargo,n,m) for m in [1,2,3]]
+            future=[replay(frame,side,sa,ta,future_start,n,m) for m in [1,2,3]] if n-future_start>=31 else []
+            prospective.append({'id':f'quantlab-{symbol}-{name}','boundary':boundaries[symbol],
+                'newClosedBars':n-future_start,'status':'DIAGNOSTIC_FUTURE_WINDOW' if future else 'WAITING_AT_LEAST_31_NEW_4H_BARS',
+                'costs':future,'promotionAllowed':False,
+                'note':'Frozen prospective boundary; expanding-window reports are dependent and never counted as independent repeated trials.'})
             passed=causal and validation['trades']>=30 and validation['netUsd']>0 and all(r['trades']>=30 and r['netUsd']>0 for r in final)
             results.append({'id':f'quantlab-{symbol}-{name}','symbol':symbol,'strategy':name,'timeframe':'4h','causalPrefixMatch':causal,
                 'validation':validation,'final':final,'status':'PASSED_CAUSAL_COST_STRESS' if passed else 'REJECTED_OR_INSUFFICIENT_SAMPLE',
@@ -92,7 +105,7 @@ def main():
     # All baseline inputs come from validation only, never the final performance.
     observations=[r['validation']['pnls'] for r in results[:3]];expected=np.array([np.mean(v) if v else 0 for v in observations])
     covariance=np.diag([np.var(v) if len(v)>1 else 1 for v in observations])
-    report={'mode':'RESEARCH_ONLY','at':now,'results':results,'quantum':quantum_comparison(expected,covariance),'liveOrders':False,'promotionAllowed':False,
+    report={'mode':'RESEARCH_ONLY','at':now,'results':results,'prospectiveValidation':prospective,'quantum':quantum_comparison(expected,covariance),'liveOrders':False,'promotionAllowed':False,
             'dataSha256':digests,'limitations':['Fixed hypotheses; repeated final windows are diagnostic, not new independent evidence.','OHLC fills lack queue/funding/impact.','RSI/MACD is research only until separate new-period qualification.']}
     payload=json.dumps(clean(report),allow_nan=False,ensure_ascii=False);runid=hashlib.sha256(payload.encode()).hexdigest()
     (ARCHIVE/(str(now)+'-'+runid[:12]+'.json')).write_text(payload,encoding='utf-8')

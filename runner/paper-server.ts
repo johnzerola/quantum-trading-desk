@@ -31,6 +31,7 @@ import { technicalEntryGate } from '../src/lib/technical-gate';
 import {newForward,withRangePilots,rotatePilots,pilotStrategies,pilotSignal,resumePaper,pilotBudgetAllows,type ForwardState} from '../src/lib/continuous-demo';
 import {runtimeCoverage} from '../src/lib/runtime-coverage';
 import {operatorRoster} from '../src/lib/operator-profiles';
+import {pilotOpportunities} from '../src/lib/pilot-opportunities';
 import {newQuantlabDemo,selectQuantlab,scheduleQuantlab,quantlabDecision,quantlabExit,QUANTLAB_CANDIDATES,type QuantlabDemo} from '../src/lib/quantlab-demo';
 installFileFeed();
 
@@ -207,6 +208,8 @@ async function cycle(forceEntries = false) {
     }
 
     if (state.automation) {
+      // Per-cycle diagnostics must not keep old successful signals for retired/open agents.
+      entryChecks={};
       if(state.forward.enabled){
        if(state.learning.enabled){
         let report:unknown=null;try{report=await Bun.file(join(FEED_DIR,'paper-learning.json')).json()}catch{}
@@ -235,6 +238,8 @@ async function cycle(forceEntries = false) {
         for (const e of evolved.events) console.log('strategy_switch', e.agentId, e.from, '->', e.to, e.reason);
       }
       const candles = await fetchKlines(state.symbol, '1m', 500);
+      let ethCandles:Awaited<ReturnType<typeof fetchKlines>>=[];
+      try{if(marks.ETHUSDT)ethCandles=await fetchKlines('ETHUSDT','1m',500)}catch{}
       let quantContext:unknown=null;
       try{quantContext=await Bun.file(join(FEED_DIR,'technical-context.json')).json()}catch{}
       if(state.quantlabDemo.enabled){
@@ -255,20 +260,22 @@ async function cycle(forceEntries = false) {
       try{if(!state.quantlabDemo.enabled)rangeShadowCycle(candles,quantContext,marks[state.symbol],now);rangeError=null}catch(error){rangeError=error instanceof Error?error.message:'Range research unavailable'}
       for (const agentId of state.agentIds) {
         if(agentId.startsWith('pilot-v2-')&&!state.forward.enabled)continue;
-        if(!team.active.includes(agentId))continue;
+        if(!team.active.includes(agentId)){entryChecks[agentId]={entry:false,reason:state.team.retired[agentId]?'Retirado após perdas; aguardando substituição/revalidação.':'Reserva; sem vaga de execução.'};continue;}
         const slot=state.forward.slots.find(s=>s.agentId===agentId),learned=slot&&state.learning.enabled?state.learning.applied[slot.role]:null;
         if(learned&&!validLearned(learned,now)){entryChecks[agentId]={entry:false,reason:'Modelo expirado: aguardando revalidação em dados novos.'};continue;}
-        if (state.operations.filter(operation => operation.status === 'open').length >= MAX_OPERATORS) break;
-        if (state.operations.some(operation => operation.agentId === agentId && operation.status === 'open')) continue;
+        if (state.operations.filter(operation => operation.status === 'open').length >= MAX_OPERATORS){entryChecks[agentId]={entry:false,reason:'Cinco posições abertas; sem vaga adicional.'};continue;}
+        if (state.operations.some(operation => operation.agentId === agentId && operation.status === 'open')){entryChecks[agentId]={entry:false,reason:'Posição já aberta; somente gerenciamento de saída.'};continue;}
         const isQuantlab=agentId.startsWith('quantlab-');
         if(isQuantlab&&!state.quantlabDemo.enabled)continue;
         const lastActivity = Math.max(0, ...state.operations.filter(o => o.agentId === agentId).map(o => o.closedAt ?? o.openedAt ?? 0));
         const candidate=isQuantlab?quantlabDecision(quantlabSignals,agentId,marks[agentId.split('-')[1]],lastActivity,now):null;
         const strategy = candidate?.entry&&'strategy'in candidate?candidate.strategy:strategyFor(agentId);
-        const decision=isQuantlab?candidate:agentId.startsWith('pilot-v2-')?pilotSignal(candles,strategy,lastActivity,now,state.limits.feePct,state.limits.slippagePct):evaluateLatestStrategy(candles,strategy);
+        const opportunityExposure=Object.fromEntries(['BTCUSDT','ETHUSDT'].map(symbol=>[symbol,state.operations.filter(o=>o.status==='open'&&o.symbol===symbol).reduce((n,o)=>n+o.quantity*(marks[symbol]??o.entry),0)]));
+        const opportunities=agentId.startsWith('pilot-v2-')?pilotOpportunities({BTCUSDT:candles,ETHUSDT:ethCandles},marks,quantContext,strategy,lastActivity,now,state.limits.feePct,state.limits.slippagePct,opportunityExposure):null;
+        const decision=isQuantlab?candidate:opportunities?{entry:Boolean(opportunities.selected),reason:opportunities.selected?.reason??opportunities.checks.map(c=>c.symbol+': '+c.reason).join(' | ')}:evaluateLatestStrategy(candles,strategy);
         entryChecks[agentId]={entry:decision?.entry??false,reason:decision&&'reason'in decision?String(decision.reason):'Sinal da estratégia histórica.'};
         if (!decision?.entry) continue;
-        const symbol=candidate?.entry&&'symbol'in candidate?candidate.symbol:state.symbol;
+        const symbol=candidate?.entry&&'symbol'in candidate?candidate.symbol:opportunities?.selected?.symbol??state.symbol;
         const market = marks[symbol];
         if (!market) continue;
         const settings = { ...strategySettings(strategy), notional: Math.min(20,strategy.notional) };
@@ -289,9 +296,9 @@ async function cycle(forceEntries = false) {
         const exposure=(items:Operation[])=>items.reduce((sum,o)=>sum+o.quantity*(marks[o.symbol]??o.entry),0);
         const portfolio=portfolioGate({equity:account.equity,cash:account.cash,dayStart:state.risk.dayStart,peak:state.risk.peak,
           gross:exposure(positions),assetExposure:exposure(positions.filter(o=>o.symbol===symbol)),positions:positions.length,notional:settings.notional});
-        if(!portfolio.ok){state.lastError=`${agentId}: ${portfolio.reason}`;continue;}
+        if(!portfolio.ok){entryChecks[agentId]={entry:false,reason:portfolio.reason};state.lastError=`${agentId}: ${portfolio.reason}`;continue;}
         const check = checkOrder({ notionalUsd: settings.notional, dailyPnlUsd: dailyPnl(state.operations, marks, now), limits: state.limits, cashUsd: account.cash - settings.notional * state.limits.feePct / 100 });
-        if (!check.ok) { state.lastError = `${agentId}: ${check.reasons.join(' ')}`; continue; }
+        if (!check.ok) { entryChecks[agentId]={entry:false,reason:check.reasons.join(' ')};state.lastError = `${agentId}: ${check.reasons.join(' ')}`; continue; }
         const operation: Operation = {
           id: crypto.randomUUID(), agentId, symbol, side: strategy.side, simulated: true, paperBot: true,
           status: 'open', openedAt: now, ...openPaper(market, strategy.side, settings.notional, state.limits),
