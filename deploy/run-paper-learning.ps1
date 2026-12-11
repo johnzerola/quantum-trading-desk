@@ -30,6 +30,11 @@ try{
   & 'G:/TradeAI-Studio/.venv/Scripts/python.exe' (Join-Path $root 'runner/regime_research.py') >> $log 2>&1
   if($LASTEXITCODE -ne 0){throw 'Comparative regime research failed; no promotion.'}
  }
+ $gpuReport=Join-Path $env:PUBLIC_FEED_DIR 'gpu-scenarios.json'
+ if(-not (Test-Path -LiteralPath $gpuReport) -or ((Get-Date)-(Get-Item -LiteralPath $gpuReport).LastWriteTime).TotalHours -ge 6){
+  & 'G:/TradeAI-Studio/.venv/Scripts/python.exe' (Join-Path $root 'runner/gpu_scenarios.py') >> $log 2>&1
+  if($LASTEXITCODE -ne 0){Write-Warning 'Optional GPU research failed; trading and risk limits unchanged.'}
+ }
  & 'C:/Users/DINO/AppData/Local/Programs/Python/Python313/python.exe' (Join-Path $root 'runner/archive-backup.py') >> $log 2>&1
  if($LASTEXITCODE -ne 0){throw 'Backup verification failed.'}
  & 'C:/Users/DINO/AppData/Local/Programs/Python/Python313/python.exe' (Join-Path $root 'runner/research_pack.py') >> $log 2>&1

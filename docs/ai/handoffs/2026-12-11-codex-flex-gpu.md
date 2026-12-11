@@ -1,0 +1,3 @@
+# Flexibilidade de stake e teste GPU
+
+Confirmado PR10 carregado após comando do usuário; agora stake até5USD aceita redução de risco. Contratov4,coortes preservadas,18replays coincidentes/12candidatas rejeitadas. GPU numéricaCUDA validada100milx64 contraCPU(delta0),mais lenta comJIT;opcional6h,semordens. OffloadLLM4camadas respondeu1vez e depoistimeout;defaultCPU,opt-inLOCAL_ADVISOR_GPU. Builds emdistaguardamreloadpara regra flexível. Ver FLEXIBLE-DEMO-GPU-AND-DOMAIN-AI.md. Testes Bun sizing/QuantLab/learner/políticaGPU;Python replay7+kernelreferência2. Sem treinoLLMnovo,sem driverglobal,sem resetfinanceiro.

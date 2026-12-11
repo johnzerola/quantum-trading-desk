@@ -26,7 +26,8 @@ jobs:
       - run: python -m unittest discover -s runner -p test_regime_research.py -v
       - run: python -m unittest discover -s runner -p test_challenger_policy.py -v
       - run: python -m unittest discover -s runner -p test_replay_reconcile.py -v
-      - run: bun test runner/replay-costs.test.ts runner/demo-entry-size.test.ts
+      - run: bun test runner/replay-costs.test.ts runner/demo-entry-size.test.ts runner/local-gpu-policy.test.ts
+      - run: python -m unittest discover -s runner -p test_gpu_scenarios.py -v
       - run: python -m unittest discover -s runner -p test_research_metrics.py -v
       - run: python -m unittest discover -s runner -p test_strategy_evidence.py -v
       - run: bun build runner/paper-server.ts runner/paper-learner.ts --target bun --outdir /tmp/paper-compiled

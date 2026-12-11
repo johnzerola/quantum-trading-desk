@@ -48,7 +48,6 @@ def replay(frame,side,stop_atr,target_atr,start,end,mult=1,allow_entry=None,max_
             if original_risk and not (.15<=stop<=5 and .9<=target<=15):continue
             # Freeze base position size while stressing costs; shrinking it would hide losses.
             notional=min(5,.2/((stop+.3)/100))
-            if notional<5:continue
             s=int(side[i-1]);entry=bar.open*(1+s*.0005*mult)
             stop_market,target_market=exit_levels(entry,s,stop,target,.001*mult,.0005*mult)
             position=dict(side=s,entry=entry,qty=notional/entry,fee=notional*.001*mult,bar=i,stop=stop_market,target=target_market)

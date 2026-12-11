@@ -31,7 +31,6 @@ def independent_plan(frame,side,stop_atr,target_atr,start,end,mult=1,max_bars=30
             if not math.isfinite(tp):tp=max(.9,min(20,2*sl))
             if not .15<=sl<=10 or not .9<=tp<=20 or (original_risk and (sl>5 or tp>15)):continue
             s=int(side[i-1]);entry=o*(1+s*.0005*mult);notional=min(5,.2/((sl+.3)/100))
-            if notional<5:continue
             q=notional/entry
             # Solve net P&L equation directly, without importing the primary level function.
             fee=.001*mult;slip=.0005*mult

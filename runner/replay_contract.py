@@ -1,6 +1,6 @@
 """Paper replay v2: net-of-fee stop/target levels match trading.ts/netPnlOf."""
 import math
-VERSION='paper-replay-net-v3-usd5'
+VERSION='paper-replay-net-v4-usd5-flex'
 
 def exit_levels(entry,side,stop_pct,target_pct,fee,slip):
     if side not in (-1,1) or not all(math.isfinite(v) for v in [entry,stop_pct,target_pct,fee,slip]) or entry<=0 or min(stop_pct,target_pct)<=0 or not 0<=fee<.1 or not 0<=slip<.1:raise ValueError('Invalid exit contract')

@@ -1,0 +1,25 @@
+{
+  "mode": "READ_ONLY_BOOTSTRAP_GPU_RESEARCH",
+  "at": 1797013244785,
+  "paths": 100000,
+  "horizonBars": 64,
+  "observations": 998,
+  "backend": "CUDA_VERIFIED",
+  "gpuFreeMiBBefore": 4818,
+  "gpuMatchedCpu": true,
+  "maxAbsoluteDifference": 0.0,
+  "cpuCalculationSeconds": 0.09911370009649545,
+  "gpuSecondsIncludingJitTransfers": 1.8379613996949047,
+  "gpuError": null,
+  "conditionalPositivePathFraction": 0.4705,
+  "pathDrawdown95Pct": 1.6613420054577401,
+  "maxExplicitDeviceBufferMiB": 2.0625,
+  "liveOrders": false,
+  "promotionAllowed": false,
+  "limitations": [
+    "IID historical bootstrap, not a forecast or strategy win probability.",
+    "No spread/fees/funding/order policy modeled: not an entry validator.",
+    "GPU time includes compilation/transfers; CPU time excludes sampling. No speed advantage asserted.",
+    "Device buffer limit excludes CUDA context/runtime; free VRAM may change."
+  ]
+}
