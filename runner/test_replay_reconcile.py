@@ -20,9 +20,9 @@ class ReplayTests(unittest.TestCase):
     def test_no_signal_no_trades(self):
         f=self.frame();r=reconcile(f,np.zeros(len(f)),np.ones(len(f))*2,np.ones(len(f))*4,20,len(f))
         self.assertEqual(r['trades'],0);self.assertEqual(r['status'],'MATCH')
-    def test_five_dollar_floor_never_increases_stop_risk_budget(self):
+    def test_risk_reduced_entries_below_five_reconcile(self):
         f=self.frame();r=reconcile(f,np.ones(len(f)),np.ones(len(f))*2,np.ones(len(f))*4,20,len(f))
-        self.assertEqual(r['status'],'MATCH');self.assertEqual(r['trades'],0)
+        self.assertEqual(r['status'],'MATCH');self.assertGreater(r['trades'],0)
     def test_open_exit_precedes_intra_bar_stop_and_ambiguous_stop_is_adverse(self):
         f=self.frame();side=np.ones(len(f));side[21]=0;f.iloc[22,f.columns.get_loc('low')]=1
         r=reconcile(f,side,np.ones(len(f))*2,np.ones(len(f))*4,20,24)

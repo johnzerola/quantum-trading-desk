@@ -280,7 +280,7 @@ async function cycle(forceEntries = false) {
         const market = marks[symbol];
         if (!market) continue;
         const settings = { ...strategySettings(strategy), notional: demoEntryNotional(strategy.notional) };
-        if(!settings.notional){entryChecks[agentId]={entry:false,reason:'Risco exige entrada abaixo de US$5; mínimo não pode ampliar risco.'};continue;}
+        if(!settings.notional){entryChecks[agentId]={entry:false,reason:'Valor de entrada demo inválido.'};continue;}
         if(agentId.includes('-range-')&&decision&&'targetPct'in decision&&decision.entry){settings.takeProfitPct=Number(decision.targetPct);settings.stopLossPct=Number(decision.stopPct);settings.maxMinutes=Number(decision.maxMinutes);}
         const technical=technicalEntryGate(quantContext,symbol,strategy.side,settings.takeProfitPct,state.limits.feePct,state.limits.slippagePct,now,candidate?.entry&&'regime'in candidate?candidate.regime:strategy.id.includes('-range-')?'range':'trend');
         if(!technical.ok){entryChecks[agentId]={entry:false,reason:technical.reasons.join(' ')};continue;}
@@ -496,6 +496,10 @@ Bun.serve({
       try{const report=await Bun.file(join(FEED_DIR,'replay-reconciliation.json')).json();const age=Date.now()-report.at;
        return json({...report,available:age>=0&&age<=21600000,ageSeconds:age/1000})}
       catch{return json({available:false,mode:'INDEPENDENT_REPLAY_RECONCILIATION',promotionAllowed:false,liveOrders:false})}
+    }
+    if(request.method==='GET'&&url.pathname==='/research/gpu'){
+      try{const r=await Bun.file(join(FEED_DIR,'gpu-scenarios.json')).json();const age=Date.now()-r.at;return json({...r,available:age>=0&&age<=21600000})}
+      catch{return json({available:false,liveOrders:false,promotionAllowed:false})}
     }
     if(request.method==='GET'&&url.pathname==='/research/diagnostics'){
       try{const report=await Bun.file(join(FEED_DIR,'research-pack.json')).json();const age=Date.now()-report.at;
