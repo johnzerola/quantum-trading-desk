@@ -21,6 +21,7 @@ jobs:
       - run: bun install --ignore-scripts
       - run: bun test runner/paper-learning.test.ts runner/durable-audit.test.ts runner/durable-store.test.ts runner/quote-marks.test.ts runner/continuous-demo.test.ts
       - run: bun test runner/swing-risk.test.ts runner/quantlab-demo.test.ts
+      - run: bun test runner/pilot-opportunities.test.ts
       - run: pip install numpy==2.2.6 pandas==2.2.3
       - run: python -m unittest discover -s runner -p test_regime_research.py -v
       - run: python -m unittest discover -s runner -p test_strategy_evidence.py -v
