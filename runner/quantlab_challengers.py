@@ -3,7 +3,7 @@ import sys,os,json,time,math,hashlib,sqlite3
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'work/engine-libs'),str(ROOT/'integrations/quantlab/quantlab_project'),str(ROOT/'runner')]
-from challenger_policy import VARIANTS,qualifies,allowed_params
+from challenger_policy import VARIANTS,qualifies,allowed_params,qualification_blockers
 from regime_research import replay
 from quantlab_bridge import public_frame,clean
 from quantlab.strategies import REGISTRY
@@ -25,9 +25,20 @@ def main():
     db.execute('pragma journal_mode=WAL');db.execute('pragma synchronous=FULL')
     db.execute('create table if not exists frozen(id text primary key,at integer,payload text)')
     db.execute('create table if not exists observations(at integer,id text,payload text,primary key(at,id))')
+    db.execute('create table if not exists market_bars(symbol text,timeframe text,at integer,payload text,primary key(symbol,timeframe,at))')
     now=int(time.time()*1000);results=[];models=[]
     for symbol in ['BTCUSDT','ETHUSDT']:
         frames={tf:public_frame(symbol,tf)[0].rename(columns=str.lower) for tf in ['4h','15m']}
+        # Preserve observations as the rolling API window advances; future experiments can
+        # use longer development history without overwriting earlier frozen experiments.
+        for timeframe,archived_frame in frames.items():
+            for at,bar in archived_frame.iterrows():
+                values=[float(bar[k]) for k in ['open','high','low','close','volume']]
+                stamp=int(at.timestamp());payload=json.dumps(values,separators=(',',':'))
+                old=db.execute('select payload from market_bars where symbol=? and timeframe=? and at=?',(symbol,timeframe,stamp)).fetchone()
+                if old and old[0]!=payload:raise ValueError('Archived closed bar changed; refusing silent replacement')
+                db.execute('insert or ignore into market_bars values(?,?,?,?)',(symbol,timeframe,stamp,payload))
+        db.commit()
         four=frames['4h'];tech=features([[int(t.timestamp()*1000),r.open,r.high,r.low,r.close,r.volume] for t,r in four.iterrows()])
         close_times=tech.index.view('int64')//1000000+14400000
         for family,params_list in VARIANTS.items():
@@ -71,14 +82,16 @@ def main():
                 final,causal=evaluate(chosen,start,n);stress,_=evaluate(chosen,start,n,2);baseline,_=evaluate({},start,n)
             lower=lower_bound(final['pnls'],len(VARIANTS)*2*2)
             passed=causal and qualifies(validation,final,stress,baseline,lower)
+            blockers=qualification_blockers(validation,final,stress,baseline,lower,n-start)
+            development_failed=validation['trades']<30 or validation['netUsd']<=0
             # Only a new-period qualified version can be offered for paper execution.
             version=hashlib.sha256(json.dumps([id,chosen,boundary],sort_keys=True).encode()).hexdigest()
-            result={'id':id,'symbol':symbol,'strategy':family,'timeframe':tf,'params':chosen,'version':version,'frozenAt':frozen['frozenAt'],'boundary':boundary,'newClosedBars':n-start,'validation':validation,'prospectiveFinal':final,'stressedFinal':stress,'baseline':baseline,'bootstrapLower':lower,'causal':bool(causal),'status':'QUALIFIED_PAPER' if passed else 'WAITING_OR_REJECTED','retiredAgentsRemainRetired':True}
+            result={'id':id,'symbol':symbol,'strategy':family,'timeframe':tf,'params':chosen,'version':version,'frozenAt':frozen['frozenAt'],'boundary':boundary,'newClosedBars':n-start,'validation':validation,'prospectiveFinal':final,'stressedFinal':stress,'baseline':baseline,'bootstrapLower':lower,'causal':bool(causal),'status':'QUALIFIED_PAPER' if passed else 'REJECTED_DEVELOPMENT' if development_failed else 'WAITING_FORWARD_VALIDATION','blockers':blockers,'earliest31BarsCloseAt':(boundary+32*duration)*1000,'nextAction':'New separately frozen development experiment required; waiting alone cannot repair this frozen validation.' if development_failed else 'Accumulate new observations without changing parameters.','retiredAgentsRemainRetired':True}
             results.append(result);db.execute('insert into observations values(?,?,?)',(now,id,json.dumps(clean(result))))
             if passed:models.append({**result,'expiresAt':now+86400000})
     db.commit();db.close()
     report={'mode':'QUANTLAB_CHALLENGERS','at':now,'liveOrders':False,'models':models,'results':results,
             'limitations':['Frozen candidates; no repeated holdout promotion. Expanding-window measurements remain dependent.','Costs doubled and baseline comparison; no guarantee of profit.','OHLC replay and closed 4h vetoes; no queue/funding/impact.','Retired agents are never reactivated by this report.']}
     target=FEED/'quantlab-challengers.json';tmp=target.with_suffix('.tmp');tmp.write_text(json.dumps(clean(report),allow_nan=False),encoding='utf-8');os.replace(tmp,target)
-    print(json.dumps({'candidates':len(results),'qualified':len(models),'statusCounts':{s:sum(r['status']==s for r in results) for s in ['QUALIFIED_PAPER','WAITING_OR_REJECTED']}}))
+    print(json.dumps({'candidates':len(results),'qualified':len(models),'statusCounts':{s:sum(r['status']==s for r in results) for s in sorted(set(r['status'] for r in results))}}))
 if __name__=='__main__':main()
