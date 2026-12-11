@@ -32,3 +32,13 @@ test('scheduler fills only two seats, preserves open positions and admits ready 
  expect(scheduleQuantlab(s,{},ready,[s.selected[0]]).selected).toEqual([s.selected[0],ready[0]]);
  expect(scheduleQuantlab(s,{[ready[0]]:{}},ready,[]).selected).toEqual(ready.slice(1,3));
 });
+test('swing risk overlay is fail-closed and preserves original stop with reduced notional',()=>{
+ const r=valid();Object.assign(r.signals[0],{timeframe:'4h',stopPct:8,targetPct:16});
+ expect(quantlabDecision(r,id,100,0,now).entry).toBe(false);
+ Object.assign(r.signals[0],{riskValidation:{status:'PASSED_CAUSAL_COST_STRESS',at:now}});
+ const d=quantlabDecision(r,id,100,0,now);
+ expect(d.entry).toBe(true);
+ if(d.entry&&'strategy'in d){expect(d.strategy.notional).toBeLessThan(3);expect(d.strategy.stopLossPct).toBe(8)}
+ Object.assign(r.signals[0],{riskValidation:{status:'PASSED_CAUSAL_COST_STRESS',at:now-86400001}});
+ expect(quantlabDecision(r,id,100,0,now).entry).toBe(false);
+});

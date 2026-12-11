@@ -20,6 +20,9 @@ jobs:
           python-version: '3.13'
       - run: bun install --ignore-scripts
       - run: bun test runner/paper-learning.test.ts runner/durable-audit.test.ts runner/durable-store.test.ts runner/quote-marks.test.ts runner/continuous-demo.test.ts
+      - run: bun test runner/swing-risk.test.ts runner/quantlab-demo.test.ts
+      - run: pip install numpy==2.2.6 pandas==2.2.3
+      - run: python -m unittest discover -s runner -p test_regime_research.py -v
       - run: python -m unittest discover -s runner -p test_strategy_evidence.py -v
       - run: bun build runner/paper-server.ts runner/paper-learner.ts --target bun --outdir /tmp/paper-compiled
       - run: python -m py_compile runner/learning-history.py runner/archive-backup.py

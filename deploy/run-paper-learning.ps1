@@ -15,6 +15,11 @@ try{
  if($LASTEXITCODE -ne 0){throw 'Public history refresh failed; no candidate promotion.'}
  & (Join-Path $nativeRoot 'runtime/bun.exe') (Join-Path $root 'runner/dist/paper-learner.js') >> $log 2>&1
  if($LASTEXITCODE -ne 0){throw 'Learning validation failed; inspect preserved trial history.'}
+ $regimeReport=Join-Path $env:PUBLIC_FEED_DIR 'regime-research.json'
+ if(-not (Test-Path -LiteralPath $regimeReport) -or ((Get-Date)-(Get-Item -LiteralPath $regimeReport).LastWriteTime).TotalHours -ge 6){
+  & 'G:/TradeAI-Studio/.venv/Scripts/python.exe' (Join-Path $root 'runner/regime_research.py') >> $log 2>&1
+  if($LASTEXITCODE -ne 0){throw 'Comparative regime research failed; no promotion.'}
+ }
  & 'C:/Users/DINO/AppData/Local/Programs/Python/Python313/python.exe' (Join-Path $root 'runner/archive-backup.py') >> $log 2>&1
  if($LASTEXITCODE -ne 0){throw 'Backup verification failed.'}
 }finally{if($lock){$lock.Dispose()}}
