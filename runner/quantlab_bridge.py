@@ -182,13 +182,19 @@ def service_health():
 def forward_signals():
     """Fresh closed-bar signals only. Native Trade owns all demo orders/risk/persistence."""
     from quantlab.data.features import atr
+    from challenger_policy import qualified_model
     while True:
         try:
             signals=[]
+            try:challengers=json.loads((FEED/'quantlab-challengers.json').read_text('utf-8'))
+            except (OSError,ValueError):challengers={}
             for symbol in ['BTCUSDT','ETHUSDT']:
                 datasets={tf:public_frame(symbol,tf)[0].rename(columns=str.lower) for tf in ['4h','15m']}
                 for name,cls in sorted(REGISTRY.items()):
-                    tf='15m' if cls.kind=='day' else '4h';frame=datasets[tf];strategy=cls();sig=strategy.generate(frame).iloc[-1]
+                    tf='15m' if cls.kind=='day' else '4h';frame=datasets[tf];strategy=cls();original_sig=strategy.generate(frame).iloc[-1]
+                    model=qualified_model(challengers,f'quantlab-{symbol}-{name}',time.time()*1000)
+                    if model:strategy=cls(**model['params'])
+                    sig=strategy.generate(frame).iloc[-1] if model else original_sig
                     a=float(atr(frame,14).iloc[-1]);price=float(frame.close.iloc[-1]);minutes=15 if tf=='15m' else 240
                     stop=100*float(sig['stop_atr'])*a/price;target=100*float(sig['tp_atr'])*a/price
                     protective=not math.isfinite(target)
@@ -206,6 +212,8 @@ def forward_signals():
                       'barCloseAt':int((frame.index[-1]+pd.Timedelta(minutes=minutes)).timestamp()*1000),
                       'side':int(sig['side']),'reference':price,'stopPct':stop,'targetPct':target,'protectiveTargetOverlay':protective,
                       'riskValidation':risk_validation,
+                      'challengerVersion':model['version'] if model else None,
+                      'originalSide':int(original_sig['side']),
                       'features':clean(entry_features(frame).iloc[-1].to_dict()),
                       'regime':'range' if name in ['bollinger_meanrev','vwap_reversion'] else 'trend'})
             write('quantlab-signals.json',clean({'at':int(time.time()*1000),'mode':'PAPER_CANDIDATE_SIGNALS','signals':signals,'liveOrders':False}))

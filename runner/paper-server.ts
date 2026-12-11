@@ -202,7 +202,7 @@ async function cycle(forceEntries = false) {
       if (operation.status !== 'open') continue;
       const market = marks[operation.symbol];
       if (!market) continue;
-      const reason = botExit(operation, market, now)??(operation.agentId.startsWith('quantlab-')?quantlabExit(quantlabSignals,operation.agentId,operation.side,operation.openedAt??now,now):null);
+      const reason = botExit(operation, market, now)??(operation.agentId.startsWith('quantlab-')?quantlabExit(quantlabSignals,operation.agentId,operation.side,operation.openedAt??now,now,operation.entryEvidence?.features?.challengerVersion):null);
       if (!reason) continue;
       Object.assign(operation, closePaper(operation, market), { status: 'closed', closedAt: now, exitReason: reason });
     }
@@ -338,6 +338,9 @@ Bun.serve({
       return json({ error: 'Read-only deployment; authenticated control gateway not configured.' }, 403);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     const url = new URL(request.url);
+    if(request.method==='GET'&&url.pathname==='/research/challengers'){
+     try{return json(await Bun.file(join(FEED_DIR,'quantlab-challengers.json')).json())}catch{return json({mode:'RESEARCH_ONLY',status:'WAITING',models:[],liveOrders:false})}
+    }
     if(request.method==='GET'&&url.pathname==='/research/regime-upgrade'){
      try{return json(await Bun.file(join(FEED_DIR,'regime-research.json')).json())}catch{return json({mode:'RESEARCH_ONLY',status:'WAITING',liveOrders:false})}
     }

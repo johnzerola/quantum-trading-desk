@@ -22,7 +22,7 @@ def indicators(frame):
     side=np.where((rsi<35)&(histogram>histogram.shift()),1,np.where((rsi>65)&(histogram<histogram.shift()),-1,0))
     return side
 
-def replay(frame,side,stop_atr,target_atr,start,end,mult=1):
+def replay(frame,side,stop_atr,target_atr,start,end,mult=1,allow_entry=None,max_bars=30,original_risk=False):
     a=atr(frame,14).to_numpy();trades=[];position=None;maxloss=0
     for i in range(start,end):
         bar=frame.iloc[i];exited=False
@@ -31,14 +31,16 @@ def replay(frame,side,stop_atr,target_atr,start,end,mult=1):
             if (long and bar.open<=p['stop']) or (not long and bar.open>=p['stop']):px=bar.open
             elif (long and bar.low<=p['stop']) or (not long and bar.high>=p['stop']):px=p['stop']
             elif (long and bar.high>=p['target']) or (not long and bar.low<=p['target']):px=p['target']
-            elif side[i-1]!=p['side'] or i-p['bar']>=30:px=bar.open
+            elif side[i-1]!=p['side'] or i-p['bar']>=max_bars:px=bar.open
             if px is not None:
                 fill=px*(1-p['side']*.0005*mult);net=(fill-p['entry'])*p['qty']*p['side']-p['fee']-fill*p['qty']*.001*mult
                 trades.append(net);maxloss=min(maxloss,net);position=None;exited=True
         if not position and not exited and side[i-1] in (-1,1):
+            if allow_entry is not None and not allow_entry(i,int(side[i-1])):continue
             stop=100*float(stop_atr[i-1])*a[i-1]/frame.close.iloc[i-1];target=100*float(target_atr[i-1])*a[i-1]/frame.close.iloc[i-1]
             if not math.isfinite(target):target=max(.9,min(20,2*stop))
             if not (.15<=stop<=10 and .9<=target<=20):continue
+            if original_risk and not (.15<=stop<=5 and .9<=target<=15):continue
             notional=min(20,.2/((stop+.3*mult)/100));s=int(side[i-1]);entry=bar.open*(1+s*.0005*mult)
             position=dict(side=s,entry=entry,qty=notional/entry,fee=notional*.001*mult,bar=i,stop=entry*(1-s*stop/100),target=entry*(1+s*target/100))
             # Adverse-first handling on entry candle as well.
