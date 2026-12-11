@@ -1,0 +1,234 @@
+{
+  "repos": [
+    {
+      "repo": "QuantConnect/Lean",
+      "commit": "58c3d0e53eae4e39b51afab36c58bba6a5fdd680",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "522cf0a716ce03f67d46f8fceb5bf78c5b84400ec5cd8d14bf9f02cddc1cb6ba"
+        }
+      ]
+    },
+    {
+      "repo": "AI4Finance-Foundation/FinRL",
+      "commit": "d08e638dc7cafd374a631d48573ad354b37687ad",
+      "license": "MIT",
+      "files": [
+        {
+          "path": "README.md",
+          "sha256": "498bb3870ec65e5b1a885d4faf4070f3c4f28ba4dab9558cb657b5e096d22063"
+        },
+        {
+          "path": "LICENSE",
+          "sha256": "486a06be9075686b75b35649de0adf9076508c5d0cc5b00af7928b7a96bffe65"
+        }
+      ]
+    },
+    {
+      "repo": "polakowo/vectorbt",
+      "commit": "16eae937db92ce990db544af5ac9434b1b1f4226",
+      "license": "NOASSERTION",
+      "files": [
+        {
+          "path": "README.md",
+          "sha256": "4978449a5dd9b7ef15944b5d152ed72902b118697fd27fb4b93ed82947e4e3df"
+        },
+        {
+          "path": "LICENSE.md",
+          "sha256": "a914859a115b70e80956a3cbd613139ad74c04e5d1bd38da8bcc16725822ec84"
+        }
+      ]
+    },
+    {
+      "repo": "mementum/backtrader",
+      "commit": "b853d7c90b6721476eb5a5ea3135224e33db1f14",
+      "license": "GPL-3.0",
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "e1c0ad728983d8a57335e52cf1064f1affd1d454173d8cebd3ed8b4a72b48704"
+        }
+      ]
+    },
+    {
+      "repo": "microsoft/qlib",
+      "commit": "8a165037314818e6d6b93dc165841e5582063a74",
+      "license": "MIT",
+      "files": [
+        {
+          "path": "README.md",
+          "sha256": "e9f7cc8eeb60e3fe3784ec496e350ecb584157c3240cda0651c20acb26fd9037"
+        },
+        {
+          "path": "LICENSE",
+          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+        }
+      ]
+    },
+    {
+      "repo": "TauricResearch/TradingAgents",
+      "commit": "647ae8b7dde9571767a466cae08fe4290ef58f22",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "path": "README.md",
+          "sha256": "1ae11b5eaeae71acf7d6420c9df265daacaeb450a2ebad843adc033e05582554"
+        },
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ]
+    },
+    {
+      "repo": "Fincept-Corporation/FinceptTerminal",
+      "commit": "2ab7fe8463a52b2e51937cf69c38739901fdd92a",
+      "license": "AGPL-3.0",
+      "files": [
+        {
+          "path": "README.md",
+          "sha256": "2bffe0ac844012f59db73d48580e75b9dfca4b39241b1e40e6cb404ac44bcec8"
+        },
+        {
+          "path": "LICENSE",
+          "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+        }
+      ]
+    },
+    {
+      "repo": "HKUDS/Vibe-Trading",
+      "commit": "c7cd7c46a82762206e60f6db00f437e9456f9cdd",
+      "license": "MIT",
+      "files": [
+        {
+          "path": "README.md",
+          "sha256": "021e8309bfc103339c558a027e3823ced3c47170ab57ad711a0060c5db9e16dd"
+        },
+        {
+          "path": "LICENSE",
+          "sha256": "b155549b8bc4e43a9b96b2288dbf4eb1bc0c697f14b3f5ec6b36bf64d5a18679"
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "a898503c041b27d1046748144666a1309b6b25fa4d75a1b0a06ce2f8acd3b07c"
+        }
+      ]
+    }
+  ],
+  "sourceFiles": [
+    {
+      "repo": "QuantConnect/Lean",
+      "path": "Algorithm.Framework/Risk/MaximumDrawdownPercentPortfolio.py",
+      "local": "Algorithm.Framework__Risk__MaximumDrawdownPercentPortfolio.py",
+      "sha256": "3dc179099b1d2b8792a78ecee2e05c6aabb91ac52b149a7eb26f15ad2b33ccb3",
+      "bytes": 3065
+    },
+    {
+      "repo": "QuantConnect/Lean",
+      "path": "Algorithm.Framework/Risk/MaximumDrawdownPercentPerSecurity.py",
+      "local": "Algorithm.Framework__Risk__MaximumDrawdownPercentPerSecurity.py",
+      "sha256": "16487d56a439767450cac6b39b07db6443e63cf1624fa993e52802f453cf1c1d",
+      "bytes": 2007
+    },
+    {
+      "repo": "polakowo/vectorbt",
+      "path": "vectorbt/portfolio/base.py",
+      "local": "vectorbt__portfolio__base.py",
+      "sha256": "2fa60e4b4d6b58a8e720ff300e0587391a028ca9fc6e8a2b6529aa3d2321ec13",
+      "bytes": 248388
+    },
+    {
+      "repo": "mementum/backtrader",
+      "path": "backtrader/analyzers/tradeanalyzer.py",
+      "local": "backtrader__analyzers__tradeanalyzer.py",
+      "sha256": "89d5804ac7dd2ed4ea25690b2154a18874420b3718440f45f1129e57cd9ca938",
+      "bytes": 7116
+    },
+    {
+      "repo": "AI4Finance-Foundation/FinRL",
+      "path": "finrl/meta/preprocessor/preprocessors.py",
+      "local": "finrl__meta__preprocessor__preprocessors.py",
+      "sha256": "67d484db31d3d6a37934ebe500bba2e2fe3c1628ba590f51585f0010a47e70eb",
+      "bytes": 12644
+    },
+    {
+      "repo": "AI4Finance-Foundation/FinRL",
+      "path": "finrl/meta/env_stock_trading/env_stocktrading.py",
+      "local": "finrl__meta__env_stock_trading__env_stocktrading.py",
+      "sha256": "8d103ce9022459283f7393df12005e98997aa87b63ab0554921ee0572d101f0b",
+      "bytes": 23633
+    },
+    {
+      "repo": "microsoft/qlib",
+      "path": "qlib/data/dataset/handler.py",
+      "local": "qlib__data__dataset__handler.py",
+      "sha256": "bb2407ca6c4a73ad53fb12311ccae34a29792ee4c45d93c99b427779c43011b3",
+      "bytes": 28357
+    },
+    {
+      "repo": "microsoft/qlib",
+      "path": "qlib/contrib/evaluate.py",
+      "local": "qlib__contrib__evaluate.py",
+      "sha256": "f4440ebaab095d7f239f5ea53fc8d9f686a304262a10223afb07d93b9d1da636",
+      "bytes": 14842
+    },
+    {
+      "repo": "TauricResearch/TradingAgents",
+      "path": "src/compute/risk.ts",
+      "local": "src__compute__risk.ts",
+      "sha256": "0e31167d49dd3cfa96fe2ce671fe4d60c58c41366d9278d031076e4582ca11f5",
+      "bytes": 13630
+    },
+    {
+      "repo": "TauricResearch/TradingAgents",
+      "path": "src/engine/memory.ts",
+      "local": "src__engine__memory.ts",
+      "sha256": "770f6d46dc2d59dd652d9a1ca819b44a32b2e47a3ab2d2611ea86f39678b8330",
+      "bytes": 19145
+    },
+    {
+      "repo": "TauricResearch/TradingAgents",
+      "path": "specs/agents/risk.md",
+      "local": "specs__agents__risk.md",
+      "sha256": "b81b33015676686bbf73d067200e1afdebbf5a0d48e5bb2346cd66692cee4586",
+      "bytes": 1565
+    },
+    {
+      "repo": "Fincept-Corporation/FinceptTerminal",
+      "path": "fincept-qt/scripts/Analytics/backtesting/base/costs.py",
+      "local": "fincept-qt__scripts__Analytics__backtesting__base__costs.py",
+      "sha256": "949f8546886e0c2cc5e816bc2a475556a221fb32f8a2c90adfe9fb1d86b14f62",
+      "bytes": 21574
+    },
+    {
+      "repo": "Fincept-Corporation/FinceptTerminal",
+      "path": "fincept-qt/scripts/Analytics/backtesting/base/robustness.py",
+      "local": "fincept-qt__scripts__Analytics__backtesting__base__robustness.py",
+      "sha256": "f107300f975c6da73782d429b262370438b7030e5f3ae3c670d9f4da5bf7fee3",
+      "bytes": 50802
+    },
+    {
+      "repo": "HKUDS/Vibe-Trading",
+      "path": "agent/backtest/correlation.py",
+      "local": "agent__backtest__correlation.py",
+      "sha256": "207e70644a2ecec2ed91735dbc0799ad009b45f962c3382f5701bf775a4092d0",
+      "bytes": 18529
+    },
+    {
+      "repo": "HKUDS/Vibe-Trading",
+      "path": "agent/backtest/frozen.py",
+      "local": "agent__backtest__frozen.py",
+      "sha256": "904a223b006d6408c2ba292228d449db64ee3cd12f049fef229a973284a13a1b",
+      "bytes": 12908
+    },
+    {
+      "repo": "HKUDS/Vibe-Trading",
+      "path": "agent/backtest/benchmark.py",
+      "local": "agent__backtest__benchmark.py",
+      "sha256": "d5eb63b55bf9a7813918a6c389720d384f923d508af30c301ded15a312b15d6f",
+      "bytes": 10813
+    }
+  ]
+}
