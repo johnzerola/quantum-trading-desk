@@ -1,0 +1,224 @@
+{
+  "at": 1797954698735,
+  "mode": "SWING_COMPARATIVE_RESEARCH",
+  "results": [
+    {
+      "symbol": "BTCUSDT",
+      "timeframe": "15m",
+      "inputSha256": "ba60ea9368583aea1ec0b95ff660afb69016635beee0fb9bcac1200342de932e",
+      "validationNetUsd": -0.18445794015548128,
+      "validationTrades": 11,
+      "costMultipliers": [
+        1,
+        2,
+        3
+      ],
+      "final": [
+        {
+          "trades": 22,
+          "netUsd": -0.5581830933859724,
+          "feesUsd": 0.21992223178498113,
+          "grossAfterSlippageUsd": -0.3382608616009912
+        },
+        {
+          "trades": 47,
+          "netUsd": -1.5542507369353242,
+          "feesUsd": 0.9399329813694096,
+          "grossAfterSlippageUsd": -0.6143177555659146
+        },
+        {
+          "trades": 133,
+          "netUsd": -5.370836152884433,
+          "feesUsd": 3.991966113125553,
+          "grossAfterSlippageUsd": -1.3788700397588798
+        }
+      ],
+      "finalFirstAt": 1797711300000,
+      "finalLastAt": 1797953400000,
+      "promotionAllowed": false
+    },
+    {
+      "symbol": "BTCUSDT",
+      "timeframe": "1h",
+      "inputSha256": "13c394eeb44eae8cdc97aad0e2df372f1907fa2c4b6df29a25206fba0aae00b2",
+      "validationNetUsd": 0.29812521312409673,
+      "validationTrades": 9,
+      "costMultipliers": [
+        1,
+        2,
+        3
+      ],
+      "final": [
+        {
+          "trades": 19,
+          "netUsd": -0.5584715134136996,
+          "feesUsd": 0.19003758635437504,
+          "grossAfterSlippageUsd": -0.36843392705932454
+        },
+        {
+          "trades": 21,
+          "netUsd": -0.9144435092965757,
+          "feesUsd": 0.42003416919188924,
+          "grossAfterSlippageUsd": -0.49440934010468646
+        },
+        {
+          "trades": 27,
+          "netUsd": -1.4400737326094328,
+          "feesUsd": 0.8106042543783275,
+          "grossAfterSlippageUsd": -0.6294694782311053
+        }
+      ],
+      "finalFirstAt": 1796979600000,
+      "finalLastAt": 1797948000000,
+      "promotionAllowed": false
+    },
+    {
+      "symbol": "BTCUSDT",
+      "timeframe": "4h",
+      "inputSha256": "94d0c865112ad79ba50a4c6c8154990505f01a29a77c4a95826ffdf1f7bc5fbf",
+      "validationNetUsd": -0.621403575686444,
+      "validationTrades": 23,
+      "costMultipliers": [
+        1,
+        2,
+        3
+      ],
+      "final": [
+        {
+          "trades": 34,
+          "netUsd": 1.6139422281822122,
+          "feesUsd": 0.31140515177042094,
+          "grossAfterSlippageUsd": 1.9253473799526333
+        },
+        {
+          "trades": 34,
+          "netUsd": 1.0641862247786433,
+          "feesUsd": 0.6248126901225647,
+          "grossAfterSlippageUsd": 1.688998914901208
+        },
+        {
+          "trades": 34,
+          "netUsd": 0.857310111019635,
+          "feesUsd": 0.9316579057160631,
+          "grossAfterSlippageUsd": 1.788968016735698
+        }
+      ],
+      "finalFirstAt": 1794052800000,
+      "finalLastAt": 1797926400000,
+      "promotionAllowed": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "timeframe": "15m",
+      "inputSha256": "6956f13c4cc8f72247a3c64c83bbe302507aec9f8481b186cd0f2410dc483d55",
+      "validationNetUsd": 0.029351000543535823,
+      "validationTrades": 11,
+      "costMultipliers": [
+        1,
+        2,
+        3
+      ],
+      "final": [
+        {
+          "trades": 24,
+          "netUsd": -0.6020283742621596,
+          "feesUsd": 0.2398149933557721,
+          "grossAfterSlippageUsd": -0.3622133809063875
+        },
+        {
+          "trades": 30,
+          "netUsd": -1.0706221130502025,
+          "feesUsd": 0.5994881025464764,
+          "grossAfterSlippageUsd": -0.47113401050372605
+        },
+        {
+          "trades": 50,
+          "netUsd": -2.0705286170566684,
+          "feesUsd": 1.4993382297883753,
+          "grossAfterSlippageUsd": -0.5711903872682931
+        }
+      ],
+      "finalFirstAt": 1797711300000,
+      "finalLastAt": 1797953400000,
+      "promotionAllowed": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "timeframe": "1h",
+      "inputSha256": "10e6b0cc1f97d258f713361e94b8780667fed5b8b77f00da302f27d499d76ad5",
+      "validationNetUsd": -0.17111713078373353,
+      "validationTrades": 13,
+      "costMultipliers": [
+        1,
+        2,
+        3
+      ],
+      "final": [
+        {
+          "trades": 26,
+          "netUsd": -0.6962148862303664,
+          "feesUsd": 0.26032445076133676,
+          "grossAfterSlippageUsd": -0.43589043546902967
+        },
+        {
+          "trades": 25,
+          "netUsd": -1.0421946604228183,
+          "feesUsd": 0.5005268588322539,
+          "grossAfterSlippageUsd": -0.5416678015905644
+        },
+        {
+          "trades": 34,
+          "netUsd": -1.694138510948701,
+          "feesUsd": 1.0216911285857602,
+          "grossAfterSlippageUsd": -0.6724473823629409
+        }
+      ],
+      "finalFirstAt": 1796979600000,
+      "finalLastAt": 1797948000000,
+      "promotionAllowed": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "timeframe": "4h",
+      "inputSha256": "edfb04c8075def9bb989634f8bde3557e0b651af9d4948ddb477f5015a8b794c",
+      "validationNetUsd": -0.18395520144423333,
+      "validationTrades": 30,
+      "costMultipliers": [
+        1,
+        2,
+        3
+      ],
+      "final": [
+        {
+          "trades": 25,
+          "netUsd": 1.1671727769425901,
+          "feesUsd": 0.220956954969652,
+          "grossAfterSlippageUsd": 1.388129731912242
+        },
+        {
+          "trades": 25,
+          "netUsd": 0.8887291030814777,
+          "feesUsd": 0.4420286538891871,
+          "grossAfterSlippageUsd": 1.3307577569706648
+        },
+        {
+          "trades": 26,
+          "netUsd": 0.513813595858834,
+          "feesUsd": 0.691725147107665,
+          "grossAfterSlippageUsd": 1.205538742966499
+        }
+      ],
+      "finalFirstAt": 1794052800000,
+      "finalLastAt": 1797926400000,
+      "promotionAllowed": false
+    }
+  ],
+  "liveOrders": false,
+  "promotionAllowed": false,
+  "limitations": [
+    "Fixed EMA trend hypothesis across timeframes; diagnostic, not the complete forward swing signal with 15m confirmation.",
+    "Each timeframe has a different lookback/window; absolute P&L is not a ranking on identical dates.",
+    "Closed OHLC replay, signal/time exit and conservative stop first; not real execution or future win-rate proof.",
+    "All results include both fees and slippage. No promotion from this report."
+  ]
+}

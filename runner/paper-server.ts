@@ -1,3 +1,4 @@
+import {swingDecision} from '../src/lib/swing-demo';
 import {DEMO_ENTRY_USD,demoEntryNotional} from '../src/lib/demo-entry-size';
 import { mkdir, rename } from 'node:fs/promises';
 import { dirname,join } from 'node:path';
@@ -198,6 +199,7 @@ async function cycle(forceEntries = false) {
     await refreshMarks();
     try{manageRangeExits(marks[state.symbol])}catch(error){rangeError=error instanceof Error?error.message:'Range exits unavailable'}
     const now = Date.now();
+    let swingSignals:unknown=null;try{swingSignals=await Bun.file(join(FEED_DIR,'swing-signals.json')).json()}catch{}
     let quantlabSignals:unknown=null;try{quantlabSignals=await Bun.file(join(FEED_DIR,'quantlab-signals.json')).json()}catch{}
     for (const operation of state.operations) {
       if (operation.status !== 'open') continue;
@@ -212,15 +214,10 @@ async function cycle(forceEntries = false) {
       // Per-cycle diagnostics must not keep old successful signals for retired/open agents.
       entryChecks={};
       if(state.forward.enabled){
-       if(state.learning.enabled){
-        let report:unknown=null;try{report=await Bun.file(join(FEED_DIR,'paper-learning.json')).json()}catch{}
-        const update=applyLearningModels(state.forward,state.learning,report,state.operations,state.team.retired,now);
-        state.forward=update.forward;state.learning=update.learning;
-        for(const event of update.events){audit.append('paper_model_applied',event);state.team.messages.push({at:now,agentId:event.agentId,kind:'paper_learning',text:`Modelo paper validado ${event.trialId.slice(0,12)} aplicado a ${event.role}; não garante lucro.`})}
-       }
+       // Legacy 1m models remain visible in research but cannot replace swing execution rules.
        const rotated=rotatePilots(state.forward,state.team.retired,now);
-       state.forward={...rotated,slots:rotated.slots.map((s,i)=>state.learning.enabled&&state.learning.applied[s.role]?state.forward.slots[i]:s)};
-       const pilots=learnedPilotStrategies(state.forward,state.learning,now);
+       state.forward=rotated;
+       const pilots=pilotStrategies(state.forward);
        state.strategies=[...state.strategies.filter(s=>!s.id.startsWith('pilot-v2-')&&!s.id.startsWith('learned-')), ...pilots];
        state.agentIds=[...state.agentIds.filter(id=>!id.startsWith('pilot-v2-')),...state.forward.slots.map(s=>s.agentId)];
        pilots.forEach((s,i)=>state.assignments[state.forward.slots[i].agentId]=s.id);
@@ -262,18 +259,18 @@ async function cycle(forceEntries = false) {
       for (const agentId of state.agentIds) {
         if(agentId.startsWith('pilot-v2-')&&!state.forward.enabled)continue;
         if(!team.active.includes(agentId)){entryChecks[agentId]={entry:false,reason:state.team.retired[agentId]?'Retirado após perdas; aguardando substituição/revalidação.':'Reserva; sem vaga de execução.'};continue;}
-        const slot=state.forward.slots.find(s=>s.agentId===agentId),learned=slot&&state.learning.enabled?state.learning.applied[slot.role]:null;
+        const slot=state.forward.slots.find(s=>s.agentId===agentId),learned=null;
         if(learned&&!validLearned(learned,now)){entryChecks[agentId]={entry:false,reason:'Modelo expirado: aguardando revalidação em dados novos.'};continue;}
         if (state.operations.filter(operation => operation.status === 'open').length >= MAX_OPERATORS){entryChecks[agentId]={entry:false,reason:'Cinco posições abertas; sem vaga adicional.'};continue;}
         if (state.operations.some(operation => operation.agentId === agentId && operation.status === 'open')){entryChecks[agentId]={entry:false,reason:'Posição já aberta; somente gerenciamento de saída.'};continue;}
         const isQuantlab=agentId.startsWith('quantlab-');
         if(isQuantlab&&!state.quantlabDemo.enabled)continue;
         const lastActivity = Math.max(0, ...state.operations.filter(o => o.agentId === agentId).map(o => o.closedAt ?? o.openedAt ?? 0));
-        const candidate=isQuantlab?quantlabDecision(quantlabSignals,agentId,marks[agentId.split('-')[1]],lastActivity,now):null;
+        const candidate=isQuantlab?quantlabDecision(quantlabSignals,agentId,marks[agentId.split('-')[1]],lastActivity,now):slot?swingDecision(swingSignals,slot.role,marks,lastActivity,now):null;
         const strategy = candidate?.entry&&'strategy'in candidate?candidate.strategy:strategyFor(agentId);
         const opportunityExposure=Object.fromEntries(['BTCUSDT','ETHUSDT'].map(symbol=>[symbol,state.operations.filter(o=>o.status==='open'&&o.symbol===symbol).reduce((n,o)=>n+o.quantity*(marks[symbol]??o.entry),0)]));
-        const opportunities=agentId.startsWith('pilot-v2-')?pilotOpportunities({BTCUSDT:candles,ETHUSDT:ethCandles},marks,quantContext,strategy,lastActivity,now,state.limits.feePct,state.limits.slippagePct,opportunityExposure):null;
-        const decision=isQuantlab?candidate:opportunities?{entry:Boolean(opportunities.selected),reason:opportunities.selected?.reason??opportunities.checks.map(c=>c.symbol+': '+c.reason).join(' | ')}:evaluateLatestStrategy(candles,strategy);
+        const opportunities=agentId.startsWith('pilot-v2-')&&!slot?pilotOpportunities({BTCUSDT:candles,ETHUSDT:ethCandles},marks,quantContext,strategy,lastActivity,now,state.limits.feePct,state.limits.slippagePct,opportunityExposure):null;
+        const decision=isQuantlab||slot?candidate:opportunities?{entry:Boolean(opportunities.selected),reason:opportunities.selected?.reason??opportunities.checks.map(c=>c.symbol+': '+c.reason).join(' | ')}:evaluateLatestStrategy(candles,strategy);
         entryChecks[agentId]={entry:decision?.entry??false,reason:decision&&'reason'in decision?String(decision.reason):'Sinal da estratégia histórica.'};
         if (!decision?.entry) continue;
         const symbol=candidate?.entry&&'symbol'in candidate?candidate.symbol:opportunities?.selected?.symbol??state.symbol;
@@ -349,13 +346,13 @@ Bun.serve({
     if(request.method==='GET'&&url.pathname==='/operators'){
      const selected=[...state.forward.slots.map(s=>s.agentId),...(state.quantlabDemo.enabled?state.quantlabDemo.selected:[])];
      const active=state.automation?council(state.operations,selected,state.team,Date.now()).active:[];
-     return json({mode:'PAPER_ONLY',totalSeats:15,maxSimultaneous:5,automation:state.automation,operators:operatorRoster(state.forward,active,state.team.retired,entryChecks,state.operations),
+     return json({mode:'PAPER_ONLY',totalSeats:30,maxSimultaneous:5,automation:state.automation,operators:operatorRoster(state.forward,active,state.team.retired,entryChecks,state.operations),
       sharedResearch:[{name:'Monte Carlo / bootstrap',status:'IMPLEMENTED_DIAGNOSTIC',paths:10000,executionAuthority:false},{name:'Pesquisa quântica',status:'NOT_CONNECTED_EXPERIMENTAL_PROPOSAL',executionAuthority:false}],
       qualification:'Fixed-rule experimental demo; no strategy is certified best or profitable. Slots are strategy workers, not independently trained LLMs.'});
     }
     if(request.method==='GET'&&url.pathname==='/learning'){
      let research:unknown=null;try{research=await Bun.file(join(FEED_DIR,'paper-learning.json')).json()}catch{}
-     return json({mode:'PAPER_ONLY',state:state.learning,research,limits:{maxOperators:5,notionalUsd:DEMO_ENTRY_USD,noLiveOrders:true},scope:'Bounded optimization of three pilot roles; original QuantLab experiments remain separate. No LLM training.'});
+     return json({mode:'PAPER_ONLY',state:state.learning,research,limits:{maxOperators:5,notionalUsd:DEMO_ENTRY_USD,noLiveOrders:true},scope:'Legacy 1m optimization remains research-only during swing experiment; no automatic application. No LLM training.'});
     }
     if(request.method==='POST'&&url.pathname==='/paper/learning'){
      const body=await request.json() as {enabled?:boolean};if(typeof body.enabled!=='boolean')return json({error:'enabled obrigatório'},400);
@@ -496,6 +493,10 @@ Bun.serve({
       try{const report=await Bun.file(join(FEED_DIR,'replay-reconciliation.json')).json();const age=Date.now()-report.at;
        return json({...report,available:age>=0&&age<=21600000,ageSeconds:age/1000})}
       catch{return json({available:false,mode:'INDEPENDENT_REPLAY_RECONCILIATION',promotionAllowed:false,liveOrders:false})}
+    }
+    if(request.method==='GET'&&url.pathname==='/research/swing'){
+      try{const r=await Bun.file(join(FEED_DIR,'swing-signals.json')).json();return json({...r,available:Date.now()-r.at>=0&&Date.now()-r.at<=180000,legacy1mLearning:'RESEARCH_ONLY_NO_AUTOMATIC_APPLICATION',maxPositions:5})}
+      catch{return json({available:false,liveOrders:false})}
     }
     if(request.method==='GET'&&url.pathname==='/research/gpu'){
       try{const r=await Bun.file(join(FEED_DIR,'gpu-scenarios.json')).json();const age=Date.now()-r.at;return json({...r,available:age>=0&&age<=21600000})}
