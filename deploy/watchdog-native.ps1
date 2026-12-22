@@ -41,6 +41,10 @@ try {
    foreach($proc in $matched){Stop-Process -Id $proc.ProcessId -ErrorAction SilentlyContinue}
    $matched=@();$report.recovered+=@('stale_worker:'+ $worker.file)
   }
+  if(-not $matched.Count -and $worker.file -eq 'swing_io.py'){
+   Start-Process -FilePath 'C:/Users/DINO/AppData/Local/Programs/Python/Python313/python.exe' -ArgumentList @(('"'+$script+'"'),'--loop') -WindowStyle Hidden -WorkingDirectory $projectRoot -RedirectStandardOutput (Join-Path $nativeRoot 'logs/swing-observer-stdout.log') -RedirectStandardError (Join-Path $nativeRoot 'logs/swing-observer-stderr.log')
+   $report.recovered+=@('swing_io.py');continue
+  }
   if(-not $matched.Count){
    $r=Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine=('"'+$workerPython+'" "'+$script+'"'+$worker.args);CurrentDirectory=$projectRoot}
    if($r.ReturnValue -eq 0){$report.recovered+=@($worker.file)}else{$report.errors+=@('start_failed:'+ $worker.file)}
