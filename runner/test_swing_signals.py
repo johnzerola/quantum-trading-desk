@@ -1,6 +1,20 @@
 import unittest,numpy as np,pandas as pd
+import json,time
+from unittest.mock import patch
 from swing_signals import generate_swing
 class SwingTests(unittest.TestCase):
+    def test_public_feed_accepts_pandas_microsecond_index_without_skipping_gap_check(self):
+        from swing_io import public_frame
+        now=int(time.time()*1000);base=(now//3600000-801)*3600000
+        rows=[[base+i*3600000,'100','101','99','100','10',base+(i+1)*3600000-1] for i in range(800)]
+        class Response:
+            def __enter__(self):return self
+            def __exit__(self,*args):pass
+            def read(self):return json.dumps(rows).encode()
+        with patch('swing_io.urllib.request.urlopen',return_value=Response()):
+            frame,_=public_frame('BTCUSDT','1h');self.assertEqual(len(frame),800)
+            rows[10][0]+=60000
+            with self.assertRaises(ValueError):public_frame('BTCUSDT','1h')
     def frames(self):
         idx=pd.date_range('2026-01-01',periods=300,freq='h',tz='UTC');c=100+np.arange(300)*.1
         f=pd.DataFrame({'open':c,'high':c+.2,'low':c-.2,'close':c,'volume':100},index=idx)
