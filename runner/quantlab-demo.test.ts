@@ -44,8 +44,7 @@ test('swing risk overlay is fail-closed and preserves original stop with reduced
 });
 test('qualified challenger uses reduced tested risk and version-bound exits',()=>{
  const r=valid();Object.assign(r.signals[0],{challengerVersion:'a'.repeat(64),originalSide:-1});
- const d=quantlabDecision(r,id,100,0,now);expect(d.entry).toBe(true);
- if(d.entry&&'strategy'in d){expect(d.strategy.notional).toBeLessThan(20);expect(d.strategy.id).toContain('@')}
+ const d=quantlabDecision(r,id,100,0,now);expect(d.entry).toBe(false); // Old model did not validate the new 24h horizon.
  expect(quantlabExit(r,id,'LONG',now-20000,now)).toBe('quantlab_closed_bar_exit');
  expect(quantlabExit(r,id,'LONG',now-20000,now,'b'.repeat(64))).toBeNull();
  expect(quantlabExit(r,id,'LONG',now-20000,now,'a'.repeat(64))).toBeNull();

@@ -21,12 +21,14 @@ try {
   }
  }
  $processes=Get-CimInstance Win32_Process -Filter "Name='pythonw.exe' OR Name='python.exe' OR Name='powershell.exe' OR Name='bun.exe'"
- foreach($worker in @(@{file='windows_public_feed.py';args=''},@{file='news_collector.py';args=''},@{file='local_research_services.py';args=''},@{file='quant_engine.py';args=' --loop'},@{file='quantlab_bridge.py';args=' --loop'})){
+ foreach($worker in @(@{file='windows_public_feed.py';args=''},@{file='news_collector.py';args=''},@{file='local_research_services.py';args=''},@{file='quant_engine.py';args=' --loop'},@{file='quantlab_bridge.py';args=' --loop'},@{file='swing_io.py';args=' --loop'})){
+  $workerPython=if($worker.file -eq 'swing_io.py'){'C:/Users/DINO/AppData/Local/Programs/Python/Python313/pythonw.exe'}else{$python}
   $script=Join-Path $projectRoot ('runner/'+$worker.file)
   $matched=@($processes|Where-Object {$_.CommandLine -and $_.CommandLine.Contains('"'+$script+'"')})
   $snapshot=$null;$maxAge=0
   switch($worker.file){
    'windows_public_feed.py'{$snapshot='price-BTCUSDT.json';$maxAge=120}
+   'swing_io.py'{$snapshot='swing-signals.json';$maxAge=600}
    'news_collector.py'{$snapshot='news.json';$maxAge=900}
    'local_research_services.py'{$snapshot='book-BTCUSDT.json';$maxAge=120}
    'quant_engine.py'{$snapshot='technical-context.json';$maxAge=1200}
@@ -40,7 +42,7 @@ try {
    $matched=@();$report.recovered+=@('stale_worker:'+ $worker.file)
   }
   if(-not $matched.Count){
-   $r=Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine=('"'+$python+'" "'+$script+'"'+$worker.args);CurrentDirectory=$projectRoot}
+   $r=Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine=('"'+$workerPython+'" "'+$script+'"'+$worker.args);CurrentDirectory=$projectRoot}
    if($r.ReturnValue -eq 0){$report.recovered+=@($worker.file)}else{$report.errors+=@('start_failed:'+ $worker.file)}
   }
  }
